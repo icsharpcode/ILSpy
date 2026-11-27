@@ -596,17 +596,17 @@ namespace ICSharpCode.Decompiler.TypeSystem
 			IEnumerable<IMethod> candidates;
 			if (name == ".ctor")
 			{
-				candidates = declaringType.GetConstructors();
+				candidates = declaringType.GetDefinition()?.Methods.Where(m => m.IsConstructor && !m.IsStatic) ?? [];
 			}
 			else if (name == ".cctor")
 			{
-				// GetConstructors() only returns instance constructors.
 				candidates = declaringType.GetDefinition()?.Methods.Where(m => m.IsConstructor && m.IsStatic) ?? [];
 			}
 			else
 			{
-				candidates = declaringType.GetMethods(m => m.Name == name, GetMemberOptions.IgnoreInheritedMembers)
-					.Concat(declaringType.GetAccessors(m => m.Name == name, GetMemberOptions.IgnoreInheritedMembers));
+				const GetMemberOptions options = GetMemberOptions.IgnoreInheritedMembers | GetMemberOptions.ReturnMemberDefinitions;
+				candidates = declaringType.GetMethods(m => m.Name == name, options)
+					.Concat(declaringType.GetAccessors(m => m.Name == name, options));
 			}
 			// Determine the expected parameters from the signature: a vararg signature is matched
 			// against its required parameters plus __arglist.
@@ -623,12 +623,16 @@ namespace ICSharpCode.Decompiler.TypeSystem
 				parameterTypes = signature.ParameterTypes;
 			}
 			// Search for the matching method:
-			foreach (var method in candidates)
+			var substitution = declaringType.GetSubstitution();
+			foreach (var candidate in candidates)
 			{
-				if (method.TypeParameters.Count != signature.GenericParameterCount)
+				if (candidate.TypeParameters.Count != signature.GenericParameterCount)
 					continue;
-				if (signature.Header.IsInstance != !method.IsStatic)
+				if (signature.Header.IsInstance != !candidate.IsStatic)
 					continue;
+				if (candidate.Parameters.Count != parameterTypes.Length)
+					continue;
+				var method = candidate.Specialize(substitution);
 				if (CompareSignatures(method.Parameters, parameterTypes) && CompareTypes(method.ReturnType, signature.ReturnType))
 				{
 					return method;
