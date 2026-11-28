@@ -1253,6 +1253,13 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 					trailingTrimLength = 0;
 				}
 			}
+			if (treatAsPath && b.Length > 0 && b[^1] == Path.DirectorySeparatorChar)
+			{
+				// A trailing separator creates an empty final segment, which can become a dot when paths are flattened.
+				b.Length--;
+				segmentStart = b.Length;
+				baseNameEnd = -1;
+			}
 			EscapeReservedFileSystemName(b, segmentStart, baseNameEnd);
 			string name = b.ToString();
 			if (extension != null)

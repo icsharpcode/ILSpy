@@ -243,6 +243,9 @@ public sealed class WholeProjectDecompilerTests
 	[TestCase("Directory.Build.props", "Directory.Build.props.bin")]
 	[TestCase("Directory.Build/props", "Directory.Build.props.bin")]
 	[TestCase("Directory.Build\\props", "Directory.Build.props.bin")]
+	[TestCase("Directory.Build.props/", "Directory.Build.props.bin")]
+	[TestCase("Directory.Build.targets\\", "Directory.Build.targets.bin")]
+	[TestCase("other.csproj/", "other.csproj.bin")]
 	[TestCase("images/logo.png", "images.logo.png")]
 	public void ManifestResourcesDoNotGetNamesThatBuildToolsPickUp(string name, string expected)
 	{
