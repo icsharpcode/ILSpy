@@ -36,18 +36,29 @@ namespace ICSharpCode.ILSpy.TreeNodes
 	/// </summary>
 	sealed class PackageFolderTreeNode : ILSpyTreeNode
 	{
+		const int MaxDisplayedFolderNameLength = 120;
+
 		readonly object text;
+		readonly string path;
 
 		public PackageFolder Folder { get; }
 
-		public PackageFolderTreeNode(PackageFolder folder, string? text = null)
+		/// <param name="folder">The folder whose contents the node shows.</param>
+		/// <param name="text">The label, if it is not the folder's name.</param>
+		/// <param name="path">What identifies the node among its siblings, if it is not the label.</param>
+		public PackageFolderTreeNode(PackageFolder folder, string? text = null, string? path = null)
 		{
 			Folder = folder ?? throw new ArgumentNullException(nameof(folder));
 			this.text = text ?? folder.Name;
+			this.path = path ?? text ?? folder.Name;
 			LazyLoading = true;
 		}
 
 		public override object Text => text;
+
+		// Tree paths identify a node by this string. A shortened label does not, because two
+		// folders can differ only in the part it leaves out.
+		public override string ToString() => path;
 
 		public override object Icon => IsExpanded ? Images.FolderOpen : Images.FolderClosed;
 
@@ -74,14 +85,16 @@ namespace ICSharpCode.ILSpy.TreeNodes
 			foreach (var folder in root.Folders.OrderBy(f => f.Name))
 			{
 				var name = folder.Name;
+				var label = ShortenFolderName(folder.Name);
 				var sub = folder;
 				while (sub.Folders.Count == 1 && sub.Entries.Count == 0)
 				{
 					// Collapse single-child folder chains (a/b/c) into one display name.
 					sub = sub.Folders[0];
 					name = $"{name}/{sub.Name}";
+					label = $"{label}/{ShortenFolderName(sub.Name)}";
 				}
-				yield return new PackageFolderTreeNode(sub, name);
+				yield return new PackageFolderTreeNode(sub, label, name);
 			}
 			foreach (var entry in root.Entries.OrderBy(e => e.Name))
 			{
@@ -97,6 +110,18 @@ namespace ICSharpCode.ILSpy.TreeNodes
 				}
 				yield return ResourceTreeNode.Create(entry);
 			}
+		}
+
+		// A folder that stands for the rest of a deeply nested path can have a name of any
+		// length; the label keeps its start and its end.
+		static string ShortenFolderName(string name)
+		{
+			if (name.Length <= MaxDisplayedFolderNameLength)
+				return name;
+			const string ellipsis = "...";
+			int prefixLength = (MaxDisplayedFolderNameLength - ellipsis.Length) / 2;
+			int suffixLength = MaxDisplayedFolderNameLength - ellipsis.Length - prefixLength;
+			return string.Concat(name.AsSpan(0, prefixLength), ellipsis, name.AsSpan(name.Length - suffixLength));
 		}
 
 		public override void Decompile(Language language, ITextOutput output, DecompilationOptions options)

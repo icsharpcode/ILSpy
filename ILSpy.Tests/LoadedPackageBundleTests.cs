@@ -24,6 +24,7 @@ using System.Linq;
 using System.Text;
 
 using ICSharpCode.Decompiler;
+using ICSharpCode.ILSpy.TreeNodes;
 using ICSharpCode.ILSpyX;
 
 using NUnit.Framework;
@@ -91,6 +92,77 @@ public class LoadedPackageBundleTests
 	}
 
 	[Test]
+	public void Entries_AtMaximumFolderDepth_RemainInFolderTree()
+	{
+		string folderPath = string.Join("/", Enumerable.Range(0, 100).Select(i => "folder" + i));
+		var package = new LoadedPackage(LoadedPackage.PackageKind.Zip, new[]
+		{
+			new TestPackageEntry(folderPath + "/first.txt"),
+			new TestPackageEntry(folderPath + "/second.txt")
+		});
+
+		var folder = package.RootFolder;
+		for (int i = 0; i < 100; i++)
+			folder = folder.Folders.Single();
+
+		Assert.That(folder.Entries.Select(entry => entry.Name), Is.EquivalentTo(new[] { "first.txt", "second.txt" }));
+	}
+
+	[Test]
+	public void FoldersBelowMaximumFolderDepth_AreMergedIntoOneFolder()
+	{
+		string[] folderNames = Enumerable.Range(0, 150).Select(i => "folder" + i).ToArray();
+		string folderPath = string.Join("/", folderNames);
+		var package = new LoadedPackage(LoadedPackage.PackageKind.Zip, new[]
+		{
+			new TestPackageEntry(folderPath + "/file.dll"),
+			new TestPackageEntry(folderPath + "/file.pdb"),
+			new TestPackageEntry(folderPath + "/docs.xml"),
+			new TestPackageEntry("file.pdb")
+		});
+
+		Assert.That(package.RootFolder.Entries.Select(entry => entry.Name), Is.EqualTo(new[] { "file.pdb" }));
+		var folder = package.RootFolder;
+		for (int i = 0; i < 100; i++)
+		{
+			folder = folder.Folders.Single();
+			Assert.That(folder.Name, Is.EqualTo(folderNames[i]));
+			Assert.That(folder.Entries, Is.Empty);
+		}
+		var merged = folder.Folders.Single();
+		Assert.That(merged.Name, Is.EqualTo(string.Join("/", folderNames.Skip(100))));
+		Assert.That(merged.Parent, Is.SameAs(folder));
+		Assert.That(merged.Folders, Is.Empty);
+		Assert.That(merged.Entries.Select(entry => entry.Name), Is.EqualTo(new[] { "file.dll", "file.pdb", "docs.xml" }));
+		Assert.That(merged.Entries[0].FullName, Is.EqualTo(folderPath + "/file.dll"));
+		Assert.That(merged.FindAssociatedEntry("file.dll", ".pdb"), Is.SameAs(merged.Entries[1]));
+	}
+
+	[Test]
+	public void MergedFolderNodes_ShortenTheLabelButNotTheTreePath()
+	{
+		// The two folder paths differ only in the middle, which a shortened label leaves out.
+		string nestedPath = string.Join("/", Enumerable.Repeat("folder", 100));
+		string first = string.Join("/", Enumerable.Repeat("a", 100)) + "/first/" + string.Join("/", Enumerable.Repeat("z", 100));
+		string second = string.Join("/", Enumerable.Repeat("a", 100)) + "/second/" + string.Join("/", Enumerable.Repeat("z", 100));
+		var package = new LoadedPackage(LoadedPackage.PackageKind.Zip, new[]
+		{
+			new TestPackageEntry(nestedPath + "/" + first + "/file.txt"),
+			new TestPackageEntry(nestedPath + "/" + second + "/file.txt")
+		});
+		var folder = package.RootFolder;
+		for (int i = 0; i < 100; i++)
+			folder = folder.Folders.Single();
+
+		var nodes = PackageFolderTreeNode.LoadChildrenForFolder(folder).Take(2).ToArray();
+
+		Assert.That(nodes.Select(node => node.ToString()), Is.EqualTo(new[] { first, second }));
+		string?[] labels = nodes.Select(node => node.Text?.ToString()).ToArray();
+		Assert.That(labels[0], Has.Length.LessThanOrEqualTo(120).And.Contains("..."));
+		Assert.That(labels[1], Is.EqualTo(labels[0]));
+	}
+
+	[Test]
 	public void CompressedEntry_DeclaredSizeBeyondInt32_IsRejectedAsInvalidData()
 	{
 		// A declared size that does not fit an int used to be truncated to a negative
@@ -123,6 +195,21 @@ public class LoadedPackageBundleTests
 	}
 
 	sealed record BundleFile(string RelativePath, byte[] StoredBytes, long DeclaredSize, bool Compressed = true);
+
+	sealed class TestPackageEntry : PackageEntry
+	{
+		public override string Name { get; }
+		public override string FullName => Name;
+		public override string PackageQualifiedFileName => Name;
+
+		public TestPackageEntry(string name)
+		{
+			Name = name;
+		}
+
+		public override Stream TryOpenStream() => Stream.Null;
+		public override long? TryGetLength() => 0;
+	}
 
 	static byte[] Deflate(byte[] content)
 	{

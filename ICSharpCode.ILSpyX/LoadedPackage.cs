@@ -41,6 +41,13 @@ namespace ICSharpCode.ILSpyX
 	/// </summary>
 	public class LoadedPackage
 	{
+		/// <summary>
+		/// The number of folders that are nested one inside the other. The folders an entry
+		/// name has beyond that are merged into a single folder, named by the rest of the path,
+		/// so that an entry name cannot make the folder tree arbitrarily deep.
+		/// </summary>
+		const int MaxFolderDepth = 100;
+
 		public enum PackageKind
 		{
 			Zip,
@@ -90,11 +97,24 @@ namespace ICSharpCode.ILSpyX
 					return (filename.Substring(0, pos), filename.Substring(pos + 1));
 			}
 
+			// Splits a folder path into its parent folder and its own name. A path deeper than
+			// MaxFolderDepth folders is split after that many, so the rest of it is the name.
+			static (string, string) SplitFolderName(string name)
+			{
+				int depth = 0;
+				for (int i = 0; i < name.Length; i++)
+				{
+					if ((name[i] == '/' || name[i] == '\\') && ++depth == MaxFolderDepth)
+						return (name.Substring(0, i), name.Substring(i + 1));
+				}
+				return SplitName(name);
+			}
+
 			PackageFolder GetFolder(string name)
 			{
 				if (folders.TryGetValue(name, out var result))
 					return result;
-				var (dirname, basename) = SplitName(name);
+				var (dirname, basename) = SplitFolderName(name);
 				PackageFolder parent = GetFolder(dirname);
 				result = new PackageFolder(this, parent, basename);
 				parent.Folders.Add(result);
@@ -317,7 +337,8 @@ namespace ICSharpCode.ILSpyX
 		public IDisposable? BeginSnapshot() => null;
 
 		/// <summary>
-		/// Gets the short name of the folder.
+		/// Gets the short name of the folder. For folders merged into one because they are
+		/// nested too deep, this is the rest of their path and contains separators.
 		/// </summary>
 		public string Name { get; }
 
