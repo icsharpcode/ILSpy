@@ -692,7 +692,7 @@ Examples:
 				var xaml = ResourceExtensions.DecompileBaml(module, resolver, bamlStream, bamlSettings, CancellationToken.None);
 				if (outputDirectory != null)
 				{
-					string xamlFile = PathUtilities.SanitizeFileName(Path.GetFileNameWithoutExtension(resourceName) + ".xaml");
+					string xamlFile = PathUtilities.SanitizeRelativePath(Path.GetFileNameWithoutExtension(resourceName) + ".xaml");
 					string fullPath = Path.Combine(outputDirectory, xamlFile);
 					xaml.Save(fullPath);
 				}
@@ -707,7 +707,7 @@ Examples:
 			{
 				if (outputDirectory != null)
 				{
-					string fileName = PathUtilities.SanitizeFileName(Path.GetFileName(resourceName));
+					string fileName = PathUtilities.SanitizeRelativePath(Path.GetFileName(resourceName));
 					string fullPath = Path.Combine(outputDirectory, fileName);
 					File.WriteAllBytes(fullPath, binary);
 				}
@@ -723,7 +723,7 @@ Examples:
 				string text = value as string ?? value?.ToString() ?? string.Empty;
 				if (outputDirectory != null)
 				{
-					string fileName = PathUtilities.SanitizeFileName(Path.GetFileName(resourceName));
+					string fileName = PathUtilities.SanitizeRelativePath(Path.GetFileName(resourceName));
 					string fullPath = Path.Combine(outputDirectory, fileName);
 					File.WriteAllText(fullPath, text);
 				}

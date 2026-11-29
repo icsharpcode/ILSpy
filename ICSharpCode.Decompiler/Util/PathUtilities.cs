@@ -49,16 +49,16 @@ namespace ICSharpCode.Decompiler.Util
 
 		/// <summary>Sanitizes a relative resource path.</summary>
 		/// <param name="fileName">The resource path; either slash character can separate components.</param>
-		public static string SanitizeFileName(string fileName)
+		public static string SanitizeRelativePath(string fileName)
 		{
 			return CleanUpName(fileName, PathMode.ResourcePath, null);
 		}
 
 		/// <summary>Sanitizes a resource path and prevents build tools from reading it implicitly.</summary>
 		/// <param name="fileName">The resource path to sanitize for project export.</param>
-		public static string SanitizeResourceFileName(string fileName)
+		public static string SanitizeProjectResourcePath(string fileName)
 		{
-			fileName = SanitizeFileName(fileName);
+			fileName = SanitizeRelativePath(fileName);
 			return IsReadByBuildTools(fileName) ? AppendInertExtension(fileName) : fileName;
 		}
 
@@ -71,7 +71,7 @@ namespace ICSharpCode.Decompiler.Util
 
 		/// <summary>Converts a namespace into a relative directory path.</summary>
 		/// <param name="text">The namespace or path to split into directory components.</param>
-		public static string CleanUpPath(string text)
+		public static string NamespaceToDirectoryPath(string text)
 		{
 			return CleanUpName(text, PathMode.NamespacePath, null);
 		}

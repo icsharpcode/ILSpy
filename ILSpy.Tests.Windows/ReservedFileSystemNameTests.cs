@@ -97,7 +97,7 @@ public class ReservedFileSystemNameTests
 	{
 		// Resource names can carry directory structure; both the directory and the file segment
 		// must come out creatable.
-		var relativePath = PathUtilities.SanitizeFileName(name + "/" + name + ".png");
+		var relativePath = PathUtilities.SanitizeRelativePath(name + "/" + name + ".png");
 		var path = Path.Combine(tempDir, relativePath);
 
 		Directory.CreateDirectory(Path.GetDirectoryName(path)!);

@@ -82,7 +82,7 @@ namespace ICSharpCode.ILSpy.TreeNodes
 
 		async System.Threading.Tasks.Task SaveSnapshotAsync(byte[] snapshot)
 		{
-			var defaultName = Path.GetFileName(PathUtilities.SanitizeFileName((string)Text));
+			var defaultName = Path.GetFileName(PathUtilities.SanitizeRelativePath((string)Text));
 			var path = await FilePickers.SaveAsync("All files|*.*", defaultName).ConfigureAwait(false);
 			if (path == null)
 				return;

@@ -45,7 +45,7 @@ public sealed class PackageSidecarTests
 
 		Assert.That(Path.IsPathRooted(relativePath), Is.False);
 		Assert.That(relativePath.Split(Path.DirectorySeparatorChar), Does.Not.Contain(".."));
-		Assert.That(fileName, Is.EqualTo(Path.Combine(packageFileName, PathUtilities.SanitizeFileName(entryName))));
+		Assert.That(fileName, Is.EqualTo(Path.Combine(packageFileName, PathUtilities.SanitizeRelativePath(entryName))));
 	}
 
 	[Test]

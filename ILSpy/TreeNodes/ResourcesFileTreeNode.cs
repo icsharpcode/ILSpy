@@ -148,7 +148,7 @@ namespace ICSharpCode.ILSpy.TreeNodes
 
 		async System.Threading.Tasks.Task SaveDialogAsync()
 		{
-			var defaultName = System.IO.Path.GetFileName(PathUtilities.SanitizeFileName(Resource.Name));
+			var defaultName = System.IO.Path.GetFileName(PathUtilities.SanitizeRelativePath(Resource.Name));
 			var path = await FilePickers.SaveAsync(
 				"Resources file (*.resources)|*.resources|Resource XML (*.resx)|*.resx",
 				defaultName).ConfigureAwait(false);

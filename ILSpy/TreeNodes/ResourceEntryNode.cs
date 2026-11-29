@@ -97,7 +97,7 @@ namespace ICSharpCode.ILSpy.TreeNodes
 
 		async Task SaveAsync()
 		{
-			var defaultName = Path.GetFileName(PathUtilities.SanitizeFileName(key));
+			var defaultName = Path.GetFileName(PathUtilities.SanitizeRelativePath(key));
 			var path = await FilePickers.SaveAsync("All files|*.*", defaultName).ConfigureAwait(false);
 			if (path == null)
 				return;

@@ -111,7 +111,7 @@ namespace ICSharpCode.Decompiler.DebugInfo
 			{
 				var typeName = handle.GetFullTypeName(reader).TopLevelTypeName;
 				string ns = settings.UseNestedDirectoriesForNamespaces
-					? PathUtilities.CleanUpPath(typeName.Namespace)
+					? PathUtilities.NamespaceToDirectoryPath(typeName.Namespace)
 					: PathUtilities.CleanUpDirectoryName(typeName.Namespace);
 				return Path.Combine(ns, PathUtilities.CleanUpFileName(typeName.Name, ".cs"));
 			}

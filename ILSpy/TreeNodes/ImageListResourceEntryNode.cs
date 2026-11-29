@@ -187,7 +187,7 @@ namespace ICSharpCode.ILSpy.ImageList
 		async Task SaveAsync()
 		{
 			var defaultName = Path.GetFileNameWithoutExtension(
-				PathUtilities.SanitizeFileName(key)) + ".png";
+				PathUtilities.SanitizeRelativePath(key)) + ".png";
 			var path = await FilePickers.SaveAsync("PNG image (*.png)|*.png", defaultName).ConfigureAwait(false);
 			if (path == null)
 				return;

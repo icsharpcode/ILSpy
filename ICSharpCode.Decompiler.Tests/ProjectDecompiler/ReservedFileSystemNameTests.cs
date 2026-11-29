@@ -63,13 +63,13 @@ public sealed class ReservedFileSystemNameTests
 	[Test]
 	public void ResourcePathSkipsEmptySegments()
 	{
-		Assert.That(PathUtilities.SanitizeFileName(@"\\\x\\y/"), Is.EqualTo($"x{Sep}y"));
+		Assert.That(PathUtilities.SanitizeRelativePath(@"\\\x\\y/"), Is.EqualTo($"x{Sep}y"));
 	}
 
 	[Test]
 	public void NamespacePathFoldsDotsAndHandlesLeadingDot()
 	{
-		Assert.That(PathUtilities.CleanUpPath(".name...other."), Is.EqualTo($"_{Sep}name{Sep}other"));
+		Assert.That(PathUtilities.NamespaceToDirectoryPath(".name...other."), Is.EqualTo($"_{Sep}name{Sep}other"));
 	}
 
 	[Test]
@@ -138,8 +138,8 @@ public sealed class ReservedFileSystemNameTests
 	[Test]
 	public void ResourcePathTrimsLeadingDotsFromComponents()
 	{
-		Assert.That(PathUtilities.SanitizeFileName(".git/.config"), Is.EqualTo($"git{Sep}config"));
-		Assert.That(PathUtilities.SanitizeFileName("folder/.txt"), Is.EqualTo($"folder{Sep}txt"));
+		Assert.That(PathUtilities.SanitizeRelativePath(".git/.config"), Is.EqualTo($"git{Sep}config"));
+		Assert.That(PathUtilities.SanitizeRelativePath("folder/.txt"), Is.EqualTo($"folder{Sep}txt"));
 	}
 
 	[TestCase("..")]
@@ -147,7 +147,7 @@ public sealed class ReservedFileSystemNameTests
 	[TestCase("a/../..")]
 	public void ResourcePathsNeverContainParentDirectorySegments(string input)
 	{
-		Assert.That(PathUtilities.SanitizeFileName(input).Split(Sep), Does.Not.Contain(".."));
+		Assert.That(PathUtilities.SanitizeRelativePath(input).Split(Sep), Does.Not.Contain(".."));
 	}
 
 	[TestCase("name.")]
@@ -175,7 +175,7 @@ public sealed class ReservedFileSystemNameTests
 	[TestCase("Directory.Build.prop\u017f")]
 	public void BuildToolNamesConservativelyMatchNonAsciiCharacters(string name)
 	{
-		Assert.That(PathUtilities.SanitizeResourceFileName(name), Does.EndWith(".bin"));
+		Assert.That(PathUtilities.SanitizeProjectResourcePath(name), Does.EndWith(".bin"));
 	}
 
 	[TestCase("ordinary.json")]
@@ -183,7 +183,7 @@ public sealed class ReservedFileSystemNameTests
 	[TestCase("glo\u0131xy.json")]
 	public void UnrelatedNamesAreNotTreatedAsBuildFiles(string name)
 	{
-		Assert.That(PathUtilities.SanitizeResourceFileName(name), Does.Not.EndWith(".bin"));
+		Assert.That(PathUtilities.SanitizeProjectResourcePath(name), Does.Not.EndWith(".bin"));
 	}
 
 	static readonly string[] ReservedNames = {
@@ -216,21 +216,21 @@ public sealed class ReservedFileSystemNameTests
 	}
 
 	[Test]
-	public void SanitizeFileNameEscapesReservedNames([ValueSource(nameof(ReservedNames))] string name)
+	public void SanitizeRelativePathEscapesReservedNames([ValueSource(nameof(ReservedNames))] string name)
 	{
-		Assert.That(PathUtilities.SanitizeFileName(name + ".txt"), Is.EqualTo($"{name}_.txt"));
+		Assert.That(PathUtilities.SanitizeRelativePath(name + ".txt"), Is.EqualTo($"{name}_.txt"));
 	}
 
 	[Test]
-	public void SanitizeFileNameEscapesReservedDirectorySegments([ValueSource(nameof(ReservedNames))] string name)
+	public void SanitizeRelativePathEscapesReservedDirectorySegments([ValueSource(nameof(ReservedNames))] string name)
 	{
-		Assert.That(PathUtilities.SanitizeFileName(name + "/data.bin"), Is.EqualTo($"{name}_{Sep}data.bin"));
+		Assert.That(PathUtilities.SanitizeRelativePath(name + "/data.bin"), Is.EqualTo($"{name}_{Sep}data.bin"));
 	}
 
 	[Test]
-	public void SanitizeFileNameEscapesReservedFinalSegments([ValueSource(nameof(ReservedNames))] string name)
+	public void SanitizeRelativePathEscapesReservedFinalSegments([ValueSource(nameof(ReservedNames))] string name)
 	{
-		Assert.That(PathUtilities.SanitizeFileName($"dir/{name}.png"), Is.EqualTo($"dir{Sep}{name}_.png"));
+		Assert.That(PathUtilities.SanitizeRelativePath($"dir/{name}.png"), Is.EqualTo($"dir{Sep}{name}_.png"));
 	}
 
 	[Test]
@@ -240,15 +240,15 @@ public sealed class ReservedFileSystemNameTests
 	}
 
 	[Test]
-	public void CleanUpPathEscapesReservedLeadingSegments([ValueSource(nameof(ReservedNames))] string name)
+	public void NamespaceToDirectoryPathEscapesReservedLeadingSegments([ValueSource(nameof(ReservedNames))] string name)
 	{
-		Assert.That(PathUtilities.CleanUpPath(name + ".Foo"), Is.EqualTo($"{name}_{Sep}Foo"));
+		Assert.That(PathUtilities.NamespaceToDirectoryPath(name + ".Foo"), Is.EqualTo($"{name}_{Sep}Foo"));
 	}
 
 	[Test]
-	public void CleanUpPathEscapesReservedTrailingSegments([ValueSource(nameof(ReservedNames))] string name)
+	public void NamespaceToDirectoryPathEscapesReservedTrailingSegments([ValueSource(nameof(ReservedNames))] string name)
 	{
-		Assert.That(PathUtilities.CleanUpPath("Foo." + name), Is.EqualTo($"Foo{Sep}{name}_"));
+		Assert.That(PathUtilities.NamespaceToDirectoryPath("Foo." + name), Is.EqualTo($"Foo{Sep}{name}_"));
 	}
 
 	[Test]
@@ -262,7 +262,7 @@ public sealed class ReservedFileSystemNameTests
 		using (Assert.EnterMultipleScope())
 		{
 			Assert.That(PathUtilities.CleanUpFileName(name, ".cs"), Is.EqualTo(name + ".cs"));
-			Assert.That(PathUtilities.SanitizeFileName(name + ".txt"), Is.EqualTo(name + ".txt"));
+			Assert.That(PathUtilities.SanitizeRelativePath(name + ".txt"), Is.EqualTo(name + ".txt"));
 			Assert.That(PathUtilities.CleanUpDirectoryName(name), Is.EqualTo(name));
 		}
 	}
@@ -272,9 +272,9 @@ public sealed class ReservedFileSystemNameTests
 	{
 		using (Assert.EnterMultipleScope())
 		{
-			Assert.That(PathUtilities.SanitizeFileName("config.txt"), Is.EqualTo("config.txt"));
-			Assert.That(PathUtilities.SanitizeFileName("dir/file.png"), Is.EqualTo($"dir{Sep}file.png"));
-			Assert.That(PathUtilities.CleanUpPath("Foo.Bar"), Is.EqualTo($"Foo{Sep}Bar"));
+			Assert.That(PathUtilities.SanitizeRelativePath("config.txt"), Is.EqualTo("config.txt"));
+			Assert.That(PathUtilities.SanitizeRelativePath("dir/file.png"), Is.EqualTo($"dir{Sep}file.png"));
+			Assert.That(PathUtilities.NamespaceToDirectoryPath("Foo.Bar"), Is.EqualTo($"Foo{Sep}Bar"));
 		}
 	}
 
@@ -282,8 +282,8 @@ public sealed class ReservedFileSystemNameTests
 	[TestCase("Directory.Build.props.")]
 	[TestCase("obj/project.assets.json")]
 	[TestCase("Project.csproj.user")]
-	public void SanitizeFileNameMakesBuildFilesInert(string name)
+	public void SanitizeProjectResourcePathMakesBuildFilesInert(string name)
 	{
-		Assert.That(PathUtilities.SanitizeResourceFileName(name), Does.EndWith(".bin"));
+		Assert.That(PathUtilities.SanitizeProjectResourcePath(name), Does.EndWith(".bin"));
 	}
 }

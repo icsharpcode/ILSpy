@@ -151,7 +151,7 @@ namespace ICSharpCode.ILSpyX
 			ArgumentNullException.ThrowIfNull(packageFileName);
 			ArgumentNullException.ThrowIfNull(entryName);
 
-			return Path.Combine(packageFileName, PathUtilities.SanitizeFileName(entryName));
+			return Path.Combine(packageFileName, PathUtilities.SanitizeRelativePath(entryName));
 		}
 
 		/// <summary>

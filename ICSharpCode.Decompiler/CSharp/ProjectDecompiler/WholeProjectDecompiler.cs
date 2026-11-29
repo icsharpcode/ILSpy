@@ -555,7 +555,7 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 						bool entryNamesAreEscaped = IsWpfGeneratedResourceContainer(r.Name);
 						foreach (var (name, value) in resourcesFile)
 						{
-							string fileName = ReserveResourceFileName(PathUtilities.SanitizeResourceFileName(entryNamesAreEscaped ? Uri.UnescapeDataString(name) : name));
+							string fileName = ReserveResourceFileName(PathUtilities.SanitizeProjectResourcePath(entryNamesAreEscaped ? Uri.UnescapeDataString(name) : name));
 							string? dirName = Path.GetDirectoryName(fileName);
 							Stream entryStream = (Stream)value!;
 							entryStream.Position = 0;
@@ -762,7 +762,7 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 		{
 			// Clean up the name first and ensure the length does not exceed the maximum length
 			// supported by the OS.
-			fullName = PathUtilities.SanitizeResourceFileName(fullName);
+			fullName = PathUtilities.SanitizeProjectResourcePath(fullName);
 			// The purpose of the below algorithm is to "maximize" the directory name and "minimize" the file name.
 			// That is, a full name of the form "Namespace1.Namespace2{...}.NamespaceN.ResourceName" is split such that
 			// the directory part Namespace1\Namespace2\... reuses as many existing directories as
@@ -980,9 +980,9 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 			=> PathUtilities.CleanUpFileName(text, extension);
 
 		/// <summary>Sanitizes a resource path for project export.</summary>
-		[Obsolete("Use PathUtilities.SanitizeResourceFileName instead.")]
+		[Obsolete("Use PathUtilities.SanitizeProjectResourcePath instead.")]
 		public static string SanitizeFileName(string fileName)
-			=> PathUtilities.SanitizeResourceFileName(fileName);
+			=> PathUtilities.SanitizeProjectResourcePath(fileName);
 
 		/// <summary>Sanitizes a single directory name.</summary>
 		[Obsolete("Use PathUtilities.CleanUpDirectoryName instead.")]
@@ -990,9 +990,9 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 			=> PathUtilities.CleanUpDirectoryName(text);
 
 		/// <summary>Converts a namespace into a relative directory path.</summary>
-		[Obsolete("Use PathUtilities.CleanUpPath instead.")]
+		[Obsolete("Use PathUtilities.NamespaceToDirectoryPath instead.")]
 		public static string CleanUpPath(string text)
-			=> PathUtilities.CleanUpPath(text);
+			=> PathUtilities.NamespaceToDirectoryPath(text);
 
 		/// <summary>
 		/// The path of a file belonging to a type: the namespace becomes directories or one
@@ -1008,7 +1008,7 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 			if (string.IsNullOrEmpty(@namespace))
 				return file;
 			string directory = useNestedDirectoriesForNamespaces
-				? PathUtilities.CleanUpPath(@namespace)
+				? PathUtilities.NamespaceToDirectoryPath(@namespace)
 				: PathUtilities.CleanUpDirectoryName(@namespace);
 			return Path.Combine(directory, file);
 		}

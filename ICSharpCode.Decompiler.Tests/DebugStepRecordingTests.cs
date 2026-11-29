@@ -144,7 +144,7 @@ namespace ICSharpCode.Decompiler.Tests
 			using (Assert.EnterMultipleScope())
 			{
 				Assert.That(crashed.EndStep, Is.GreaterThan(crashed.BeginStep + 1), "the abandoned group was closed at the step it stopped on");
-				Assert.That(decompiler.Stepper.Steps, Has.Some.Matches<Stepper.Node>(n => n.Description.Contains("SanitizeFileName")),
+				Assert.That(decompiler.Stepper.Steps, Has.Some.Matches<Stepper.Node>(n => n.Description.Contains("SanitizeRelativePath")),
 					"the members after the failing one stay top-level siblings");
 			}
 		}
