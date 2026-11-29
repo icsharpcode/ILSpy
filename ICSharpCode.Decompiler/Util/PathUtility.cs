@@ -70,9 +70,8 @@ namespace ICSharpCode.Decompiler.Util
 		}
 
 		/// <summary>
-		/// Inserts "_<paramref name="suffix"/>" before the extension, trimming the name if the segment
-		/// would otherwise outgrow what the file system takes - a name already at the limit is an
-		/// ordinary thing to find in an assembly, and the write would throw.
+		/// Inserts "_<paramref name="suffix"/>" before the extension and trims the name if necessary
+		/// to keep the segment within the length limit.
 		/// </summary>
 		internal static string AppendFileNameSuffix(string fileName, int suffix)
 		{
@@ -127,6 +126,10 @@ namespace ICSharpCode.Decompiler.Util
 			return name + suffix;
 		}
 
+		/// <summary>
+		/// Sanitizes a resource path while preserving its directory structure and makes names read by
+		/// build tools inert by appending a .bin extension.
+		/// </summary>
 		public static string SanitizeFileName(string fileName)
 		{
 			fileName = CleanUpName(fileName, separateAtDots: false, treatAsFileName: true, treatAsPath: true);
@@ -134,10 +137,10 @@ namespace ICSharpCode.Decompiler.Util
 		}
 
 		/// <summary>
-		/// Cleans up a node name for use as a file system name. If <paramref name="separateAtDots"/> is active,
-		/// dots are seen as segment separators. Each segment is limited to MaxSegmentLength characters.
-		/// If <paramref name="treatAsFileName"/> is active, we check for file a extension and try to preserve it,
-		/// if it's valid.
+		/// Cleans up a node name for use as a file system name. If <paramref name="separateAtDots"/> is true,
+		/// dots are treated as segment separators. Segment lengths are measured in UTF-16 code units on
+		/// Windows and UTF-8 bytes on other platforms, with a limit of <see cref="MaxSegmentLength"/>.
+		/// If <paramref name="treatAsFileName"/> is true, a valid file extension is preserved when possible.
 		/// </summary>
 		static string CleanUpName(string text, bool separateAtDots, bool treatAsFileName, bool treatAsPath)
 		{
@@ -148,11 +151,8 @@ namespace ICSharpCode.Decompiler.Util
 			// Extract extension from the end of the name, if valid
 			if (treatAsFileName)
 			{
-				// Check if input is a file name, i.e., has a valid extension
-				// If yes, preserve extension and append it at the end.
-				// But only, if the extension length does not exceed MaxSegmentLength,
-				// if that's the case we just give up and treat the extension no different
-				// from the file name.
+				// Preserve a valid extension shorter than MaxSegmentLength. Otherwise, treat it
+				// as part of the name.
 				int lastDot = text.LastIndexOf('.');
 				if (lastDot >= 0 && text.Length - lastDot < MaxSegmentLength)
 				{
@@ -163,7 +163,7 @@ namespace ICSharpCode.Decompiler.Util
 					{
 						if (!(char.IsLetterOrDigit(c) || c == '-' || c == '_' || c == '.'))
 						{
-							// extension contains an invalid character, therefore cannot be a valid extension.
+							// The extension contains an invalid character.
 							extension = null;
 							text = originalText;
 							break;
@@ -195,8 +195,7 @@ namespace ICSharpCode.Decompiler.Util
 					{
 						currentSegmentLength += countBytes ? Encoding.UTF8.GetByteCount(&c, 1) : 1;
 					}
-					// if the current segment exceeds MaxSegmentLength characters,
-					// skip until the end of the segment.
+					// Skip characters beyond the segment length limit.
 					if (currentSegmentLength <= MaxSegmentLength)
 						b.Append(c);
 				}
@@ -224,7 +223,7 @@ namespace ICSharpCode.Decompiler.Util
 				}
 				else if (treatAsPath && (c is '/' or '\\') && currentSegmentLength > 0)
 				{
-					// if we treat this as a file name, we've started a new segment
+					// A path separator starts a new segment.
 					EscapeReservedFileSystemName(b, segmentStart, baseNameEnd);
 					b.Append(Path.DirectorySeparatorChar);
 					segmentStart = b.Length;
@@ -240,8 +239,7 @@ namespace ICSharpCode.Decompiler.Util
 					}
 
 					currentSegmentLength++;
-					// if the current segment exceeds MaxSegmentLength characters,
-					// skip until the end of the segment.
+					// Skip characters beyond the segment length limit.
 					if (currentSegmentLength <= MaxSegmentLength)
 						b.Append('-');
 				}
@@ -252,9 +250,7 @@ namespace ICSharpCode.Decompiler.Util
 			string name = b.ToString();
 			if (extension != null)
 			{
-				// make sure that adding the extension to the filename
-				// does not exceed MaxSegmentLength.
-				// trim the name, if necessary.
+				// Trim the name when its character count plus the extension exceeds the limit.
 				if (name.Length + extension.Length > MaxSegmentLength)
 					name = name.Remove(name.Length - extension.Length);
 				name += extension;
@@ -274,6 +270,9 @@ namespace ICSharpCode.Decompiler.Util
 			return CleanUpName(text, separateAtDots: false, treatAsFileName: false, treatAsPath: false);
 		}
 
+		/// <summary>
+		/// Cleans up a dotted name as a path, treating dots as directory separators.
+		/// </summary>
 		public static string CleanUpPath(string text)
 		{
 			return CleanUpName(text, separateAtDots: true, treatAsFileName: false, treatAsPath: true)
