@@ -19,7 +19,6 @@
 using System.IO;
 
 using ICSharpCode.Decompiler.Util;
-using ICSharpCode.Decompiler.CSharp.ProjectDecompiler;
 
 using NUnit.Framework;
 

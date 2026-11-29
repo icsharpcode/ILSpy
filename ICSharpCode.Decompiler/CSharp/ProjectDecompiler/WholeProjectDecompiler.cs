@@ -974,6 +974,26 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 		}
 		#endregion
 
+		/// <summary>Sanitizes a single filename.</summary>
+		[Obsolete("Use PathUtilities.CleanUpFileName instead.")]
+		public static string CleanUpFileName(string text, string? extension)
+			=> PathUtilities.CleanUpFileName(text, extension);
+
+		/// <summary>Sanitizes a resource path for project export.</summary>
+		[Obsolete("Use PathUtilities.SanitizeResourceFileName instead.")]
+		public static string SanitizeFileName(string fileName)
+			=> PathUtilities.SanitizeResourceFileName(fileName);
+
+		/// <summary>Sanitizes a single directory name.</summary>
+		[Obsolete("Use PathUtilities.CleanUpDirectoryName instead.")]
+		public static string CleanUpDirectoryName(string text)
+			=> PathUtilities.CleanUpDirectoryName(text);
+
+		/// <summary>Converts a namespace into a relative directory path.</summary>
+		[Obsolete("Use PathUtilities.CleanUpPath instead.")]
+		public static string CleanUpPath(string text)
+			=> PathUtilities.CleanUpPath(text);
+
 		/// <summary>
 		/// The path of a file belonging to a type: the namespace becomes directories or one
 		/// flattened directory name, depending on
