@@ -20,7 +20,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection.Metadata;
@@ -52,8 +51,6 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 	/// </summary>
 	public class WholeProjectDecompiler : IProjectInfoProvider
 	{
-		const int maxSegmentLength = 255;
-
 		#region Settings
 		/// <summary>
 		/// Gets the setting this instance uses for decompiling.
@@ -707,36 +704,12 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 			string candidate;
 			do
 			{
-				candidate = AppendFileNameSuffix(fileName, ++lastSuffix);
+				candidate = PathUtilities.AppendFileNameSuffix(fileName, ++lastSuffix);
 			}
 			while (resourceFileNames.ContainsKey(candidate));
 			resourceFileNames[fileName] = lastSuffix;
 			resourceFileNames.Add(candidate, 1);
 			return candidate;
-		}
-
-		/// <summary>
-		/// Inserts "_<paramref name="suffix"/>" before the extension, trimming the name if the segment
-		/// would otherwise outgrow what the file system takes - a name already at the limit is an
-		/// ordinary thing to find in an assembly, and the write would throw.
-		/// </summary>
-		static string AppendFileNameSuffix(string fileName, int suffix)
-		{
-			string directory = Path.GetDirectoryName(fileName) ?? string.Empty;
-			string name = Path.GetFileNameWithoutExtension(fileName);
-			string extension = Path.GetExtension(fileName);
-			string marker = "_" + suffix.ToString(CultureInfo.InvariantCulture);
-			// Measure the overflow in UTF-16 units on Windows or UTF-8 bytes elsewhere.
-			// Trimming whole characters removes at least as many units as necessary.
-			int overflow = SegmentLength(name) + SegmentLength(marker) + SegmentLength(extension) - maxSegmentLength;
-			if (overflow > 0)
-				name = name.Substring(0, Math.Max(0, name.Length - overflow));
-			return Path.Combine(directory, name + marker + extension);
-		}
-
-		static int SegmentLength(string text)
-		{
-			return RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? text.Length : Encoding.UTF8.GetByteCount(text);
 		}
 
 		/// <summary>

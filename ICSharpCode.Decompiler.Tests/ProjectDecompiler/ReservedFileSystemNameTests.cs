@@ -100,7 +100,7 @@ public sealed class ReservedFileSystemNameTests
 	public void OversizedExtensionIsNotDiscarded()
 	{
 		string result = PathUtilities.CleanUpFileName("name." + new string('x', 300), null);
-		Assert.That(result, Is.EqualTo("name." + new string('x', 250)));
+		Assert.That(result, Is.EqualTo("name." + new string('x', 245)));
 	}
 
 	[Test]
@@ -116,7 +116,8 @@ public sealed class ReservedFileSystemNameTests
 	{
 		string result = PathUtilities.CleanUpFileName("abcd", "." + new string('x', 251));
 		Assert.That(result.Length, Is.LessThanOrEqualTo(255));
-		Assert.That(result, Does.EndWith("." + new string('x', 251)));
+		Assert.That(result, Does.StartWith("a."));
+		Assert.That(result.Length, Is.LessThanOrEqualTo(250));
 	}
 
 	[Test]
@@ -124,7 +125,7 @@ public sealed class ReservedFileSystemNameTests
 	{
 		string result = PathUtilities.CleanUpDirectoryName("CON." + new string('x', 251));
 		Assert.That(result.Length, Is.LessThanOrEqualTo(255));
-		Assert.That(result.Split('.')[0], Is.Not.EqualTo("CON").IgnoreCase);
+		Assert.That(result.Split('.')[0], Is.EqualTo("CON_").IgnoreCase);
 	}
 
 	[Test]
@@ -132,7 +133,55 @@ public sealed class ReservedFileSystemNameTests
 	{
 		string result = PathUtilities.CleanUpFileName("CON." + new string('x', 125), "." + new string('y', 126));
 		Assert.That(result.Length, Is.LessThanOrEqualTo(255));
-		Assert.That(result.Split('.')[0], Is.Not.EqualTo("CON").IgnoreCase);
+		Assert.That(result.Split('.')[0], Is.EqualTo("CON_").IgnoreCase);
+	}
+
+	[Test]
+	public void EveryComponentReservesFiveUnitsForEscapes()
+	{
+		string name = new string('a', 300);
+		string result = PathUtilities.SanitizeRelativePath(name + "/" + name + ".txt");
+		var segments = result.Split(Sep);
+		Assert.That(segments, Has.Length.EqualTo(2));
+		Assert.That(segments[0], Is.EqualTo(new string('a', 250)));
+		Assert.That(segments[1], Is.EqualTo(new string('a', 246) + ".txt"));
+	}
+
+	[Test]
+	public void ReservedBuildToolNameKeepsBothEscapesWithinLimit()
+	{
+		string result = PathUtilities.SanitizeProjectResourcePath("CON." + new string('a', 246) + ".props");
+		Assert.That(result, Does.StartWith("CON_."));
+		Assert.That(result, Does.EndWith(".props.bin"));
+		Assert.That(result.Length, Is.LessThanOrEqualTo(255));
+	}
+
+	[Test]
+	public void LongBuildToolInputKeepsExtensionBeforeInertSuffix()
+	{
+		string result = PathUtilities.SanitizeProjectResourcePath(new string('a', 250) + ".user");
+		Assert.That(result, Is.EqualTo(new string('a', 245) + ".user.bin"));
+	}
+
+	[Test]
+	public void ProjectResourceDoesNotUseTheBuildToolsIntermediateDirectory()
+	{
+		Assert.That(PathUtilities.SanitizeProjectResourcePath("obj/data.txt"), Is.EqualTo($"obj.bin{Sep}data.txt"));
+	}
+
+	[Test]
+	public void TruncationPrecedesCharacterReplacement()
+	{
+		string result = PathUtilities.CleanUpDirectoryName("prefix" + new string('?', 300));
+		Assert.That(result, Is.EqualTo("prefix" + new string('_', 244)));
+	}
+
+	[Test]
+	public void TruncationMeasuresOriginalMultibyteCharacters()
+	{
+		string result = PathUtilities.CleanUpDirectoryName("prefix" + new string('\u0301', 200));
+		int replacements = System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows) ? 200 : 122;
+		Assert.That(result, Is.EqualTo("prefix" + new string('_', replacements)));
 	}
 
 	[Test]
@@ -164,18 +213,24 @@ public sealed class ReservedFileSystemNameTests
 	[TestCase("glo\u0131al.json")]
 	[TestCase("nug\u0131t.config")]
 	[TestCase("omn\u0131sharp.json")]
-	[TestCase("o\u0131j/data.txt")]
-	[TestCase("o\u1160bj/project.assets.json")]
 	[TestCase("glo\u1160bal.json")]
 	[TestCase("nuget.conf\u0131g")]
 	[TestCase("omni\u017Fharp.json")]
 	[TestCase("global.j\u017Fon")]
 	[TestCase("om\u1160ni\u017Fharp.json")]
-	[TestCase("\u1160bj/project.assets.json")]
 	[TestCase("Directory.Build.prop\u017f")]
 	public void BuildToolNamesConservativelyMatchNonAsciiCharacters(string name)
 	{
 		Assert.That(PathUtilities.SanitizeProjectResourcePath(name), Does.EndWith(".bin"));
+	}
+
+	[TestCase("o\u0131j/data.txt")]
+	[TestCase("o\u1160bj/project.assets.json")]
+	[TestCase("\u1160bj/project.assets.json")]
+	public void IntermediateDirectoryConservativelyMatchesNonAsciiCharacters(string name)
+	{
+		string result = PathUtilities.SanitizeProjectResourcePath(name);
+		Assert.That(result.Split(Sep)[0], Does.EndWith(".bin"));
 	}
 
 	[TestCase("ordinary.json")]
@@ -280,7 +335,6 @@ public sealed class ReservedFileSystemNameTests
 
 	[TestCase("Directory.Build.props")]
 	[TestCase("Directory.Build.props.")]
-	[TestCase("obj/project.assets.json")]
 	[TestCase("Project.csproj.user")]
 	public void SanitizeProjectResourcePathMakesBuildFilesInert(string name)
 	{

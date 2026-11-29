@@ -19,6 +19,7 @@
 #nullable enable
 
 using System;
+using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
@@ -32,6 +33,8 @@ namespace ICSharpCode.Decompiler.Util
 		/// The component length limit: UTF-16 code units on Windows or UTF-8 bytes on Unix.
 		/// </summary>
 		const int maxSegmentLength = 255;
+		/// <summary>Space reserved for a device-name underscore and an inert extension.</summary>
+		const int escapeLength = 5;
 		/// <summary>Windows device names reserved even when a filename has an extension.</summary>
 		static readonly string[] reservedNames = {
 			"AUX", "CON", "NUL", "PRN",
@@ -59,6 +62,18 @@ namespace ICSharpCode.Decompiler.Util
 		public static string SanitizeProjectResourcePath(string fileName)
 		{
 			fileName = SanitizeRelativePath(fileName);
+			int separator = fileName.IndexOf(Path.DirectorySeparatorChar);
+			if (separator > 0)
+			{
+				// The root obj directory is itself read by build tools, so escape it
+				// rather than only changing the name of the file inside it.
+				var path = new StringBuilder(fileName);
+				if (MayMatchAsciiName(path, 0, separator, "OBJ"))
+				{
+					path.Insert(separator, ".bin");
+					fileName = path.ToString();
+				}
+			}
 			return IsReadByBuildTools(fileName) ? AppendInertExtension(fileName) : fileName;
 		}
 
@@ -196,8 +211,8 @@ namespace ICSharpCode.Decompiler.Util
 					}
 				}
 			}
-			// An extension longer than a filesystem component must be truncated with its basename.
-			if (CountSanitizedUnits(suffix) >= maxSegmentLength && string.IsNullOrEmpty(extension))
+			// An oversized existing extension is treated as part of the name.
+			if (!suffix.IsEmpty && string.IsNullOrEmpty(extension) && LimitSegment(suffix, maxSegmentLength - escapeLength - 1, out _).Length < suffix.Length)
 			{
 				segment = original;
 				suffix = default;
@@ -212,54 +227,64 @@ namespace ICSharpCode.Decompiler.Util
 		/// <param name="separator">Whether to prepend a directory separator when the builder is not empty.</param>
 		static void AppendSegment(StringBuilder result, ReadOnlySpan<char> segment, ReadOnlySpan<char> suffix, bool separator)
 		{
-			// Measure the sanitized extension to determine the basename's available length.
-			// Leave at least one unit for an empty or truncated basename.
-			int suffixUnits = Math.Min(CountSanitizedUnits(suffix), maxSegmentLength - 1);
+			// Truncate the original text before sanitizing it. Leave room for a basename,
+			// the reserved-name underscore, and a possible inert extension.
+			int available = maxSegmentLength - escapeLength;
+			suffix = LimitSegment(suffix, available - 1, out int suffixUnits);
+			int suffixEnd = suffix.Length;
+			while (suffixEnd > 0 && (suffix[suffixEnd - 1] == '.' || char.IsWhiteSpace(suffix[suffixEnd - 1])))
+				suffixEnd--;
+			if (suffixEnd == 0)
+				suffix = default;
+			else
+				suffix = suffix.Slice(0, suffixEnd);
+			segment = TrimSegment(LimitSegment(segment, available - suffixUnits, out _));
 			// Emit separators only between components, keeping the result relative.
 			if (separator && result.Length > 0)
 				result.Append(Path.DirectorySeparatorChar);
 			int segmentStart = result.Length;
-			AppendSanitized(result, segment, maxSegmentLength - suffixUnits);
-			// Trim trailing dots and whitespace even when truncation ends inside the component.
-			TrimOutputEnd(result, segmentStart);
+			AppendSanitized(result, segment);
 			// Every emitted component needs a usable name, even if its basename was empty.
 			if (result.Length == segmentStart)
 				result.Append('_');
-			AppendSanitized(result, suffix, suffixUnits);
-			TrimOutputEnd(result, segmentStart);
+			AppendSanitized(result, suffix);
 			// Reserved device names match before the first dot, including conservative Unicode aliases.
 			EscapeReservedFileSystemName(result, segmentStart);
 		}
 
-		/// <summary>Counts filesystem units in the sanitized form of <paramref name="text"/>.</summary>
-		/// <param name="text">The text to measure after applying character replacement and dot folding.</param>
-		static int CountSanitizedUnits(ReadOnlySpan<char> text)
+		/// <summary>Returns the longest prefix within the filesystem-unit limit.</summary>
+		/// <param name="text">The original component text to limit.</param>
+		/// <param name="limit">The maximum number of filesystem units.</param>
+		/// <param name="units">The number of filesystem units in the returned prefix.</param>
+		static ReadOnlySpan<char> LimitSegment(ReadOnlySpan<char> text, int limit, out int units)
 		{
-			// Mirror dot folding, replacement and surrogate handling in AppendSanitized,
-			// so the extension's reserved space matches what will be written.
-			int units = 0;
-			bool previousDot = false;
-			for (int i = 0; i < text.Length; i++)
+			units = 0;
+			int i = 0;
+			while (i < text.Length)
 			{
 				char c = text[i];
-				if (c == '.' && previousDot)
-					continue;
-				previousDot = c == '.';
+				int chars = 1;
+				int length;
 				if (char.IsHighSurrogate(c) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
 				{
-					// A supplementary character is represented by two chars, neither of which
-					// is accepted by char.IsLetterOrDigit. Replace the pair once.
-					units++;
-					i++;
+					chars = 2;
+					length = IsWindows ? 2 : 4;
 				}
 				else
-					units += CharacterUnits(IsAllowed(c) ? c : '_');
+				{
+					// UTF-8 encodes an unpaired surrogate as the replacement character.
+					length = IsWindows ? 1 : char.IsSurrogate(c) ? 3 : CharacterUnits(c);
+				}
+				if (units + length > limit)
+					break;
+				units += length;
+				i += chars;
 			}
-			return units;
+			return text.Slice(0, i);
 		}
 
 		/// <summary>Indicates whether component lengths are measured in UTF-16 code units.</summary>
-		static bool IsWindows => RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
+		static readonly bool IsWindows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
 
 		/// <summary>Returns the filesystem length of a non-surrogate character.</summary>
 		/// <param name="c">The character to measure.</param>
@@ -277,14 +302,12 @@ namespace ICSharpCode.Decompiler.Util
 			return char.IsLetterOrDigit(c) || c == '_' || c == '.';
 		}
 
-		/// <summary>Appends sanitized characters without exceeding the specified filesystem-unit limit.</summary>
+		/// <summary>Appends sanitized characters from an already limited component.</summary>
 		/// <param name="result">The builder receiving the sanitized characters.</param>
 		/// <param name="text">The input characters to sanitize.</param>
-		/// <param name="limit">The maximum number of filesystem units to append from <paramref name="text"/>.</param>
-		static void AppendSanitized(StringBuilder result, ReadOnlySpan<char> text, int limit)
+		static void AppendSanitized(StringBuilder result, ReadOnlySpan<char> text)
 		{
-			// Fold consecutive dots and count the sanitized characters against the filesystem limit.
-			int units = 0;
+			// Replacement never increases the filesystem length of the limited input.
 			bool previousDot = false;
 			for (int i = 0; i < text.Length; i++)
 			{
@@ -295,36 +318,16 @@ namespace ICSharpCode.Decompiler.Util
 				if (char.IsHighSurrogate(c) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
 				{
 					// Replace a surrogate pair with one underscore.
-					if (units + 1 > limit)
-						break;
 					result.Append('_');
 					i++;
-					units++;
 				}
 				else
 				{
 					if (!IsAllowed(c))
 						c = '_';
-					int length = CharacterUnits(c);
-					if (units + length > limit)
-						break;
 					result.Append(c);
-					units += length;
 				}
 			}
-		}
-
-		/// <summary>Removes trailing dots and whitespace from the component beginning at <paramref name="start"/>.</summary>
-		/// <param name="result">The builder containing the component to trim.</param>
-		/// <param name="start">The character index at which the final component begins.</param>
-		static void TrimOutputEnd(StringBuilder result, int start)
-		{
-			// Find the retained length before changing the builder, which may have multiple chunks.
-			int end = result.Length;
-			while (end > start && (result[end - 1] == '.' || char.IsWhiteSpace(result[end - 1])))
-				end--;
-			if (end != result.Length)
-				result.Length = end;
 		}
 
 		/// <summary>Escapes a possible Windows device name in the final component of the builder.</summary>
@@ -340,16 +343,6 @@ namespace ICSharpCode.Decompiler.Util
 			{
 				if (MayMatchAsciiName(result, start, end - start, name))
 				{
-					// Keep the escape within the component limit, without cutting a surrogate pair.
-					// Trim from the basename so an existing extension remains intact.
-					while (SegmentLength(result.ToString(start, result.Length - start)) >= maxSegmentLength)
-					{
-						int remove = end - 1;
-						if (remove > start && char.IsLowSurrogate(result[remove]) && char.IsHighSurrogate(result[remove - 1]))
-							remove--;
-						result.Remove(remove, end - remove);
-						end = remove;
-					}
 					result.Insert(end, '_');
 					return;
 				}
@@ -360,12 +353,8 @@ namespace ICSharpCode.Decompiler.Util
 		/// <param name="fileName">The sanitized relative resource path to classify.</param>
 		static bool IsReadByBuildTools(string fileName)
 		{
-			// Only the root directory and final filename affect build-tool pickup.
-			// Such resources receive an inert extension when exported with a project.
+			// The final filename can be read by build tools when exported with a project.
 			var path = new StringBuilder(fileName);
-			int firstSeparator = fileName.IndexOf(Path.DirectorySeparatorChar);
-			if (firstSeparator > 0 && MayMatchAsciiName(path, 0, firstSeparator, "OBJ"))
-				return true;
 			int start = fileName.LastIndexOf(Path.DirectorySeparatorChar) + 1;
 			int length = fileName.Length - start;
 			if (MayMatchAsciiName(path, start, length, "GLOBAL.JSON")
@@ -438,37 +427,33 @@ namespace ICSharpCode.Decompiler.Util
 			return nameIndex == asciiName.Length || (wildcardIndex >= 0 && wildcardIndex == end - 1);
 		}
 
+		/// <summary>
+		/// Inserts "_<paramref name="suffix"/>" before the extension of an already sanitized path,
+		/// trimming the basename if the component would otherwise outgrow what the file system
+		/// takes - a name already at the limit is an ordinary thing to find in an assembly, and
+		/// the write would throw.
+		/// </summary>
+		/// <param name="fileName">The sanitized relative path whose final component gets the suffix.</param>
+		/// <param name="suffix">The number distinguishing this name from the one it collided with.</param>
+		internal static string AppendFileNameSuffix(string fileName, int suffix)
+		{
+			string directory = Path.GetDirectoryName(fileName) ?? string.Empty;
+			string marker = "_" + suffix.ToString(CultureInfo.InvariantCulture);
+			var extension = Path.GetExtension(fileName).AsSpan();
+			// int.MaxValue measures rather than limits: the marker and the extension are kept whole.
+			LimitSegment(marker.AsSpan(), int.MaxValue, out int markerUnits);
+			LimitSegment(extension, int.MaxValue, out int extensionUnits);
+			var name = LimitSegment(Path.GetFileNameWithoutExtension(fileName).AsSpan(),
+				maxSegmentLength - markerUnits - extensionUnits, out _);
+			return Path.Combine(directory, name.ToString() + marker + extension.ToString());
+		}
+
 		/// <summary>Appends an inert extension while keeping the final component within its length limit.</summary>
 		/// <param name="fileName">The sanitized relative resource path requiring an inert extension.</param>
 		static string AppendInertExtension(string fileName)
 		{
-			const string extension = ".bin";
-			// Make room for the inert suffix without splitting a surrogate pair.
-			int units = SegmentLength(Path.GetFileName(fileName));
-			var result = new StringBuilder(fileName);
-			while (units + extension.Length > maxSegmentLength)
-			{
-				int index = result.Length - 1;
-				char c = result[index];
-				if (char.IsLowSurrogate(c) && index > 0 && char.IsHighSurrogate(result[index - 1]))
-				{
-					result.Length -= 2;
-					units -= IsWindows ? 2 : 4;
-				}
-				else
-				{
-					result.Length--;
-					units -= CharacterUnits(c);
-				}
-			}
-			return result.Append(extension).ToString();
-		}
-
-		/// <summary>Measures a component in UTF-16 code units on Windows or UTF-8 bytes elsewhere.</summary>
-		/// <param name="text">The component to measure.</param>
-		static int SegmentLength(string text)
-		{
-			return RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? text.Length : Encoding.UTF8.GetByteCount(text);
+			// Every component leaves room for both this extension and a device-name escape.
+			return fileName + ".bin";
 		}
 	}
 }
