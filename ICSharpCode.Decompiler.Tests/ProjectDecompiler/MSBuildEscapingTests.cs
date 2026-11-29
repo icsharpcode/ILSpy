@@ -77,7 +77,7 @@ public sealed class MSBuildEscapingTests
 	[Test]
 	public void PathLikeAssemblyNamesBecomeSingleProjectName()
 	{
-		Assert.That(MSBuildEscaping.EscapeAssemblyName("../../tmp/evil"), Is.EqualTo("-.-.--tmp-evil"));
+		Assert.That(MSBuildEscaping.EscapeAssemblyName("../../tmp/evil"), Is.EqualTo("._._tmp_evil"));
 	}
 
 	[Test]

@@ -35,6 +35,156 @@ namespace ICSharpCode.Decompiler.Tests.ProjectDecompiler;
 [TestFixture]
 public sealed class ReservedFileSystemNameTests
 {
+	[TestCase("a........b", "a.b")]
+	[TestCase("  .name  ", ".name")]
+	[TestCase(".....name", ".name")]
+	[TestCase("name...", "name")]
+	[TestCase("...", "_")]
+	[TestCase("a?b", "a_b")]
+	[TestCase("a b", "a_b")]
+	[TestCase("a+b-c@d", "a_b_c_d")]
+	[TestCase("Example\u212A", "Example\u212A")]
+	[TestCase("Example\u0301", "Example_")]
+	[TestCase("Example\U00010400", "Example_")]
+	public void FileNameCleanupPreservesValidCharacters(string input, string expected)
+	{
+		Assert.That(PathUtilities.CleanUpFileName(input, null), Is.EqualTo(expected));
+	}
+
+	[TestCase("name.cs", ".cs", "name.cs")]
+	[TestCase("name.CS", ".cs", "name.CS")]
+	[TestCase("  name...  ", ".cs", "name.cs")]
+	[TestCase(".editorconfig", null, ".editorconfig")]
+	public void FileNameCleanupAddsExtensionOnce(string input, string? extension, string expected)
+	{
+		Assert.That(PathUtilities.CleanUpFileName(input, extension), Is.EqualTo(expected));
+	}
+
+	[Test]
+	public void ResourcePathSkipsEmptySegments()
+	{
+		Assert.That(PathUtilities.SanitizeFileName(@"\\\x\\y/"), Is.EqualTo($"x{Sep}y"));
+	}
+
+	[Test]
+	public void NamespacePathFoldsDotsAndHandlesLeadingDot()
+	{
+		Assert.That(PathUtilities.CleanUpPath(".name...other."), Is.EqualTo($"_{Sep}name{Sep}other"));
+	}
+
+	[Test]
+	public void PossibleUnicodeDeviceAliasesAreEscaped()
+	{
+		Assert.That(PathUtilities.CleanUpFileName("\u00e9", ".cs"), Is.EqualTo("\u00e9_.cs"));
+	}
+
+	[Test]
+	public void LongUnicodeNamePreservesExtensionAndFitsFilesystem()
+	{
+		string result = PathUtilities.CleanUpFileName(new string('\u00e9', 255), ".cs");
+		Assert.That(result, Does.EndWith(".cs"));
+		Assert.That(System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows)
+			? result.Length : System.Text.Encoding.UTF8.GetByteCount(result), Is.LessThanOrEqualTo(255));
+	}
+
+	[Test]
+	public void Utf8BoundaryIncludesExtension()
+	{
+		string result = PathUtilities.CleanUpFileName(new string('\u00e9', 127), ".cs");
+		Assert.That(result, Does.EndWith(".cs"));
+		Assert.That(System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows)
+			? result.Length : System.Text.Encoding.UTF8.GetByteCount(result), Is.LessThanOrEqualTo(255));
+	}
+
+	[Test]
+	public void OversizedExtensionIsNotDiscarded()
+	{
+		string result = PathUtilities.CleanUpFileName("name." + new string('x', 300), null);
+		Assert.That(result, Is.EqualTo("name." + new string('x', 250)));
+	}
+
+	[Test]
+	public void TruncationDoesNotCreateConsecutiveDots()
+	{
+		string result = PathUtilities.CleanUpFileName(new string('a', 250) + ".bcd", ".cs");
+		Assert.That(result, Does.Not.Contain(".."));
+		Assert.That(result, Does.EndWith(".cs"));
+	}
+
+	[Test]
+	public void LongExtensionDoesNotThrowOrExceedComponentLimit()
+	{
+		string result = PathUtilities.CleanUpFileName("abcd", "." + new string('x', 251));
+		Assert.That(result.Length, Is.LessThanOrEqualTo(255));
+		Assert.That(result, Does.EndWith("." + new string('x', 251)));
+	}
+
+	[Test]
+	public void LongReservedDirectoryRemainsEscapedAndWithinLimit()
+	{
+		string result = PathUtilities.CleanUpDirectoryName("CON." + new string('x', 251));
+		Assert.That(result.Length, Is.LessThanOrEqualTo(255));
+		Assert.That(result.Split('.')[0], Is.Not.EqualTo("CON").IgnoreCase);
+	}
+
+	[Test]
+	public void LongReservedFileRemainsEscapedAndWithinLimit()
+	{
+		string result = PathUtilities.CleanUpFileName("CON." + new string('x', 125), "." + new string('y', 126));
+		Assert.That(result.Length, Is.LessThanOrEqualTo(255));
+		Assert.That(result.Split('.')[0], Is.Not.EqualTo("CON").IgnoreCase);
+	}
+
+	[Test]
+	public void ResourcePathPreservesLeadingDotInFileName()
+	{
+		Assert.That(PathUtilities.SanitizeFileName("folder/.txt"), Is.EqualTo($"folder{Sep}.txt"));
+	}
+
+	[TestCase("..")]
+	[TestCase("a/..")]
+	[TestCase("a/../..")]
+	public void ResourcePathsNeverContainParentDirectorySegments(string input)
+	{
+		Assert.That(PathUtilities.SanitizeFileName(input).Split(Sep), Does.Not.Contain(".."));
+	}
+
+	[TestCase("name.")]
+	[TestCase("name ")]
+	[TestCase("name. ")]
+	[TestCase("name .")]
+	public void DirectoryNamesDoNotEndInDotsOrWhitespace(string input)
+	{
+		string result = PathUtilities.CleanUpDirectoryName(input);
+		Assert.That(result, Is.Not.Empty);
+		Assert.That(result[^1] == '.' || char.IsWhiteSpace(result[^1]), Is.False);
+	}
+
+	[TestCase("glo\u0131al.json")]
+	[TestCase("nug\u0131t.config")]
+	[TestCase("omn\u0131sharp.json")]
+	[TestCase("o\u0131j/data.txt")]
+	[TestCase("o\u1160bj/project.assets.json")]
+	[TestCase("glo\u1160bal.json")]
+	[TestCase("nuget.conf\u0131g")]
+	[TestCase("omni\u017Fharp.json")]
+	[TestCase("global.j\u017Fon")]
+	[TestCase("om\u1160ni\u017Fharp.json")]
+	[TestCase("\u1160bj/project.assets.json")]
+	[TestCase("Directory.Build.prop\u017f")]
+	public void BuildToolNamesConservativelyMatchNonAsciiCharacters(string name)
+	{
+		Assert.That(PathUtilities.SanitizeResourceFileName(name), Does.EndWith(".bin"));
+	}
+
+	[TestCase("ordinary.json")]
+	[TestCase("other/project.assets.json")]
+	[TestCase("glo\u0131xy.json")]
+	public void UnrelatedNamesAreNotTreatedAsBuildFiles(string name)
+	{
+		Assert.That(PathUtilities.SanitizeResourceFileName(name), Does.Not.EndWith(".bin"));
+	}
+
 	static readonly string[] ReservedNames = {
 		"AUX", "CON", "NUL", "PRN",
 		"COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
@@ -133,6 +283,6 @@ public sealed class ReservedFileSystemNameTests
 	[TestCase("Project.csproj.user")]
 	public void SanitizeFileNameMakesBuildFilesInert(string name)
 	{
-		Assert.That(PathUtilities.SanitizeFileName(name), Does.EndWith(".bin"));
+		Assert.That(PathUtilities.SanitizeResourceFileName(name), Does.EndWith(".bin"));
 	}
 }

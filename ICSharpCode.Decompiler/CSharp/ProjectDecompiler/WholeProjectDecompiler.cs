@@ -555,7 +555,7 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 						bool entryNamesAreEscaped = IsWpfGeneratedResourceContainer(r.Name);
 						foreach (var (name, value) in resourcesFile)
 						{
-							string fileName = ReserveResourceFileName(PathUtilities.SanitizeFileName(entryNamesAreEscaped ? Uri.UnescapeDataString(name) : name));
+							string fileName = ReserveResourceFileName(PathUtilities.SanitizeResourceFileName(entryNamesAreEscaped ? Uri.UnescapeDataString(name) : name));
 							string? dirName = Path.GetDirectoryName(fileName);
 							Stream entryStream = (Stream)value!;
 							entryStream.Position = 0;
@@ -689,7 +689,7 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 		/// <summary>
 		/// Claims <paramref name="fileName"/> for one resource, appending "_2", "_3", ... until the
 		/// name is free. Sanitizing is not injective - "a+b/logo.png" and "a&amp;b/logo.png" both come out
-		/// as "a-b/logo.png" - and the writers create files with FileMode.Create, so without this the
+		/// as "a_b/logo.png" - and the writers create files with FileMode.Create, so without this the
 		/// entries after the first are lost silently, and an assembly can be built to make that happen
 		/// to as many of them as it likes. The exported project keeps the true name in the item's
 		/// LogicalName, so the file on disk only has to be unique, not faithful.
@@ -726,8 +726,8 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 			string name = Path.GetFileNameWithoutExtension(fileName);
 			string extension = Path.GetExtension(fileName);
 			string marker = "_" + suffix.ToString(CultureInfo.InvariantCulture);
-			// Trimming whole characters removes at least as many bytes as it has to, so measuring the
-			// overflow the way CleanUpName measures a segment cannot leave the result over the limit.
+			// Measure the overflow in UTF-16 units on Windows or UTF-8 bytes elsewhere.
+			// Trimming whole characters removes at least as many units as necessary.
 			int overflow = SegmentLength(name) + SegmentLength(marker) + SegmentLength(extension) - maxSegmentLength;
 			if (overflow > 0)
 				name = name.Substring(0, Math.Max(0, name.Length - overflow));
@@ -744,8 +744,8 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 		/// (and into "&lt;AssemblyName&gt;.g.&lt;culture&gt;.resources" in satellite assemblies), keyed by
 		/// the item's relative path, lower-cased and URI-escaped: a folder named "My Images" becomes
 		/// "my%20images". Those escapes are not part of the name and have to be decoded before the
-		/// name is displayed or turned into a file name, otherwise the percent sign is sanitized
-		/// away and "my%20images/logo.png" lands in a directory called "my-20images". No other
+		/// name is displayed or turned into a file name, otherwise "my%20images/logo.png" lands
+		/// in a directory called "my_20images". No other
 		/// container has escaped names: a percent sign there is part of the entry name.
 		/// </summary>
 		public static bool IsWpfGeneratedResourceContainer(string resourceName)
@@ -762,7 +762,7 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 		{
 			// Clean up the name first and ensure the length does not exceed the maximum length
 			// supported by the OS.
-			fullName = PathUtilities.SanitizeFileName(fullName);
+			fullName = PathUtilities.SanitizeResourceFileName(fullName);
 			// The purpose of the below algorithm is to "maximize" the directory name and "minimize" the file name.
 			// That is, a full name of the form "Namespace1.Namespace2{...}.NamespaceN.ResourceName" is split such that
 			// the directory part Namespace1\Namespace2\... reuses as many existing directories as

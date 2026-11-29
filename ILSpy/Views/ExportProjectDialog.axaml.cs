@@ -188,7 +188,7 @@ namespace ICSharpCode.ILSpy.Views
 			if (name.EndsWith(".sln", System.StringComparison.OrdinalIgnoreCase))
 				name = name[..^4];
 			// Nothing but the extension is as blank as an empty box and defers the same way: an empty name
-			// reaching CleanUpFileName comes back as "-", which would export "-.sln".
+			// reaching CleanUpFileName comes back as "_.sln".
 			if (string.IsNullOrWhiteSpace(name))
 				return null;
 			return PathUtilities.CleanUpFileName(name, ".sln");

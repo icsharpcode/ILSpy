@@ -60,7 +60,7 @@ public class SuggestedFileNameTests
 	[Test]
 	public void Save_Code_Replaces_Invalid_File_Name_Characters()
 	{
-		SaveCodeHelper.SuggestedFileName("a/b", ".cs").Should().Be("a-b.cs");
+		SaveCodeHelper.SuggestedFileName("a/b", ".cs").Should().Be("a_b.cs");
 	}
 
 	[Test]
