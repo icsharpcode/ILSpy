@@ -17,6 +17,7 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System;
+using ICSharpCode.Decompiler.Util;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.ComponentModel.DataAnnotations;
@@ -317,7 +318,7 @@ Examples:
 					foreach (var file in InputAssemblyNames)
 					{
 						string projectName = Path.GetFileNameWithoutExtension(file);
-						string projectFileName = Path.Combine(outputDirectory, WholeProjectDecompiler.CleanUpDirectoryName(projectName), projectName + ".csproj");
+						string projectFileName = Path.Combine(outputDirectory, PathUtility.CleanUpDirectoryName(projectName), projectName + ".csproj");
 						Directory.CreateDirectory(Path.GetDirectoryName(projectFileName));
 						ProjectId projectId = DecompileAsProject(file, projectFileName);
 						projects.Add(new ProjectItem(projectFileName, projectId.PlatformName, projectId.Guid, projectId.TypeGuid));
@@ -399,9 +400,7 @@ Examples:
 				{
 					if (outputDirectory != null)
 					{
-						string outputName = Path.GetFileNameWithoutExtension(fileName);
-						output = File.CreateText(Path.Combine(outputDirectory,
-							(string.IsNullOrEmpty(TypeName) ? outputName : TypeName) + ".il"));
+						output = File.CreateText(Path.Combine(outputDirectory, GetCodeOutputName(fileName, ".il")));
 					}
 
 					return ShowIL(fileName, output, app);
@@ -509,9 +508,7 @@ Examples:
 
 					if (outputDirectory != null)
 					{
-						string outputName = Path.GetFileNameWithoutExtension(fileName);
-						output = File.CreateText(Path.Combine(outputDirectory,
-							(string.IsNullOrEmpty(TypeName) ? outputName : TypeName) + ".decompiled.cs"));
+						output = File.CreateText(Path.Combine(outputDirectory, GetCodeOutputName(fileName, ".decompiled.cs")));
 					}
 
 					if (MemberIdString != null)
@@ -522,6 +519,12 @@ Examples:
 					return Decompile(fileName, output, TypeName);
 				}
 			}
+		}
+
+		string GetCodeOutputName(string fileName, string extension)
+		{
+			string inputName = string.IsNullOrEmpty(TypeName) ? Path.GetFileNameWithoutExtension(fileName) : TypeName;
+			return PathUtility.CleanUpFileNameWithSuffix(inputName, extension);
 		}
 
 		private static string ResolveOutputDirectory(string outputDirectory)
@@ -688,7 +691,7 @@ Examples:
 				var xaml = ResourceExtensions.DecompileBaml(module, resolver, bamlStream, bamlSettings, CancellationToken.None);
 				if (outputDirectory != null)
 				{
-					string xamlFile = WholeProjectDecompiler.SanitizeFileName(Path.GetFileNameWithoutExtension(resourceName) + ".xaml");
+					string xamlFile = PathUtility.SanitizeFileName(Path.GetFileNameWithoutExtension(resourceName) + ".xaml");
 					string fullPath = Path.Combine(outputDirectory, xamlFile);
 					xaml.Save(fullPath);
 				}
@@ -703,7 +706,7 @@ Examples:
 			{
 				if (outputDirectory != null)
 				{
-					string fileName = WholeProjectDecompiler.SanitizeFileName(Path.GetFileName(resourceName));
+					string fileName = PathUtility.SanitizeFileName(Path.GetFileName(resourceName));
 					string fullPath = Path.Combine(outputDirectory, fileName);
 					File.WriteAllBytes(fullPath, binary);
 				}
@@ -719,7 +722,7 @@ Examples:
 				string text = value as string ?? value?.ToString() ?? string.Empty;
 				if (outputDirectory != null)
 				{
-					string fileName = WholeProjectDecompiler.SanitizeFileName(Path.GetFileName(resourceName));
+					string fileName = PathUtility.SanitizeFileName(Path.GetFileName(resourceName));
 					string fullPath = Path.Combine(outputDirectory, fileName);
 					File.WriteAllText(fullPath, text);
 				}

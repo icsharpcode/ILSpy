@@ -17,6 +17,7 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System;
+using ICSharpCode.Decompiler.Util;
 using System.Diagnostics;
 using System.IO;
 using System.Threading;
@@ -153,7 +154,7 @@ namespace ICSharpCode.ILSpy.Commands
 		{
 			if (string.IsNullOrWhiteSpace(text))
 				text = "output";
-			return WholeProjectDecompiler.CleanUpFileName(text, extension);
+			return PathUtility.CleanUpFileName(text, extension);
 		}
 
 	}

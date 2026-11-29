@@ -296,7 +296,7 @@ namespace ICSharpCode.ILSpy
 		/// </summary>
 		internal static string GetProjectDirectoryName(LoadedAssembly loadedAssembly)
 		{
-			return WholeProjectDecompiler.CleanUpDirectoryName(loadedAssembly.ShortName);
+			return PathUtility.CleanUpDirectoryName(loadedAssembly.ShortName);
 		}
 
 		void WriteProjectCore(LoadedAssembly loadedAssembly, Language language, string targetDirectory,

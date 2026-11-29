@@ -135,5 +135,88 @@ namespace ICSharpCode.ILSpyCmd.Tests
 				Directory.Delete(outputDirectory, recursive: true);
 			}
 		}
+
+		[TestCase(false, false)]
+		[TestCase(false, true)]
+		[TestCase(true, false)]
+		[TestCase(true, true)]
+		public async Task SelectedTypeOutputStaysInOutputDirectory(bool showIL, bool rooted)
+		{
+			string root = Path.Combine(Path.GetTempPath(), "ilspycmd-type-output-" + Guid.NewGuid().ToString("N"));
+			string outputDirectory = Path.Combine(root, "output");
+			string victimDirectory = Path.Combine(root, "victim");
+			Directory.CreateDirectory(outputDirectory);
+			Directory.CreateDirectory(victimDirectory);
+			string extension = showIL ? ".il" : ".decompiled.cs";
+			string victim = Path.Combine(victimDirectory, "type" + extension);
+			File.WriteAllText(victim, "original");
+			string typeName = rooted ? Path.Combine(victimDirectory, "type") : "../victim/type";
+			try
+			{
+				string[] args = showIL
+					? new[] { testAssemblyPath, "--disable-updatecheck", "-il", "-t", typeName, "-o", outputDirectory }
+					: new[] { testAssemblyPath, "--disable-updatecheck", "-t", typeName, "-o", outputDirectory };
+				var result = await RunAsync(args);
+
+				using (Assert.EnterMultipleScope())
+				{
+					Assert.That(result.ExitCode, Is.EqualTo(ProgramExitCodes.EX_DATAERR));
+					Assert.That(File.ReadAllText(victim), Is.EqualTo("original"));
+					Assert.That(Directory.GetFiles(outputDirectory), Has.Length.EqualTo(1));
+				}
+			}
+			finally
+			{
+				Directory.Delete(root, recursive: true);
+			}
+		}
+
+		[TestCase(false, ".decompiled.cs")]
+		[TestCase(true, ".il")]
+		public async Task GenericTypeOutputKeepsItsExtension(bool showIL, string extension)
+		{
+			string outputDirectory = Path.Combine(Path.GetTempPath(), "ilspycmd-generic-output-" + Guid.NewGuid().ToString("N"));
+			Directory.CreateDirectory(outputDirectory);
+			try
+			{
+				string typeName = sampleType + "`1+Nested";
+				string[] args = showIL
+					? new[] { testAssemblyPath, "-il", "-t", typeName, "-o", outputDirectory }
+					: new[] { testAssemblyPath, "-t", typeName, "-o", outputDirectory };
+				var result = await RunAsync(args);
+
+				Assert.That(result.ExitCode, Is.EqualTo(ProgramExitCodes.EX_DATAERR));
+				Assert.That(File.Exists(Path.Combine(outputDirectory, sampleType + extension)), Is.True);
+			}
+			finally
+			{
+				Directory.Delete(outputDirectory, recursive: true);
+			}
+		}
+
+		[TestCase(false, ".decompiled.cs")]
+		[TestCase(true, ".il")]
+		public async Task LongTypeOutputKeepsItsExtension(bool showIL, string extension)
+		{
+			string outputDirectory = Path.Combine(Path.GetTempPath(), "ilspycmd-long-output-" + Guid.NewGuid().ToString("N"));
+			Directory.CreateDirectory(outputDirectory);
+			try
+			{
+				string typeName = new string('\u00e9', 140);
+				string[] args = showIL
+					? new[] { testAssemblyPath, "-il", "-t", typeName, "-o", outputDirectory }
+					: new[] { testAssemblyPath, "-t", typeName, "-o", outputDirectory };
+				var result = await RunAsync(args);
+
+				Assert.That(result.ExitCode, Is.EqualTo(ProgramExitCodes.EX_DATAERR), result.Error);
+				string[] files = Directory.GetFiles(outputDirectory);
+				Assert.That(files, Has.Length.EqualTo(1));
+				Assert.That(files[0], Does.EndWith(extension));
+			}
+			finally
+			{
+				Directory.Delete(outputDirectory, recursive: true);
+			}
+		}
 	}
 }
