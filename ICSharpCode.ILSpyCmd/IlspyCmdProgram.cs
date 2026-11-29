@@ -28,6 +28,7 @@ using System.Globalization;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using System.Reflection.PortableExecutable;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -399,9 +400,7 @@ Examples:
 				{
 					if (outputDirectory != null)
 					{
-						string outputName = Path.GetFileNameWithoutExtension(fileName);
-						output = File.CreateText(Path.Combine(outputDirectory,
-							(string.IsNullOrEmpty(TypeName) ? outputName : TypeName) + ".il"));
+						output = File.CreateText(Path.Combine(outputDirectory, GetCodeOutputName(fileName, ".il")));
 					}
 
 					return ShowIL(fileName, output, app);
@@ -509,9 +508,7 @@ Examples:
 
 					if (outputDirectory != null)
 					{
-						string outputName = Path.GetFileNameWithoutExtension(fileName);
-						output = File.CreateText(Path.Combine(outputDirectory,
-							(string.IsNullOrEmpty(TypeName) ? outputName : TypeName) + ".decompiled.cs"));
+						output = File.CreateText(Path.Combine(outputDirectory, GetCodeOutputName(fileName, ".decompiled.cs")));
 					}
 
 					if (MemberIdString != null)
@@ -522,6 +519,23 @@ Examples:
 					return Decompile(fileName, output, TypeName);
 				}
 			}
+		}
+
+		string GetCodeOutputName(string fileName, string extension)
+		{
+			string inputName = string.IsNullOrEmpty(TypeName) ? Path.GetFileNameWithoutExtension(fileName) : TypeName;
+			string name = WholeProjectDecompiler.CleanUpFileName(inputName, null);
+			int nameLength = OperatingSystem.IsWindows() ? name.Length : Encoding.UTF8.GetByteCount(name);
+			int overflow = nameLength + extension.Length - WholeProjectDecompiler.MaxSegmentLength;
+			if (overflow > 0)
+			{
+				// Removing a UTF-16 code unit removes at least one UTF-8 byte.
+				int length = Math.Max(0, name.Length - overflow);
+				if (length > 0 && char.IsHighSurrogate(name[length - 1]))
+					length--;
+				name = name.Substring(0, length);
+			}
+			return name + extension;
 		}
 
 		private static string ResolveOutputDirectory(string outputDirectory)

@@ -52,7 +52,10 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 	/// </summary>
 	public class WholeProjectDecompiler : IProjectInfoProvider
 	{
-		const int maxSegmentLength = 255;
+		/// <summary>
+		/// Maximum file system name segment length used when generating file names.
+		/// </summary>
+		public const int MaxSegmentLength = 255;
 
 		#region Settings
 		/// <summary>
@@ -741,7 +744,7 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 		static string AppendInertExtension(string fileName)
 		{
 			const string extension = ".bin";
-			int overflow = SegmentLength(Path.GetFileName(fileName)) + SegmentLength(extension) - maxSegmentLength;
+			int overflow = SegmentLength(Path.GetFileName(fileName)) + SegmentLength(extension) - MaxSegmentLength;
 			if (overflow > 0)
 				fileName = fileName.Substring(0, fileName.Length - overflow);
 			return fileName + extension;
@@ -760,7 +763,7 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 			string marker = "_" + suffix.ToString(CultureInfo.InvariantCulture);
 			// Trimming whole characters removes at least as many bytes as it has to, so measuring the
 			// overflow the way CleanUpName measures a segment cannot leave the result over the limit.
-			int overflow = SegmentLength(name) + SegmentLength(marker) + SegmentLength(extension) - maxSegmentLength;
+			int overflow = SegmentLength(name) + SegmentLength(marker) + SegmentLength(extension) - MaxSegmentLength;
 			if (overflow > 0)
 				name = name.Substring(0, Math.Max(0, name.Length - overflow));
 			return Path.Combine(directory, name + marker + extension);
@@ -1055,7 +1058,7 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 
 		/// <summary>
 		/// Cleans up a node name for use as a file system name. If <paramref name="separateAtDots"/> is active,
-		/// dots are seen as segment separators. Each segment is limited to maxSegmentLength characters.
+		/// dots are seen as segment separators. Each segment is limited to MaxSegmentLength characters.
 		/// If <paramref name="treatAsFileName"/> is active, we check for file a extension and try to preserve it,
 		/// if it's valid.
 		/// </summary>
@@ -1070,11 +1073,11 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 			{
 				// Check if input is a file name, i.e., has a valid extension
 				// If yes, preserve extension and append it at the end.
-				// But only, if the extension length does not exceed maxSegmentLength,
+				// But only, if the extension length does not exceed MaxSegmentLength,
 				// if that's the case we just give up and treat the extension no different
 				// from the file name.
 				int lastDot = text.LastIndexOf('.');
-				if (lastDot >= 0 && text.Length - lastDot < maxSegmentLength)
+				if (lastDot >= 0 && text.Length - lastDot < MaxSegmentLength)
 				{
 					string originalText = text;
 					extension = text.Substring(lastDot);
@@ -1115,9 +1118,9 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 					{
 						currentSegmentLength += countBytes ? Encoding.UTF8.GetByteCount(&c, 1) : 1;
 					}
-					// if the current segment exceeds maxSegmentLength characters,
+					// if the current segment exceeds MaxSegmentLength characters,
 					// skip until the end of the segment.
-					if (currentSegmentLength <= maxSegmentLength)
+					if (currentSegmentLength <= MaxSegmentLength)
 						b.Append(c);
 				}
 				else if (c == '.' && b.Length > 0 && b[^1] != '.')
@@ -1133,7 +1136,7 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 						// Reset length at end of segment.
 						currentSegmentLength = 0;
 					}
-					else if (currentSegmentLength <= maxSegmentLength)
+					else if (currentSegmentLength <= MaxSegmentLength)
 					{
 						// The first dot ends the segment's base name, the part Windows
 						// device-name parsing looks at.
@@ -1160,9 +1163,9 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 					}
 
 					currentSegmentLength++;
-					// if the current segment exceeds maxSegmentLength characters,
+					// if the current segment exceeds MaxSegmentLength characters,
 					// skip until the end of the segment.
-					if (currentSegmentLength <= maxSegmentLength)
+					if (currentSegmentLength <= MaxSegmentLength)
 						b.Append('-');
 				}
 			}
@@ -1173,9 +1176,9 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 			if (extension != null)
 			{
 				// make sure that adding the extension to the filename
-				// does not exceed maxSegmentLength.
+				// does not exceed MaxSegmentLength.
 				// trim the name, if necessary.
-				if (name.Length + extension.Length > maxSegmentLength)
+				if (name.Length + extension.Length > MaxSegmentLength)
 					name = name.Remove(name.Length - extension.Length);
 				name += extension;
 			}
