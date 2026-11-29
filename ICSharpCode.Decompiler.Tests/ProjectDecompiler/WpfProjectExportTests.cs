@@ -132,6 +132,9 @@ public sealed class WpfProjectExportTests
 	/// its suffix as well, and one built for no particular platform does not grow one.
 	/// </summary>
 	[TestCase("Windows7.0", "net10.0-windows7.0")]
+	[TestCase("Windows", "net10.0-windows")]
+	[TestCase("iOS17.2", "net10.0-ios17.2")]
+	[TestCase("Browser", "net10.0-browser")]
 	[TestCase(null, "net10.0")]
 	public void PlainLibraryFollowsItsTargetPlatformAttribute(string targetPlatform, string expectedMoniker)
 	{
@@ -139,6 +142,31 @@ public sealed class WpfProjectExportTests
 			AssemblyAttributes(".NETCoreApp,Version=v10.0", targetPlatform) + "public class C { }"));
 
 		Assert.That(project, Does.Contain($"<TargetFramework>{expectedMoniker}</TargetFramework>"));
+	}
+
+	[TestCase("")]
+	[TestCase("Windows;net8.0")]
+	[TestCase("Windows$(Injected)")]
+	[TestCase("Windows10..0")]
+	[TestCase("Windows10.0garbage")]
+	[TestCase("Windows10.0.1.2.3")]
+	[TestCase("Windows2147483648.0")]
+	[TestCase("Windows\\n")]
+	[TestCase("123")]
+	public void InvalidTargetPlatformIsOmitted(string targetPlatform)
+	{
+		string project = WriteProjectFile(Compile("InvalidPlatform",
+			AssemblyAttributes(".NETCoreApp,Version=v10.0", targetPlatform) + "public class C { }"));
+
+		Assert.That(project, Does.Contain("<TargetFramework>net10.0</TargetFramework>"));
+	}
+
+	[Test]
+	public void WpfWithInvalidTargetPlatformStillNamesWindows()
+	{
+		string project = WriteProjectFile(WpfApplication(targetFramework: ".NETCoreApp,Version=v10.0", targetPlatform: "Windows;net8.0"));
+
+		Assert.That(project, Does.Contain("<TargetFramework>net10.0-windows</TargetFramework>"));
 	}
 
 	/// <summary>
@@ -181,6 +209,22 @@ public sealed class WpfProjectExportTests
 		{
 			Assert.That(project, Does.Contain("<TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>"));
 			Assert.That(project, Does.Contain("<TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>"));
+		}
+	}
+
+	[TestCase("Windows1/../..")]
+	[TestCase("Windows1\\n<x/>")]
+	[TestCase("Windows2147483648.0")]
+	public void InvalidSupportedOSPlatformDoesNotProduceMinimumVersion(string supportedPlatform)
+	{
+		string project = WriteProjectFile(Compile("InvalidSupportedPlatform",
+			AssemblyAttributes(".NETCoreApp,Version=v10.0", "Windows7.0", supportedPlatform)
+			+ "public class C { }"));
+
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(project, Does.Contain("<TargetFramework>net10.0-windows7.0</TargetFramework>"));
+			Assert.That(project, Does.Not.Contain("<TargetPlatformMinVersion>"));
 		}
 	}
 
