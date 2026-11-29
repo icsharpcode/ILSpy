@@ -21,6 +21,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection.PortableExecutable;
+using System.Text.RegularExpressions;
 using System.Xml;
 
 using ICSharpCode.Decompiler.Metadata;
@@ -44,6 +45,9 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 		const string TrueString = "True";
 		const string FalseString = "False";
 		const string AnyCpuString = "AnyCPU";
+
+		// An ASCII platform name, optionally followed by one to four numeric version components.
+		static readonly Regex TargetPlatformPattern = new Regex(@"\A[A-Za-z]+(?<version>[0-9]+(?:\.[0-9]+){0,3})?\z");
 
 		/// <summary>
 		/// References the .NET SDK adds by itself when UseWPF is set, both through the implicit
@@ -237,6 +241,10 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 			}
 
 			string? platform = TargetServices.DetectTargetPlatform(module);
+			if (platform != null && !IsValidPlatform(platform))
+			{
+				platform = null;
+			}
 			if (platform == null && (projectType & ProjectType.Desktop) != 0)
 			{
 				// Assemblies built before platform-suffixed monikers existed carry no
@@ -248,6 +256,20 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 			return platform?.ToLowerInvariant();
 		}
 
+		static bool IsValidPlatform(string platform)
+		{
+			Match match = TargetPlatformPattern.Match(platform);
+			if (!match.Success)
+				return false;
+
+			var versionGroup = match.Groups["version"];
+			if (!versionGroup.Success)
+				return true;
+
+			string version = versionGroup.Value;
+			return Version.TryParse(version.IndexOf('.') < 0 ? version + ".0" : version, out _);
+		}
+
 		/// <summary>
 		/// Gets the lowest platform version the assembly supports, when it is lower than the version
 		/// it targets. Without it the exported project would raise its own floor to the target version.
@@ -255,7 +277,7 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 		static string? GetTargetPlatformMinVersion(MetadataFile module, string platform)
 		{
 			string? supported = TargetServices.DetectSupportedOSPlatform(module)?.ToLowerInvariant();
-			if (supported == null)
+			if (supported == null || !IsValidPlatform(supported))
 			{
 				return null;
 			}
