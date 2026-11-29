@@ -35,8 +35,9 @@ namespace ICSharpCode.Decompiler.Tests.ProjectDecompiler;
 public sealed class ReservedFileSystemNameTests
 {
 	[TestCase("a........b", "a.b")]
-	[TestCase("  .name  ", ".name")]
-	[TestCase(".....name", ".name")]
+	[TestCase("  .name  ", "name")]
+	[TestCase(".....name", "name")]
+	[TestCase(". .git", "git")]
 	[TestCase("name...", "name")]
 	[TestCase("...", "_")]
 	[TestCase("a?b", "a_b")]
@@ -53,7 +54,7 @@ public sealed class ReservedFileSystemNameTests
 	[TestCase("name.cs", ".cs", "name.cs")]
 	[TestCase("name.CS", ".cs", "name.CS")]
 	[TestCase("  name...  ", ".cs", "name.cs")]
-	[TestCase(".editorconfig", null, ".editorconfig")]
+	[TestCase(".editorconfig", null, "editorconfig")]
 	public void FileNameCleanupAddsExtensionOnce(string input, string? extension, string expected)
 	{
 		Assert.That(PathUtilities.CleanUpFileName(input, extension), Is.EqualTo(expected));
@@ -135,9 +136,10 @@ public sealed class ReservedFileSystemNameTests
 	}
 
 	[Test]
-	public void ResourcePathPreservesLeadingDotInFileName()
+	public void ResourcePathTrimsLeadingDotsFromComponents()
 	{
-		Assert.That(PathUtilities.SanitizeFileName("folder/.txt"), Is.EqualTo($"folder{Sep}.txt"));
+		Assert.That(PathUtilities.SanitizeFileName(".git/.config"), Is.EqualTo($"git{Sep}config"));
+		Assert.That(PathUtilities.SanitizeFileName("folder/.txt"), Is.EqualTo($"folder{Sep}txt"));
 	}
 
 	[TestCase("..")]

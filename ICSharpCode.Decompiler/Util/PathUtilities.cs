@@ -148,13 +148,13 @@ namespace ICSharpCode.Decompiler.Util
 			return false;
 		}
 
-		/// <summary>Trims leading whitespace and trailing whitespace or dots from a component.</summary>
+		/// <summary>Trims leading and trailing whitespace or dots from a component.</summary>
 		/// <param name="segment">The component to trim.</param>
 		static ReadOnlySpan<char> TrimSegment(ReadOnlySpan<char> segment)
 		{
-			// Windows ignores trailing dots and spaces; do not emit empty or traversal components.
+			// Avoid special dot-prefixed names and Windows-ignored trailing dots and spaces.
 			int start = 0, end = segment.Length;
-			while (start < end && char.IsWhiteSpace(segment[start]))
+			while (start < end && (char.IsWhiteSpace(segment[start]) || segment[start] == '.'))
 				start++;
 			while (end > start && (char.IsWhiteSpace(segment[end - 1]) || segment[end - 1] == '.'))
 				end--;
@@ -189,8 +189,7 @@ namespace ICSharpCode.Decompiler.Util
 				{
 					// Without a supplied extension, retain the part after the last dot.
 					int dot = segment.LastIndexOf('.');
-					// Leading dots belong to the basename, not an empty basename's extension.
-					if (dot > 0 && segment.Slice(0, dot).TrimEnd('.').Length > 0)
+					if (dot > 0)
 					{
 						suffix = segment.Slice(dot);
 						segment = segment.Slice(0, dot);
