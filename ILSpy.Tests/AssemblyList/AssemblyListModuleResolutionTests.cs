@@ -17,6 +17,7 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System.IO;
+using System.Threading.Tasks;
 
 using ICSharpCode.Decompiler.Metadata;
 using ICSharpCode.ILSpyX;
@@ -29,7 +30,7 @@ namespace ICSharpCode.ILSpy.Tests;
 public class AssemblyListModuleResolutionTests
 {
 	[Test]
-	public void PathLikeModuleNamesAreNotProbed()
+	public async Task PathLikeModuleNamesAreNotProbed()
 	{
 		string root = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
 		string mainDirectory = Path.Combine(root, "main");
@@ -42,7 +43,9 @@ public class AssemblyListModuleResolutionTests
 		try
 		{
 			var assemblyList = new AssemblyList();
-			var loadedAssembly = new LoadedAssembly(assemblyList, mainFile);
+			using var loadedAssembly = new LoadedAssembly(assemblyList, mainFile);
+			// Resolver construction starts framework detection; finish it before cleanup can delete the file.
+			await loadedAssembly.GetTargetFrameworkIdAsync();
 			using var mainModule = new PEFile(mainFile);
 			var resolver = loadedAssembly.GetAssemblyResolver(loadOnDemand: true);
 
