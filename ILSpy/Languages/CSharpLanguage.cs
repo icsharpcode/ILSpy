@@ -26,6 +26,7 @@ using System.Reflection.PortableExecutable;
 
 using AvaloniaEdit.Highlighting;
 
+using ICSharpCode.Decompiler.Util;
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.CSharp;
 using ICSharpCode.Decompiler.CSharp.OutputVisitor;
@@ -541,7 +542,7 @@ namespace ICSharpCode.ILSpy.Languages
 		/// ITextOutput is the buffer the caller will display when the export finishes — we
 		/// write a short summary into it so the user gets feedback in the editor tab. The
 		/// project file's name is derived from the assembly's <see cref="MetadataFile.Name"/>
-		/// via <see cref="WholeProjectDecompiler.CleanUpFileName"/>.
+		/// via <see cref="PathUtilities.CleanUpFileName"/>.
 		/// </summary>
 		ProjectId? DecompileAsProject(LoadedAssembly assembly, MetadataFile module, ITextOutput output, DecompilationOptions options)
 		{
@@ -566,7 +567,7 @@ namespace ICSharpCode.ILSpy.Languages
 				: null;
 			var projectFileName = System.IO.Path.Combine(
 				targetDirectory,
-				WholeProjectDecompiler.CleanUpFileName(module.Name, ProjectFileExtension));
+				PathUtilities.CleanUpFileName(module.Name, ProjectFileExtension));
 			ProjectId? id;
 			try
 			{

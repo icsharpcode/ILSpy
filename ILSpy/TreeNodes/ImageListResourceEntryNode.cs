@@ -28,6 +28,7 @@ using Avalonia.Layout;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 
+using ICSharpCode.Decompiler.Util;
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.CSharp.ProjectDecompiler;
 using ICSharpCode.Decompiler.IL;
@@ -186,7 +187,7 @@ namespace ICSharpCode.ILSpy.ImageList
 		async Task SaveAsync()
 		{
 			var defaultName = Path.GetFileNameWithoutExtension(
-				WholeProjectDecompiler.SanitizeFileName(key)) + ".png";
+				PathUtilities.SanitizeFileName(key)) + ".png";
 			var path = await FilePickers.SaveAsync("PNG image (*.png)|*.png", defaultName).ConfigureAwait(false);
 			if (path == null)
 				return;

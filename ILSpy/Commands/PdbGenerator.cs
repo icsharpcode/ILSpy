@@ -23,6 +23,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
+using ICSharpCode.Decompiler.Util;
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.CSharp;
 using ICSharpCode.Decompiler.CSharp.ProjectDecompiler;
@@ -118,7 +119,7 @@ namespace ICSharpCode.ILSpy.Commands
 				var totalWatch = Stopwatch.StartNew();
 				foreach (var (assembly, file) in supported)
 				{
-					var pdbFileName = Path.Combine(folder, WholeProjectDecompiler.CleanUpFileName(assembly.ShortName, ".pdb"));
+					var pdbFileName = Path.Combine(folder, PathUtilities.CleanUpFileName(assembly.ShortName, ".pdb"));
 					try
 					{
 						using var stream = new FileStream(pdbFileName, FileMode.Create, FileAccess.Write);

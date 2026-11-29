@@ -29,6 +29,7 @@ using Avalonia.Media;
 
 using AvaloniaEdit.Highlighting;
 
+using ICSharpCode.Decompiler.Util;
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.CSharp.ProjectDecompiler;
 using ICSharpCode.Decompiler.Metadata;
@@ -217,7 +218,7 @@ namespace ICSharpCode.ILSpy.TreeNodes
 			var filter = $"{language.Name} project (*{language.ProjectFileExtension})|*{language.ProjectFileExtension}"
 				+ $"|{language.Name} (*{language.FileExtension})|*{language.FileExtension}"
 				+ "|All files (*.*)|*.*";
-			var defaultName = WholeProjectDecompiler.CleanUpFileName(assembly.ShortName, language.ProjectFileExtension);
+			var defaultName = PathUtilities.CleanUpFileName(assembly.ShortName, language.ProjectFileExtension);
 			var path = await Commands.FilePickers.SaveAsync(filter, defaultName, "Save Code").ConfigureAwait(true);
 			if (string.IsNullOrEmpty(path))
 				return;

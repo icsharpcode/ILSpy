@@ -18,6 +18,7 @@
 
 using System.IO;
 
+using ICSharpCode.Decompiler.Util;
 using ICSharpCode.Decompiler.CSharp.ProjectDecompiler;
 
 using NUnit.Framework;
@@ -27,7 +28,7 @@ namespace ICSharpCode.Decompiler.Tests.ProjectDecompiler;
 /// <summary>
 /// Windows reserves the device names below as file/directory names — both bare ("CON") and,
 /// on many Windows versions, with an extension appended ("CON.cs" resolves to \\.\CON).
-/// Every sanitizer in <see cref="WholeProjectDecompiler"/> must escape the base name (the part
+/// Every sanitizer in <see cref="PathUtilities"/> must escape the base name (the part
 /// before the first dot) with a trailing underscore so the decompiled output is creatable on
 /// Windows (issue #3775).
 /// </summary>
@@ -45,14 +46,14 @@ public sealed class ReservedFileSystemNameTests
 	[Test]
 	public void CleanUpFileNameEscapesReservedNames([ValueSource(nameof(ReservedNames))] string name)
 	{
-		Assert.That(WholeProjectDecompiler.CleanUpFileName(name, ".cs"), Is.EqualTo($"{name}_.cs"));
+		Assert.That(PathUtilities.CleanUpFileName(name, ".cs"), Is.EqualTo($"{name}_.cs"));
 	}
 
 	[Test]
 	public void CleanUpFileNameEscapesReservedNamesCaseInsensitively([ValueSource(nameof(ReservedNames))] string name)
 	{
 		string lower = name.ToLowerInvariant();
-		Assert.That(WholeProjectDecompiler.CleanUpFileName(lower, ".cs"), Is.EqualTo($"{lower}_.cs"));
+		Assert.That(PathUtilities.CleanUpFileName(lower, ".cs"), Is.EqualTo($"{lower}_.cs"));
 	}
 
 	[Test]
@@ -60,43 +61,43 @@ public sealed class ReservedFileSystemNameTests
 	{
 		// The underscore must land on the base name: Windows device-name parsing ignores
 		// everything after the first dot, so "con.fig.cs_" would still resolve to \\.\CON.
-		Assert.That(WholeProjectDecompiler.CleanUpFileName("con.fig", ".cs"), Is.EqualTo("con_.fig.cs"));
+		Assert.That(PathUtilities.CleanUpFileName("con.fig", ".cs"), Is.EqualTo("con_.fig.cs"));
 	}
 
 	[Test]
 	public void SanitizeFileNameEscapesReservedNames([ValueSource(nameof(ReservedNames))] string name)
 	{
-		Assert.That(WholeProjectDecompiler.SanitizeFileName(name + ".txt"), Is.EqualTo($"{name}_.txt"));
+		Assert.That(PathUtilities.SanitizeFileName(name + ".txt"), Is.EqualTo($"{name}_.txt"));
 	}
 
 	[Test]
 	public void SanitizeFileNameEscapesReservedDirectorySegments([ValueSource(nameof(ReservedNames))] string name)
 	{
-		Assert.That(WholeProjectDecompiler.SanitizeFileName(name + "/data.bin"), Is.EqualTo($"{name}_{Sep}data.bin"));
+		Assert.That(PathUtilities.SanitizeFileName(name + "/data.bin"), Is.EqualTo($"{name}_{Sep}data.bin"));
 	}
 
 	[Test]
 	public void SanitizeFileNameEscapesReservedFinalSegments([ValueSource(nameof(ReservedNames))] string name)
 	{
-		Assert.That(WholeProjectDecompiler.SanitizeFileName($"dir/{name}.png"), Is.EqualTo($"dir{Sep}{name}_.png"));
+		Assert.That(PathUtilities.SanitizeFileName($"dir/{name}.png"), Is.EqualTo($"dir{Sep}{name}_.png"));
 	}
 
 	[Test]
 	public void CleanUpDirectoryNameEscapesReservedNames([ValueSource(nameof(ReservedNames))] string name)
 	{
-		Assert.That(WholeProjectDecompiler.CleanUpDirectoryName(name), Is.EqualTo(name + "_"));
+		Assert.That(PathUtilities.CleanUpDirectoryName(name), Is.EqualTo(name + "_"));
 	}
 
 	[Test]
 	public void CleanUpPathEscapesReservedLeadingSegments([ValueSource(nameof(ReservedNames))] string name)
 	{
-		Assert.That(WholeProjectDecompiler.CleanUpPath(name + ".Foo"), Is.EqualTo($"{name}_{Sep}Foo"));
+		Assert.That(PathUtilities.CleanUpPath(name + ".Foo"), Is.EqualTo($"{name}_{Sep}Foo"));
 	}
 
 	[Test]
 	public void CleanUpPathEscapesReservedTrailingSegments([ValueSource(nameof(ReservedNames))] string name)
 	{
-		Assert.That(WholeProjectDecompiler.CleanUpPath("Foo." + name), Is.EqualTo($"Foo{Sep}{name}_"));
+		Assert.That(PathUtilities.CleanUpPath("Foo." + name), Is.EqualTo($"Foo{Sep}{name}_"));
 	}
 
 	[Test]
@@ -109,9 +110,9 @@ public sealed class ReservedFileSystemNameTests
 	{
 		using (Assert.EnterMultipleScope())
 		{
-			Assert.That(WholeProjectDecompiler.CleanUpFileName(name, ".cs"), Is.EqualTo(name + ".cs"));
-			Assert.That(WholeProjectDecompiler.SanitizeFileName(name + ".txt"), Is.EqualTo(name + ".txt"));
-			Assert.That(WholeProjectDecompiler.CleanUpDirectoryName(name), Is.EqualTo(name));
+			Assert.That(PathUtilities.CleanUpFileName(name, ".cs"), Is.EqualTo(name + ".cs"));
+			Assert.That(PathUtilities.SanitizeFileName(name + ".txt"), Is.EqualTo(name + ".txt"));
+			Assert.That(PathUtilities.CleanUpDirectoryName(name), Is.EqualTo(name));
 		}
 	}
 
@@ -120,9 +121,9 @@ public sealed class ReservedFileSystemNameTests
 	{
 		using (Assert.EnterMultipleScope())
 		{
-			Assert.That(WholeProjectDecompiler.SanitizeFileName("config.txt"), Is.EqualTo("config.txt"));
-			Assert.That(WholeProjectDecompiler.SanitizeFileName("dir/file.png"), Is.EqualTo($"dir{Sep}file.png"));
-			Assert.That(WholeProjectDecompiler.CleanUpPath("Foo.Bar"), Is.EqualTo($"Foo{Sep}Bar"));
+			Assert.That(PathUtilities.SanitizeFileName("config.txt"), Is.EqualTo("config.txt"));
+			Assert.That(PathUtilities.SanitizeFileName("dir/file.png"), Is.EqualTo($"dir{Sep}file.png"));
+			Assert.That(PathUtilities.CleanUpPath("Foo.Bar"), Is.EqualTo($"Foo{Sep}Bar"));
 		}
 	}
 
@@ -132,6 +133,6 @@ public sealed class ReservedFileSystemNameTests
 	[TestCase("Project.csproj.user")]
 	public void SanitizeFileNameMakesBuildFilesInert(string name)
 	{
-		Assert.That(WholeProjectDecompiler.SanitizeFileName(name), Does.EndWith(".bin"));
+		Assert.That(PathUtilities.SanitizeFileName(name), Does.EndWith(".bin"));
 	}
 }

@@ -23,6 +23,7 @@ using System.IO;
 using global::Avalonia.Controls;
 using global::Avalonia.Media.Imaging;
 
+using ICSharpCode.Decompiler.Util;
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.Metadata;
 using ICSharpCode.ILSpyX.Abstractions;
@@ -85,8 +86,7 @@ namespace ICSharpCode.ILSpy.TreeNodes
 
 		async System.Threading.Tasks.Task SaveSnapshotAsync(byte[] snapshot)
 		{
-			var defaultName = Path.GetFileName(ICSharpCode.Decompiler.CSharp.ProjectDecompiler
-				.WholeProjectDecompiler.SanitizeFileName((string)Text));
+			var defaultName = Path.GetFileName(ICSharpCode.Decompiler.Util.PathUtilities.SanitizeFileName((string)Text));
 			var path = await Commands.FilePickers.SaveAsync("All files|*.*", defaultName).ConfigureAwait(false);
 			if (path == null)
 				return;

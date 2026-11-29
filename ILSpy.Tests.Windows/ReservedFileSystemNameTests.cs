@@ -22,6 +22,7 @@ using System.Linq;
 
 using AwesomeAssertions;
 
+using ICSharpCode.Decompiler.Util;
 using ICSharpCode.Decompiler.CSharp.ProjectDecompiler;
 
 using ICSharpCode.ILSpy.Commands;
@@ -68,7 +69,7 @@ public class ReservedFileSystemNameTests
 	[Test]
 	public void Sanitized_Code_File_Names_Are_Creatable([ValueSource(nameof(ReservedNames))] string name)
 	{
-		var fileName = WholeProjectDecompiler.CleanUpFileName(name, ".cs");
+		var fileName = PathUtilities.CleanUpFileName(name, ".cs");
 		var path = Path.Combine(tempDir, fileName);
 
 		File.WriteAllText(path, "// " + name);
@@ -81,7 +82,7 @@ public class ReservedFileSystemNameTests
 	[Test]
 	public void Sanitized_Directory_Names_Are_Creatable([ValueSource(nameof(ReservedNames))] string name)
 	{
-		var dirName = WholeProjectDecompiler.CleanUpDirectoryName(name);
+		var dirName = PathUtilities.CleanUpDirectoryName(name);
 		var dir = Path.Combine(tempDir, dirName);
 
 		Directory.CreateDirectory(dir);
@@ -96,7 +97,7 @@ public class ReservedFileSystemNameTests
 	{
 		// Resource names can carry directory structure; both the directory and the file segment
 		// must come out creatable.
-		var relativePath = WholeProjectDecompiler.SanitizeFileName(name + "/" + name + ".png");
+		var relativePath = PathUtilities.SanitizeFileName(name + "/" + name + ".png");
 		var path = Path.Combine(tempDir, relativePath);
 
 		Directory.CreateDirectory(Path.GetDirectoryName(path)!);

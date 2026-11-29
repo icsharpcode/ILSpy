@@ -22,6 +22,7 @@ using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 
+using ICSharpCode.Decompiler.Util;
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.CSharp.ProjectDecompiler;
 using ICSharpCode.ILSpy.Properties;
@@ -153,7 +154,7 @@ namespace ICSharpCode.ILSpy.Commands
 		{
 			if (string.IsNullOrWhiteSpace(text))
 				text = "output";
-			return WholeProjectDecompiler.CleanUpFileName(text, extension);
+			return PathUtilities.CleanUpFileName(text, extension);
 		}
 
 	}

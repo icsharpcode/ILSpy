@@ -23,6 +23,7 @@ using System.Text;
 
 using ICSharpCode.Decompiler.CSharp.ProjectDecompiler;
 using ICSharpCode.Decompiler.Documentation;
+using ICSharpCode.Decompiler.Util;
 using ICSharpCode.ILSpyX;
 
 using NUnit.Framework;
@@ -44,7 +45,7 @@ public sealed class PackageSidecarTests
 
 		Assert.That(Path.IsPathRooted(relativePath), Is.False);
 		Assert.That(relativePath.Split(Path.DirectorySeparatorChar), Does.Not.Contain(".."));
-		Assert.That(fileName, Is.EqualTo(Path.Combine(packageFileName, WholeProjectDecompiler.SanitizeFileName(entryName))));
+		Assert.That(fileName, Is.EqualTo(Path.Combine(packageFileName, PathUtilities.SanitizeFileName(entryName))));
 	}
 
 	[Test]

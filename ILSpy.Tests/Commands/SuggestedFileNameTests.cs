@@ -18,6 +18,7 @@
 
 using AwesomeAssertions;
 
+using ICSharpCode.Decompiler.Util;
 using ICSharpCode.ILSpy.Commands;
 
 using NUnit.Framework;
@@ -28,7 +29,7 @@ namespace ICSharpCode.ILSpy.Tests;
 /// The default file name offered by the save dialog must never be a reserved Windows device
 /// name (CON, PRN, AUX, NUL, COM1-9, LPT1-9) — Windows cannot create such files, so a type
 /// named "Con" would make the save crash with an IOException (issue #3775). The suggestion is
-/// produced by <c>WholeProjectDecompiler.CleanUpFileName</c>, whose sanitization rules are
+/// produced by <c>PathUtilities.CleanUpFileName</c>, whose sanitization rules are
 /// covered in depth by ICSharpCode.Decompiler.Tests (ReservedFileSystemNameTests); these tests
 /// pin the delegation and the fallback for nodes without usable text.
 /// </summary>

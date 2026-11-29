@@ -191,7 +191,7 @@ namespace ICSharpCode.ILSpy.Views
 			// reaching CleanUpFileName comes back as "-", which would export "-.sln".
 			if (string.IsNullOrWhiteSpace(name))
 				return null;
-			return WholeProjectDecompiler.CleanUpFileName(name, ".sln");
+			return PathUtilities.CleanUpFileName(name, ".sln");
 		}
 
 		ProjectExportOptions BuildOptions()

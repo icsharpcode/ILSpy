@@ -111,9 +111,9 @@ namespace ICSharpCode.Decompiler.DebugInfo
 			{
 				var typeName = handle.GetFullTypeName(reader).TopLevelTypeName;
 				string ns = settings.UseNestedDirectoriesForNamespaces
-					? WholeProjectDecompiler.CleanUpPath(typeName.Namespace)
-					: WholeProjectDecompiler.CleanUpDirectoryName(typeName.Namespace);
-				return Path.Combine(ns, WholeProjectDecompiler.CleanUpFileName(typeName.Name, ".cs"));
+					? PathUtilities.CleanUpPath(typeName.Namespace)
+					: PathUtilities.CleanUpDirectoryName(typeName.Namespace);
+				return Path.Combine(ns, PathUtilities.CleanUpFileName(typeName.Name, ".cs"));
 			}
 
 			var sourceFiles = reader.GetTopLevelTypeDefinitions().Where(t => IncludeTypeWhenGeneratingPdb(file, t, settings)).GroupBy(BuildFileNameFromTypeName).ToList();
