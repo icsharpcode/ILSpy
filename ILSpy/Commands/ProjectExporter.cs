@@ -17,6 +17,7 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System;
+using ICSharpCode.Decompiler.Util;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -213,7 +214,7 @@ namespace ICSharpCode.ILSpy.Commands
 				}
 
 				var pdbFileName = Path.Combine(projectDirectory(assembly),
-					WholeProjectDecompiler.CleanUpFileName(assembly.ShortName, ".pdb"));
+					PathUtility.CleanUpFileName(assembly.ShortName, ".pdb"));
 				try
 				{
 					using var stream = new FileStream(pdbFileName, FileMode.Create, FileAccess.Write);

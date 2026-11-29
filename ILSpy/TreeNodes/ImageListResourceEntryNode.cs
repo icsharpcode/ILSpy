@@ -17,6 +17,7 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System;
+using ICSharpCode.Decompiler.Util;
 using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -186,7 +187,7 @@ namespace ICSharpCode.ILSpy.ImageList
 		async Task SaveAsync()
 		{
 			var defaultName = Path.GetFileNameWithoutExtension(
-				WholeProjectDecompiler.SanitizeFileName(key)) + ".png";
+				PathUtility.SanitizeFileName(key)) + ".png";
 			var path = await FilePickers.SaveAsync("PNG image (*.png)|*.png", defaultName).ConfigureAwait(false);
 			if (path == null)
 				return;

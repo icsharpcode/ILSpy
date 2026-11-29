@@ -17,6 +17,7 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System;
+using ICSharpCode.Decompiler.Util;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -118,7 +119,7 @@ namespace ICSharpCode.ILSpy.Commands
 				var totalWatch = Stopwatch.StartNew();
 				foreach (var (assembly, file) in supported)
 				{
-					var pdbFileName = Path.Combine(folder, WholeProjectDecompiler.CleanUpFileName(assembly.ShortName, ".pdb"));
+					var pdbFileName = Path.Combine(folder, PathUtility.CleanUpFileName(assembly.ShortName, ".pdb"));
 					try
 					{
 						using var stream = new FileStream(pdbFileName, FileMode.Create, FileAccess.Write);

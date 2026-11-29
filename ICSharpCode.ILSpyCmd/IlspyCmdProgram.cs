@@ -17,6 +17,7 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System;
+using ICSharpCode.Decompiler.Util;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.ComponentModel.DataAnnotations;
@@ -28,7 +29,6 @@ using System.Globalization;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using System.Reflection.PortableExecutable;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -318,7 +318,7 @@ Examples:
 					foreach (var file in InputAssemblyNames)
 					{
 						string projectName = Path.GetFileNameWithoutExtension(file);
-						string projectFileName = Path.Combine(outputDirectory, WholeProjectDecompiler.CleanUpDirectoryName(projectName), projectName + ".csproj");
+						string projectFileName = Path.Combine(outputDirectory, PathUtility.CleanUpDirectoryName(projectName), projectName + ".csproj");
 						Directory.CreateDirectory(Path.GetDirectoryName(projectFileName));
 						ProjectId projectId = DecompileAsProject(file, projectFileName);
 						projects.Add(new ProjectItem(projectFileName, projectId.PlatformName, projectId.Guid, projectId.TypeGuid));
@@ -524,18 +524,7 @@ Examples:
 		string GetCodeOutputName(string fileName, string extension)
 		{
 			string inputName = string.IsNullOrEmpty(TypeName) ? Path.GetFileNameWithoutExtension(fileName) : TypeName;
-			string name = WholeProjectDecompiler.CleanUpFileName(inputName, null);
-			int nameLength = OperatingSystem.IsWindows() ? name.Length : Encoding.UTF8.GetByteCount(name);
-			int overflow = nameLength + extension.Length - WholeProjectDecompiler.MaxSegmentLength;
-			if (overflow > 0)
-			{
-				// Removing a UTF-16 code unit removes at least one UTF-8 byte.
-				int length = Math.Max(0, name.Length - overflow);
-				if (length > 0 && char.IsHighSurrogate(name[length - 1]))
-					length--;
-				name = name.Substring(0, length);
-			}
-			return name + extension;
+			return PathUtility.CleanUpFileNameWithSuffix(inputName, extension);
 		}
 
 		private static string ResolveOutputDirectory(string outputDirectory)
@@ -702,7 +691,7 @@ Examples:
 				var xaml = ResourceExtensions.DecompileBaml(module, resolver, bamlStream, bamlSettings, CancellationToken.None);
 				if (outputDirectory != null)
 				{
-					string xamlFile = WholeProjectDecompiler.SanitizeFileName(Path.GetFileNameWithoutExtension(resourceName) + ".xaml");
+					string xamlFile = PathUtility.SanitizeFileName(Path.GetFileNameWithoutExtension(resourceName) + ".xaml");
 					string fullPath = Path.Combine(outputDirectory, xamlFile);
 					xaml.Save(fullPath);
 				}
@@ -717,7 +706,7 @@ Examples:
 			{
 				if (outputDirectory != null)
 				{
-					string fileName = WholeProjectDecompiler.SanitizeFileName(Path.GetFileName(resourceName));
+					string fileName = PathUtility.SanitizeFileName(Path.GetFileName(resourceName));
 					string fullPath = Path.Combine(outputDirectory, fileName);
 					File.WriteAllBytes(fullPath, binary);
 				}
@@ -733,7 +722,7 @@ Examples:
 				string text = value as string ?? value?.ToString() ?? string.Empty;
 				if (outputDirectory != null)
 				{
-					string fileName = WholeProjectDecompiler.SanitizeFileName(Path.GetFileName(resourceName));
+					string fileName = PathUtility.SanitizeFileName(Path.GetFileName(resourceName));
 					string fullPath = Path.Combine(outputDirectory, fileName);
 					File.WriteAllText(fullPath, text);
 				}

@@ -17,6 +17,7 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System.Composition;
+using ICSharpCode.Decompiler.Util;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -71,7 +72,7 @@ namespace ICSharpCode.ILSpy.Commands
 			if (owner == null)
 				return;
 			var initialDir = Path.GetDirectoryName(assembly.FileName);
-			var suggested = WholeProjectDecompiler.CleanUpFileName(assembly.ShortName, ".pdb");
+			var suggested = PathUtility.CleanUpFileName(assembly.ShortName, ".pdb");
 			IStorageFolder? startLocation = null;
 			if (!string.IsNullOrEmpty(initialDir))
 			{

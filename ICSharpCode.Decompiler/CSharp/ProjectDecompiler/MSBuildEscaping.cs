@@ -17,6 +17,7 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System;
+using ICSharpCode.Decompiler.Util;
 using System.Globalization;
 using System.Text;
 
@@ -76,7 +77,7 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 		/// </summary>
 		public static string EscapeAssemblyName(string name)
 		{
-			return Escape(WholeProjectDecompiler.CleanUpFileName(name, extension: null));
+			return Escape(PathUtility.CleanUpFileName(name, extension: null));
 		}
 
 		public static string Unescape(string value)

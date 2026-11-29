@@ -18,6 +18,7 @@
 
 #if DEBUG
 using System;
+using ICSharpCode.Decompiler.Util;
 using System.Collections.Concurrent;
 using System.Composition;
 using System.Diagnostics;
@@ -80,7 +81,7 @@ namespace ICSharpCode.ILSpy.Commands
 							return;
 						var watch = Stopwatch.StartNew();
 						Exception? ex = null;
-						var path = Path.Combine(OutputDir, WholeProjectDecompiler.CleanUpFileName(asm.ShortName, ".cs"));
+						var path = Path.Combine(OutputDir, PathUtility.CleanUpFileName(asm.ShortName, ".cs"));
 						try
 						{
 							using var writer = new StreamWriter(path);
@@ -149,7 +150,7 @@ namespace ICSharpCode.ILSpy.Commands
 							return;
 						var watch = Stopwatch.StartNew();
 						Exception? ex = null;
-						var safeName = WholeProjectDecompiler.CleanUpFileName(asm.Text?.ToString() ?? asm.ShortName, ".il");
+						var safeName = PathUtility.CleanUpFileName(asm.Text?.ToString() ?? asm.ShortName, ".il");
 						var path = Path.Combine(OutputDir, safeName);
 						try
 						{
