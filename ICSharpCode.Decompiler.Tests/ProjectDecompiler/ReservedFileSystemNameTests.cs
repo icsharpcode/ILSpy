@@ -52,8 +52,9 @@ public sealed class ReservedFileSystemNameTests
 	[TestCase("Box`1", "Box")]
 	[TestCase("Box`1:ignored", "Box")]
 	[TestCase("Pair`2", "Pair")]
-	[TestCase("prefix:name", "name")]
-	[TestCase(":name", "name")]
+	[TestCase("prefix:name", "prefix")]
+	[TestCase(":name", "_name")]
+	[TestCase("prefix:name.txt", "prefix.txt")]
 	[TestCase("Example\u212A", "Example\u212A")]
 	[TestCase("Example\u0301", "Example_")]
 	[TestCase("Example\U00010400", "Example_")]
@@ -77,14 +78,23 @@ public sealed class ReservedFileSystemNameTests
 		Assert.That(PathUtilities.SanitizeRelativePath(@"\\\x\\y/"), Is.EqualTo($"x{Sep}y"));
 	}
 
-	[TestCase(@"C:\folder\file.txt", "folder/file.txt")]
-	[TestCase("prefix:name/file.txt", "name/file.txt")]
-	[TestCase("folder/name:part.txt", "folder/name_part.txt")]
-	[TestCase("folder/file`1.txt", "folder/file")]
-	[TestCase("folder`1/file.txt", "folder")]
-	public void ResourcePathPreprocessesGenericSuffixAndFirstSegmentColon(string input, string expected)
+	[TestCase(@"C:\folder\file.txt", "C/folder/file.txt")]
+	[TestCase("prefix:name/file.txt", "prefix/file.txt")]
+	[TestCase("folder/name:part.txt", "folder/name.txt")]
+	[TestCase("folder/file`1.txt", "folder/file.txt")]
+	[TestCase("folder`1/file.txt", "folder/file.txt")]
+	[TestCase("views/`1.baml", "views/_.baml")]
+	[TestCase("dir/`1", "dir/_")]
+	public void ResourcePathPreprocessesGenericSuffixAndColon(string input, string expected)
 	{
 		Assert.That(PathUtilities.SanitizeRelativePath(input), Is.EqualTo(expected.Replace('/', Sep)));
+	}
+
+	[Test]
+	public void BacktickResourceExtensionStillReceivesBuildToolProtection()
+	{
+		Assert.That(PathUtilities.SanitizeProjectResourcePath("Directory.Build`1.props"),
+			Is.EqualTo("Directory.Build.props.bin"));
 	}
 
 	[Test]
