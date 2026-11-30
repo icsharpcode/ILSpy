@@ -148,7 +148,7 @@ namespace ICSharpCode.ILSpy.Commands
 		}
 
 		// A reasonable default file name for the save dialog: the node's text run through the
-		// project decompiler's file-name cleanup (which also escapes reserved Windows device names
+		// shared file-name cleanup (which also escapes reserved Windows device names
 		// like "Con"); falls back to "output" when the node has no usable text.
 		internal static string SuggestedFileName(string? text, string extension)
 		{

@@ -106,8 +106,18 @@ namespace ICSharpCode.Decompiler.Util
 		/// <param name="extension">The desired filename extension; used only in filename mode.</param>
 		static string CleanUpName(string text, PathMode mode, string? extension)
 		{
-			// Traverse the input by spans so path components need no intermediate strings.
+			// Split into components. Each component is limited, trimmed, cleaned, appended,
+			// and then escaped; project items receive their MSBuild escape separately.
 			var input = text.AsSpan();
+			// Remove the first backtick and everything after it, then remove a colon prefix
+			// from the first path component.
+			int genericSuffix = input.IndexOf('`');
+			if (genericSuffix >= 0)
+				input = input.Slice(0, genericSuffix);
+			int colon = input.IndexOf(':');
+			int separator = input.IndexOfAny('/', '\\');
+			if (colon >= 0 && (separator < 0 || colon < separator))
+				input = input.Slice(colon + 1);
 			var result = new StringBuilder(text.Length);
 			bool paths = mode is PathMode.ResourcePath or PathMode.NamespacePath;
 			bool dotsSeparate = mode == PathMode.NamespacePath;
@@ -117,81 +127,56 @@ namespace ICSharpCode.Decompiler.Util
 				// The end of the input closes the last component just like a separator.
 				// Dots separate namespace components but remain part of filenames.
 				bool atEnd = i == input.Length;
-				if (!atEnd && !(paths && (input[i] == '/' || input[i] == '\\')) && !(dotsSeparate && input[i] == '.'))
+				if (!atEnd && !(paths && (input[i] is '/' or '\\')) && !(dotsSeparate && input[i] == '.'))
 					continue;
 
-				var segment = TrimSegment(input.Slice(start, i - start));
+				var segment = input.Slice(start, i - start);
 				// A leading namespace dot denotes an empty component; repeated separators are skipped.
 				if (dotsSeparate && i == 0 && !atEnd && input[i] == '.')
-					AppendSegment(result, "_".AsSpan(), default, false);
+					ProcessSegment(result, "_".AsSpan(), false, null);
 				else if (!segment.IsEmpty)
 				{
 					// Only the last nonempty resource component has a filename extension.
 					// A caller-supplied extension applies only to a single filename.
 					bool lastFile = mode == PathMode.FileName || (mode == PathMode.ResourcePath && !HasFollowingSegment(input, i + 1));
-					AppendFileOrDirectory(result, segment, lastFile, mode == PathMode.FileName ? extension : null);
+					ProcessSegment(result, segment, lastFile, mode == PathMode.FileName ? extension : null);
 				}
 				start = i + 1;
 			}
 			// An entirely empty path still needs a usable relative filename.
 			if (result.Length == 0)
 			{
-				AppendFileOrDirectory(result, "_".AsSpan(), mode == PathMode.FileName, extension);
+				ProcessSegment(result, "_".AsSpan(), mode == PathMode.FileName, extension);
 			}
 			return result.ToString();
 		}
 
-		/// <summary>Determines whether a nonempty path component follows the specified position.</summary>
-		/// <param name="input">The complete path being processed.</param>
-		/// <param name="start">The character index at which to begin looking for another component.</param>
-		static bool HasFollowingSegment(ReadOnlySpan<char> input, int start)
-		{
-			// Ignore trailing separators and whitespace-only components when locating the final file.
-			while (start < input.Length)
-			{
-				int end = start;
-				while (end < input.Length && input[end] != '/' && input[end] != '\\')
-					end++;
-				if (!TrimSegment(input.Slice(start, end - start)).IsEmpty)
-					return true;
-				start = end + 1;
-			}
-			return false;
-		}
-
-		/// <summary>Trims leading and trailing whitespace or dots from a component.</summary>
-		/// <param name="segment">The component to trim.</param>
-		static ReadOnlySpan<char> TrimSegment(ReadOnlySpan<char> segment)
-		{
-			// Avoid special dot-prefixed names and Windows-ignored trailing dots and spaces.
-			int start = 0, end = segment.Length;
-			while (start < end && (char.IsWhiteSpace(segment[start]) || segment[start] == '.'))
-				start++;
-			while (end > start && (char.IsWhiteSpace(segment[end - 1]) || segment[end - 1] == '.'))
-				end--;
-			return segment.Slice(start, end - start);
-		}
-
-		/// <summary>Identifies a filename extension, if any, and appends the sanitized component.</summary>
+		/// <summary>Limits, trims, cleans, appends, and escapes a path component.</summary>
 		/// <param name="result">The builder receiving the component.</param>
-		/// <param name="segment">The trimmed component to sanitize.</param>
+		/// <param name="segment">The original component to sanitize.</param>
 		/// <param name="isFile">Whether to identify and preserve a filename extension.</param>
 		/// <param name="extension">An optional desired extension; ignored when <paramref name="isFile"/> is false.</param>
-		static void AppendFileOrDirectory(StringBuilder result, ReadOnlySpan<char> segment, bool isFile, string? extension)
+		static void ProcessSegment(StringBuilder result, ReadOnlySpan<char> segment, bool isFile, string? extension)
 		{
-			// Preserve a final extension by reserving its space before truncating the basename.
 			ReadOnlySpan<char> original = segment;
 			ReadOnlySpan<char> suffix = default;
 			if (isFile)
 			{
+				// Split the extension before limiting, just as the path is split into components.
+				// Extension detection is a special case: ignore trailing dots and whitespace first
+				// so they cannot hide or be mistaken for the extension. The basename is still
+				// limited before its leading and trailing dots and whitespace are trimmed.
+				int end = segment.Length;
+				while (end > 0 && (segment[end - 1] == '.' || char.IsWhiteSpace(segment[end - 1])))
+					end--;
 				if (!string.IsNullOrEmpty(extension))
 				{
 					// Recognize an existing extension case-insensitively and preserve its casing.
 					string normalized = extension![0] == '.' ? extension : "." + extension;
-					if (segment.EndsWith(normalized.AsSpan(), StringComparison.OrdinalIgnoreCase))
+					if (segment.Slice(0, end).EndsWith(normalized.AsSpan(), StringComparison.OrdinalIgnoreCase))
 					{
-						suffix = segment.Slice(segment.Length - normalized.Length);
-						segment = segment.Slice(0, segment.Length - normalized.Length);
+						suffix = segment.Slice(end - normalized.Length, normalized.Length);
+						segment = segment.Slice(0, end - normalized.Length);
 					}
 					else
 						suffix = normalized.AsSpan();
@@ -199,10 +184,13 @@ namespace ICSharpCode.Decompiler.Util
 				else
 				{
 					// Without a supplied extension, retain the part after the last dot.
-					int dot = segment.LastIndexOf('.');
-					if (dot > 0)
+					int dot = segment.Slice(0, end).LastIndexOf('.');
+					int basenameStart = 0;
+					while (basenameStart < dot && (segment[basenameStart] == '.' || char.IsWhiteSpace(segment[basenameStart])))
+						basenameStart++;
+					if (dot > basenameStart)
 					{
-						suffix = segment.Slice(dot);
+						suffix = segment.Slice(dot, end - dot);
 						segment = segment.Slice(0, dot);
 					}
 				}
@@ -213,37 +201,20 @@ namespace ICSharpCode.Decompiler.Util
 				segment = original;
 				suffix = default;
 			}
-			AppendSegment(result, segment, suffix, true);
-		}
-
-		/// <summary>Appends a component within its length limit, including its optional extension.</summary>
-		/// <param name="result">The builder receiving the component.</param>
-		/// <param name="segment">The component basename or directory name.</param>
-		/// <param name="suffix">The filename extension, including its leading dot, or an empty span.</param>
-		/// <param name="separator">Whether to prepend a directory separator when the builder is not empty.</param>
-		static void AppendSegment(StringBuilder result, ReadOnlySpan<char> segment, ReadOnlySpan<char> suffix, bool separator)
-		{
-			// Truncate the original text before sanitizing it. Leave room for a basename,
-			// the reserved-name underscore, and a possible inert extension.
+			// Limit the original basename before trimming either end. Reserve space for the
+			// extension, a device-name underscore, and an inert extension.
 			int available = maxSegmentLength - escapeLength;
 			suffix = LimitSegment(suffix, available - 1, out int suffixUnits);
+			segment = LimitSegment(segment, available - suffixUnits, out _);
+			// Trim once after limiting, including any dots exposed by the cut.
+			segment = TrimSegment(segment);
 			int suffixEnd = suffix.Length;
 			while (suffixEnd > 0 && (suffix[suffixEnd - 1] == '.' || char.IsWhiteSpace(suffix[suffixEnd - 1])))
 				suffixEnd--;
-			if (suffixEnd == 0)
-				suffix = default;
-			else
-				suffix = suffix.Slice(0, suffixEnd);
-			segment = TrimSegment(LimitSegment(segment, available - suffixUnits, out _));
-			// Emit separators only between components, keeping the result relative.
-			if (separator && result.Length > 0)
-				result.Append(Path.DirectorySeparatorChar);
-			int segmentStart = result.Length;
-			AppendSanitized(result, segment);
-			// Every emitted component needs a usable name, even if its basename was empty.
-			if (result.Length == segmentStart)
-				result.Append('_');
-			AppendSanitized(result, suffix);
+			suffix = suffix.Slice(0, suffixEnd);
+			if (segment.IsEmpty && suffix.IsEmpty)
+				return;
+			int segmentStart = AppendCleanedSegment(result, segment, suffix);
 			// Reserved device names match before the first dot, including conservative Unicode aliases.
 			EscapeReservedFileSystemName(result, segmentStart);
 		}
@@ -279,6 +250,60 @@ namespace ICSharpCode.Decompiler.Util
 			return text.Slice(0, i);
 		}
 
+		/// <summary>Trims leading and trailing whitespace or dots from a component.</summary>
+		/// <param name="segment">The component to trim.</param>
+		static ReadOnlySpan<char> TrimSegment(ReadOnlySpan<char> segment)
+		{
+			// Avoid special dot-prefixed names and Windows-ignored trailing dots and spaces.
+			int start = 0, end = segment.Length;
+			while (start < end && (char.IsWhiteSpace(segment[start]) || segment[start] == '.'))
+				start++;
+			while (end > start && (char.IsWhiteSpace(segment[end - 1]) || segment[end - 1] == '.'))
+				end--;
+			return segment.Slice(start, end - start);
+		}
+
+		/// <summary>Cleans and appends a limited, trimmed component and returns its starting index.</summary>
+		/// <param name="result">The builder receiving the component.</param>
+		/// <param name="segment">The component basename or directory name.</param>
+		/// <param name="suffix">The filename extension, including its leading dot, or an empty span.</param>
+		static int AppendCleanedSegment(StringBuilder result, ReadOnlySpan<char> segment, ReadOnlySpan<char> suffix)
+		{
+			// Emit separators only between components, keeping the result relative.
+			if (result.Length > 0)
+				result.Append(Path.DirectorySeparatorChar);
+			int segmentStart = result.Length;
+			AppendSanitized(result, segment, isSegmentStart: true);
+			// Every emitted component needs a usable name, even if its basename was empty.
+			if (result.Length == segmentStart)
+				result.Append('_');
+			AppendSanitized(result, suffix, isSegmentStart: false);
+			return segmentStart;
+		}
+
+		/// <summary>Determines whether a nonempty path component follows the specified position.</summary>
+		/// <param name="input">The complete path being processed.</param>
+		/// <param name="start">The character index at which to begin looking for another component.</param>
+		static bool HasFollowingSegment(ReadOnlySpan<char> input, int start)
+		{
+			// Look ahead without changing components; dots and whitespace alone do not make a filename.
+			while (start < input.Length)
+			{
+				int end = start;
+				bool hasName = false;
+				while (end < input.Length && input[end] is not ('/' or '\\'))
+				{
+					if (input[end] != '.' && !char.IsWhiteSpace(input[end]))
+						hasName = true;
+					end++;
+				}
+				if (hasName)
+					return true;
+				start = end + 1;
+			}
+			return false;
+		}
+
 		/// <summary>Indicates whether component lengths are measured in UTF-16 code units.</summary>
 		static readonly bool IsWindows = RuntimeInformation.IsOSPlatform(OSPlatform.Windows);
 
@@ -290,18 +315,19 @@ namespace ICSharpCode.Decompiler.Util
 			return IsWindows || c < 0x80 ? 1 : c < 0x800 ? 2 : 3;
 		}
 
-		/// <summary>Determines whether a character is retained in a sanitized component.</summary>
+		/// <summary>Determines whether a character is permitted within a sanitized component.</summary>
 		/// <param name="c">The character to check.</param>
 		static bool IsAllowed(char c)
 		{
-			// Dots are structural; the remaining characters are limited to letters, digits and underscores.
-			return char.IsLetterOrDigit(c) || c == '_' || c == '.';
+			// Dots are structural; the caller handles the leading-hyphen restriction.
+			return char.IsLetterOrDigit(c) || c is '_' or '.' or '-';
 		}
 
 		/// <summary>Appends sanitized characters from an already limited component.</summary>
 		/// <param name="result">The builder receiving the sanitized characters.</param>
 		/// <param name="text">The input characters to sanitize.</param>
-		static void AppendSanitized(StringBuilder result, ReadOnlySpan<char> text)
+		/// <param name="isSegmentStart">Whether the text begins a path component.</param>
+		static void AppendSanitized(StringBuilder result, ReadOnlySpan<char> text, bool isSegmentStart)
 		{
 			// Replacement never increases the filesystem length of the limited input.
 			bool previousDot = false;
@@ -319,7 +345,7 @@ namespace ICSharpCode.Decompiler.Util
 				}
 				else
 				{
-					if (!IsAllowed(c))
+					if (!IsAllowed(c) || (isSegmentStart && i == 0 && c == '-'))
 						c = '_';
 					result.Append(c);
 				}

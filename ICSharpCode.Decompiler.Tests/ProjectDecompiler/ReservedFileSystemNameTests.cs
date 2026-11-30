@@ -42,7 +42,17 @@ public sealed class ReservedFileSystemNameTests
 	[TestCase("...", "_")]
 	[TestCase("a?b", "a_b")]
 	[TestCase("a b", "a_b")]
-	[TestCase("a+b-c@d", "a_b_c_d")]
+	[TestCase("a+b-c@d", "a_b-c_d")]
+	[TestCase("-name", "_name")]
+	[TestCase("--name", "_-name")]
+	[TestCase(". -name", "_name")]
+	[TestCase("a--b", "a--b")]
+	[TestCase("name.ext-part", "name.ext-part")]
+	[TestCase("Box`1", "Box")]
+	[TestCase("Box`1:ignored", "Box")]
+	[TestCase("Pair`2", "Pair")]
+	[TestCase("prefix:name", "name")]
+	[TestCase(":name", "name")]
 	[TestCase("Example\u212A", "Example\u212A")]
 	[TestCase("Example\u0301", "Example_")]
 	[TestCase("Example\U00010400", "Example_")]
@@ -64,6 +74,16 @@ public sealed class ReservedFileSystemNameTests
 	public void ResourcePathSkipsEmptySegments()
 	{
 		Assert.That(PathUtilities.SanitizeRelativePath(@"\\\x\\y/"), Is.EqualTo($"x{Sep}y"));
+	}
+
+	[TestCase(@"C:\folder\file.txt", "folder/file.txt")]
+	[TestCase("prefix:name/file.txt", "name/file.txt")]
+	[TestCase("folder/name:part.txt", "folder/name_part.txt")]
+	[TestCase("folder/file`1.txt", "folder/file")]
+	[TestCase("folder`1/file.txt", "folder")]
+	public void ResourcePathPreprocessesGenericSuffixAndFirstSegmentColon(string input, string expected)
+	{
+		Assert.That(PathUtilities.SanitizeRelativePath(input), Is.EqualTo(expected.Replace('/', Sep)));
 	}
 
 	[Test]
@@ -177,6 +197,24 @@ public sealed class ReservedFileSystemNameTests
 	}
 
 	[Test]
+	public void TruncationPrecedesTrimmingForDirectoriesAndFiles()
+	{
+		string input = new string('.', 245) + "abcdefgh";
+		Assert.That(PathUtilities.CleanUpDirectoryName(input), Is.EqualTo("abcde"));
+		Assert.That(PathUtilities.CleanUpFileName(input, ".cs"), Is.EqualTo("ab.cs"));
+		Assert.That(PathUtilities.SanitizeRelativePath(input + "/data.txt"), Is.EqualTo($"abcde{Sep}data.txt"));
+		Assert.That(PathUtilities.CleanUpDirectoryName(new string(' ', 245) + "abcdefgh"), Is.EqualTo("abcde"));
+		Assert.That(PathUtilities.CleanUpFileName(new string('.', 250) + "name", null), Is.EqualTo("_"));
+	}
+
+	[Test]
+	public void TrimmingRemovesDotsExposedByTruncation()
+	{
+		string input = new string('a', 248) + "..more";
+		Assert.That(PathUtilities.CleanUpDirectoryName(input), Is.EqualTo(new string('a', 248)));
+	}
+
+	[Test]
 	public void TruncationMeasuresOriginalMultibyteCharacters()
 	{
 		string result = PathUtilities.CleanUpDirectoryName("prefix" + new string('\u0301', 200));
@@ -189,6 +227,15 @@ public sealed class ReservedFileSystemNameTests
 	{
 		Assert.That(PathUtilities.SanitizeRelativePath(".git/.config"), Is.EqualTo($"git{Sep}config"));
 		Assert.That(PathUtilities.SanitizeRelativePath("folder/.txt"), Is.EqualTo($"folder{Sep}txt"));
+	}
+
+	[Test]
+	public void ResourcePathAllowsOnlyNonLeadingHyphens()
+	{
+		Assert.That(PathUtilities.SanitizeRelativePath("-first/a-b/-file.txt"),
+			Is.EqualTo($"_first{Sep}a-b{Sep}_file.txt"));
+		Assert.That(PathUtilities.NamespaceToDirectoryPath("-first.a-b"),
+			Is.EqualTo($"_first{Sep}a-b"));
 	}
 
 	[TestCase("..")]

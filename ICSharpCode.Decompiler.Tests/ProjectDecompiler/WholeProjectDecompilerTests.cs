@@ -39,6 +39,55 @@ namespace ICSharpCode.Decompiler.Tests.ProjectDecompiler;
 [TestFixture]
 public sealed class WholeProjectDecompilerTests
 {
+	[TestCase("Box", "Box.cs")]
+	[TestCase("Box`1", "Box.cs")]
+	[TestCase("Pair`2", "Pair.cs")]
+	public void GenericTypePathsMatchPdbDocumentNames(string typeName, string fileName)
+	{
+		Assert.That(WholeProjectDecompiler.GetProjectFileNameForType("Shapes", typeName, ".cs", true),
+			Is.EqualTo(Path.Combine("Shapes", fileName)));
+	}
+
+	[Test]
+	public void GenericAndNonGenericTypesShareProjectFile()
+	{
+		var compilation = CSharpCompilation.Create("Shapes",
+			new[] { CSharpSyntaxTree.ParseText("namespace Shapes { class Box { } class Box<T> { } class Pair<T, U> { } }") },
+			new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) },
+			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+		using MemoryStream assembly = new();
+		var result = compilation.Emit(assembly);
+		Assert.That(result.Success, Is.True, () => string.Join(Environment.NewLine, result.Diagnostics));
+		assembly.Position = 0;
+		string targetDirectory = Path.Combine(Environment.CurrentDirectory, Path.GetRandomFileName());
+		TestFriendlyProjectDecompiler decompiler = new(new UniversalAssemblyResolver(null, false, null));
+		decompiler.Settings.UseNestedDirectoriesForNamespaces = true;
+		decompiler.DecompileProject(new PEFile("Shapes.dll", assembly), targetDirectory, new StringWriter());
+		AssertDirectoryDoesntExist(targetDirectory);
+
+		Assert.That(decompiler.Files.Keys, Does.Contain(Path.Combine(targetDirectory, "Shapes", "Box.cs")));
+		Assert.That(decompiler.Files.Keys, Does.Contain(Path.Combine(targetDirectory, "Shapes", "Pair.cs")));
+		Assert.That(decompiler.Files.Keys, Does.Not.Contain(Path.Combine(targetDirectory, "Shapes", "Box_1.cs")));
+	}
+
+	[Test]
+	public void ResourceBacktickNamesRemainDistinctAndKeepLogicalNames()
+	{
+		string targetDirectory = Path.Combine(Environment.CurrentDirectory, Path.GetRandomFileName());
+		TestFriendlyProjectDecompiler decompiler = new(new UniversalAssemblyResolver(null, false, null)) {
+			CaptureResources = true
+		};
+		using var assembly = CreateAssemblyWithResources(
+			("Test.resources", "data`one.txt"),
+			("Test.resources", "data`two.txt"));
+		decompiler.DecompileProject(new PEFile("Test.dll", assembly), targetDirectory, new StringWriter());
+		AssertDirectoryDoesntExist(targetDirectory);
+
+		Assert.That(decompiler.ResourceItems.Select(i => i.FileName), Is.EquivalentTo(new[] { "data", "data_2" }));
+		Assert.That(decompiler.ResourceItems.Select(i => i.AdditionalProperties?["LogicalName"]),
+			Is.EquivalentTo(new[] { "data`one.txt", "data`two.txt" }));
+	}
+
 	[Test]
 	public void LegacyTypePathMethodForwardsToProjectPathMethod()
 	{

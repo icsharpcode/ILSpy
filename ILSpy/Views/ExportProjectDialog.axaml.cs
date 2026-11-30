@@ -183,8 +183,7 @@ namespace ICSharpCode.ILSpy.Views
 			var name = typedName?.Trim();
 			if (string.IsNullOrEmpty(name))
 				return null;
-			// CleanUpFileName appends the extension itself, so drop one the user already typed rather
-			// than ending up with "Solution.sln.sln".
+			// Remove the extension before checking whether the user supplied a basename.
 			if (name.EndsWith(".sln", System.StringComparison.OrdinalIgnoreCase))
 				name = name[..^4];
 			// Nothing but the extension is as blank as an empty box and defers the same way: an empty name

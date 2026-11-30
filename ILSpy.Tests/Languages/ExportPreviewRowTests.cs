@@ -182,7 +182,7 @@ public class ExportPreviewRowTests
 	[TestCase("   ", null, TestName = "A whitespace-only name defers to the folder-derived default")]
 	[TestCase(null, null, TestName = "An unset name defers to the folder-derived default")]
 	// Stripping the extension the user typed leaves nothing behind, which CleanUpFileName would turn
-	// into "-", exporting "-.sln" for what reads as a request for the default.
+	// into "_.sln" for what reads as a request for the default.
 	[TestCase(".sln", null, TestName = "A bare extension defers to the folder-derived default")]
 	[TestCase("  .SLN  ", null, TestName = "A padded bare extension defers to the folder-derived default")]
 	public void Typed_Solution_Names_Are_Normalized(string? typed, string? expected)
