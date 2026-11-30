@@ -17,6 +17,7 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System.IO;
+using System.Linq;
 
 using ICSharpCode.Decompiler.Util;
 
@@ -82,6 +83,25 @@ public sealed class ReservedFileSystemNameTests
 	[TestCase("folder/file`1.txt", "folder/file")]
 	[TestCase("folder`1/file.txt", "folder")]
 	public void ResourcePathPreprocessesGenericSuffixAndFirstSegmentColon(string input, string expected)
+	{
+		Assert.That(PathUtilities.SanitizeRelativePath(input), Is.EqualTo(expected.Replace('/', Sep)));
+	}
+
+	[Test]
+	public void ResourcePathFindsLastNamedSegmentBeforeTrailingEmptySegments()
+	{
+		string name = new string('a', 300);
+		string input = string.Concat(Enumerable.Repeat("./", 120000)) + name + ".txt/"
+			+ string.Concat(Enumerable.Repeat(" . /", 10));
+		var stopwatch = System.Diagnostics.Stopwatch.StartNew();
+		Assert.That(PathUtilities.SanitizeRelativePath(input), Is.EqualTo(new string('a', 246) + ".txt"));
+		Assert.That(stopwatch.Elapsed, Is.LessThan(System.TimeSpan.FromSeconds(5)));
+	}
+
+	[TestCase("folder/file.txt/./  /", "folder/file.txt")]
+	[TestCase("folder/file.txt\\..\\ \\", "folder/file.txt")]
+	[TestCase("./.../ ", "_")]
+	public void ResourcePathIgnoresTrailingDotAndWhitespaceSegments(string input, string expected)
 	{
 		Assert.That(PathUtilities.SanitizeRelativePath(input), Is.EqualTo(expected.Replace('/', Sep)));
 	}

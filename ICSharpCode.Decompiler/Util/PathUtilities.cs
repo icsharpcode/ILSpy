@@ -121,6 +121,8 @@ namespace ICSharpCode.Decompiler.Util
 			var result = new StringBuilder(text.Length);
 			bool paths = mode is PathMode.ResourcePath or PathMode.NamespacePath;
 			bool dotsSeparate = mode == PathMode.NamespacePath;
+			// Find the final named resource segment once, avoiding repeated scans of empty segments.
+			int lastResourceSegment = mode == PathMode.ResourcePath ? FindLastNamedSegmentStart(input) : -1;
 			int start = 0;
 			for (int i = 0; i <= input.Length; i++)
 			{
@@ -138,7 +140,7 @@ namespace ICSharpCode.Decompiler.Util
 				{
 					// Only the last nonempty resource component has a filename extension.
 					// A caller-supplied extension applies only to a single filename.
-					bool lastFile = mode == PathMode.FileName || (mode == PathMode.ResourcePath && !HasFollowingSegment(input, i + 1));
+					bool lastFile = mode == PathMode.FileName || (mode == PathMode.ResourcePath && start == lastResourceSegment);
 					ProcessSegment(result, segment, lastFile, mode == PathMode.FileName ? extension : null);
 				}
 				start = i + 1;
@@ -281,27 +283,19 @@ namespace ICSharpCode.Decompiler.Util
 			return segmentStart;
 		}
 
-		/// <summary>Determines whether a nonempty path component follows the specified position.</summary>
-		/// <param name="input">The complete path being processed.</param>
-		/// <param name="start">The character index at which to begin looking for another component.</param>
-		static bool HasFollowingSegment(ReadOnlySpan<char> input, int start)
+		/// <summary>Finds the start of the last component containing more than dots and whitespace.</summary>
+		/// <param name="input">The resource path being processed.</param>
+		/// <returns>The component's starting index, or -1 if no named component exists.</returns>
+		static int FindLastNamedSegmentStart(ReadOnlySpan<char> input)
 		{
-			// Look ahead without changing components; dots and whitespace alone do not make a filename.
-			while (start < input.Length)
-			{
-				int end = start;
-				bool hasName = false;
-				while (end < input.Length && input[end] is not ('/' or '\\'))
-				{
-					if (input[end] != '.' && !char.IsWhiteSpace(input[end]))
-						hasName = true;
-					end++;
-				}
-				if (hasName)
-					return true;
-				start = end + 1;
-			}
-			return false;
+			int i = input.Length - 1;
+			while (i >= 0 && (input[i] is '/' or '\\' or '.' || char.IsWhiteSpace(input[i])))
+				i--;
+			if (i < 0)
+				return -1;
+			while (i >= 0 && input[i] is not ('/' or '\\'))
+				i--;
+			return i + 1;
 		}
 
 		/// <summary>Indicates whether component lengths are measured in UTF-16 code units.</summary>
