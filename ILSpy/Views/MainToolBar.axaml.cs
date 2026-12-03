@@ -23,7 +23,6 @@ using System.Linq;
 using System.Reflection;
 
 using Avalonia.Controls;
-using Avalonia.Media;
 using Avalonia.Threading;
 
 using ICSharpCode.ILSpy.AppEnv;
@@ -231,7 +230,9 @@ public partial class MainToolBar : UserControl
 			Tag = entry.Metadata.ToolTip,
 			Command = command,
 		};
-		var icon = ResolveIcon(entry.Metadata.ToolbarIcon);
+		// "Images/Open" names a built-in icon; anything else is a resource of the command's
+		// own assembly, which is where a plugin keeps its icons.
+		var icon = Images.ResolveByPath(entry.Metadata.ToolbarIcon, command.GetType().Assembly);
 		if (icon != null)
 		{
 			button.Content = new GrayscaleAwareImage {
@@ -249,9 +250,4 @@ public partial class MainToolBar : UserControl
 			ToolTip.SetTip(button, tooltip);
 		return button;
 	}
-
-	// "Images/Open" → looks up "Open" on Images.Images via reflection so the metadata can
-	// stay declarative. Delegates to the shared resolver in Images.cs, which other menu
-	// builders (MainMenu, ContextMenuProvider) also consume.
-	static IImage? ResolveIcon(string? iconPath) => Images.ResolveByPath(iconPath);
 }

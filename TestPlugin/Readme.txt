@@ -24,7 +24,7 @@ Adding an entry to the main menu:
 	public class UnloadAllAssembliesCommand : SimpleCommand
 	
 	Menu: menu into which the item is added
-	MenuIcon: optional, icon to use for the menu item. Must be embedded as "Resource" (WPF-style resource) in the same assembly as the command type.
+	MenuIcon: optional, icon to use for the menu item. Must be embedded as "AvaloniaResource" in the same assembly as the command type; the value is its path relative to the project, including the extension (.png, .svg).
 	Header: text on the menu item
 	MenuCategory: optional, used for grouping related menu items together. A separator is added between different groups.
 	MenuOrder: controls the order in which the items appear (items are sorted by this value)
@@ -39,7 +39,7 @@ Adding an entry to the tool bar:
 	public class UnloadAllAssembliesCommand : SimpleCommand
 
 	ToolTip: the tool tip
-	ToolbarIcon: The icon. Must be embedded as "Resource" (WPF-style resource) in the same assembly as the command type.
+	ToolbarIcon: The icon. Must be embedded as "AvaloniaResource" in the same assembly as the command type; the value is its path relative to the project, including the extension (.png, .svg).
 	ToolbarCategory: optional, used for grouping related toolbar items together. A separator is added between different groups.
 	ToolbarOrder: controls the order in which the items appear (items are sorted by this value)
 
@@ -52,7 +52,7 @@ Adding an entry to the context menu:
 	[ExportContextMenuEntry(Header = "_Save Assembly")]
 	public class SaveAssembly : IContextMenuEntry
 	
-	Icon: optional, icon to use for the menu item. Must be embedded as "Resource" (WPF-style resource) in the same assembly as the command type.
+	Icon: optional, icon to use for the menu item. Must be embedded as "AvaloniaResource" in the same assembly as the command type; the value is its path relative to the project, including the extension (.png, .svg).
 	Header: text on the menu item
 	Category: optional, used for grouping related menu items together. A separator is added between different groups.
 	Order: controls the order in which the items appear (items are sorted by this value)

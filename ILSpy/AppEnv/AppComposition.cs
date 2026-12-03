@@ -95,8 +95,10 @@ namespace ICSharpCode.ILSpy.AppEnv
 		/// <summary>
 		/// (Re)builds the MEF container from the cached assembly set and makes it <see cref="Current"/>,
 		/// disposing any previous container first. <see cref="RegisterPluginResolver"/> must have run.
+		/// <paramref name="additionalAssemblies"/> are composed on top of the cached set for this
+		/// container only, so a test can host a plugin without it leaking into later containers.
 		/// </summary>
-		public static CompositionHost CreateContainer()
+		public static CompositionHost CreateContainer(params Assembly[] additionalAssemblies)
 		{
 			if (composedAssemblies == null)
 				throw new InvalidOperationException($"{nameof(RegisterPluginResolver)} must be called before {nameof(CreateContainer)}.");
@@ -104,7 +106,7 @@ namespace ICSharpCode.ILSpy.AppEnv
 			current?.Dispose();
 			using (AppLog.Phase($"AppComposition.CreateContainer ({composedAssemblies.Count} assemblies)"))
 				current = new ContainerConfiguration()
-					.WithAssemblies(composedAssemblies)
+					.WithAssemblies(composedAssemblies.Concat(additionalAssemblies))
 					.CreateContainer();
 
 			return current;

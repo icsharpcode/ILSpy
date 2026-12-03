@@ -255,7 +255,15 @@ namespace ICSharpCode.ILSpy
 		/// empty or the named property does not exist, so callers can skip-and-continue without
 		/// breaking the menu/toolbar build.
 		/// </summary>
-		public static IImage? ResolveByPath(string? path)
+		public static IImage? ResolveByPath(string? path) => ResolveByPath(path, null);
+
+		/// <summary>
+		/// As <see cref="ResolveByPath(string?)"/>, and a path that names no built-in icon is
+		/// looked up as an AvaloniaResource (SVG or bitmap, path relative to the project root)
+		/// in <paramref name="owner"/>, the assembly declaring the command. This is how a
+		/// plugin ships its own icons.
+		/// </summary>
+		public static IImage? ResolveByPath(string? path, Assembly? owner)
 		{
 			if (string.IsNullOrEmpty(path))
 				return null;
@@ -263,7 +271,34 @@ namespace ICSharpCode.ILSpy
 				? path["Images/".Length..]
 				: path;
 			var property = typeof(Images).GetProperty(name, BindingFlags.Public | BindingFlags.Static);
-			return property?.GetValue(null) as IImage;
+			if (property?.GetValue(null) is IImage builtIn)
+				return builtIn;
+			if (owner?.GetName().Name is not { } assemblyName)
+				return null;
+			return assetIcons.GetOrAdd($"avares://{assemblyName}/{path.TrimStart('/')}", LoadAssetIcon);
+		}
+
+		// Context menus are rebuilt every time they open, so a decoded asset icon is kept.
+		static readonly ConcurrentDictionary<string, IImage?> assetIcons = new();
+
+		static IImage? LoadAssetIcon(string url)
+		{
+			try
+			{
+				var uri = new Uri(url);
+				if (!AssetLoader.Exists(uri))
+					return null;
+				if (url.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
+					return new SvgIcon(SvgSource.Load(url, null));
+				using var stream = AssetLoader.Open(uri);
+				return new Bitmap(stream);
+			}
+			catch (Exception ex)
+			{
+				// A plugin's broken image costs that one icon, not the menu or toolbar it is on.
+				AppEnv.CompositionErrors.Report($"Icon '{url}'", ex);
+				return null;
+			}
 		}
 
 		/// <summary>
@@ -287,8 +322,8 @@ namespace ICSharpCode.ILSpy
 		/// Convenience: <see cref="ResolveByPath"/> composed with <see cref="RenderToBitmap"/>.
 		/// For call sites that need a Bitmap straight from the "Images/Foo" metadata string.
 		/// </summary>
-		public static Bitmap? LoadBitmap(string? path, int size = 16)
-			=> RenderToBitmap(ResolveByPath(path), size);
+		public static Bitmap? LoadBitmap(string? path, Assembly? owner = null, int size = 16)
+			=> RenderToBitmap(ResolveByPath(path, owner), size);
 	}
 
 	/// <summary>
