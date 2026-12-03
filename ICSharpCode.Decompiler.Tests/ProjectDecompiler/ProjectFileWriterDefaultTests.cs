@@ -81,7 +81,7 @@ public sealed class ProjectFileWriterDefaultTests
 
 		using (Assert.EnterMultipleScope())
 		{
-			Assert.That(project, Does.Contain("<AssemblyName>evil--Assembly-</AssemblyName>"), project);
+			Assert.That(project, Does.Contain("<AssemblyName>evil__Assembly_</AssemblyName>"), project);
 			Assert.That(project, Does.Not.Contain("planted.cs"), project);
 			Assert.That(project, Does.Not.Contain("$(Injected)"), project);
 			Assert.That(project, Does.Contain(sdkStyleProject

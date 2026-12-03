@@ -47,7 +47,7 @@ namespace ICSharpCode.Decompiler.Tests
 		const string SeamStep = "C# AST built from ILAst";
 
 		static readonly FullTypeName SampleType =
-			new FullTypeName("ICSharpCode.Decompiler.CSharp.ProjectDecompiler.WholeProjectDecompiler");
+			new FullTypeName("ICSharpCode.Decompiler.Util.PathUtilities");
 
 		[Test]
 		public void ILTransformStepsLandOnTheDecompilerStepper()
@@ -121,7 +121,7 @@ namespace ICSharpCode.Decompiler.Tests
 			using (Assert.EnterMultipleScope())
 			{
 				Assert.That(decompiler.StepLimitHaltedFunction, Is.Null);
-				Assert.That(code, Does.Contain("DecompileProject"), "the members are still written");
+				Assert.That(code, Does.Contain("CleanUpDirectoryName"), "the members are still written");
 			}
 		}
 
@@ -144,7 +144,7 @@ namespace ICSharpCode.Decompiler.Tests
 			using (Assert.EnterMultipleScope())
 			{
 				Assert.That(crashed.EndStep, Is.GreaterThan(crashed.BeginStep + 1), "the abandoned group was closed at the step it stopped on");
-				Assert.That(decompiler.Stepper.Steps, Has.Some.Matches<Stepper.Node>(n => n.Description.Contains("SanitizeFileName")),
+				Assert.That(decompiler.Stepper.Steps, Has.Some.Matches<Stepper.Node>(n => n.Description.Contains("SanitizeRelativePath")),
 					"the members after the failing one stay top-level siblings");
 			}
 		}
@@ -241,7 +241,7 @@ namespace ICSharpCode.Decompiler.Tests
 			{
 				Assert.That(replay.StepLimitHaltedFunction, Is.Null,
 					"the seam is past every member's IL phase, so there is no halted function to dump");
-				Assert.That(atSeam, Does.Contain("class WholeProjectDecompiler"),
+				Assert.That(atSeam, Does.Contain("class PathUtilities"),
 					"halting at the seam still prints C#");
 				Assert.That(atSeam, Is.Not.EqualTo(full),
 					"the AST transforms have not run yet, so this cannot equal the finished output");

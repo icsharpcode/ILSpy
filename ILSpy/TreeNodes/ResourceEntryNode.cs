@@ -21,6 +21,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
+using ICSharpCode.Decompiler.Util;
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.CSharp.ProjectDecompiler;
 using ICSharpCode.Decompiler.IL;
@@ -96,7 +97,7 @@ namespace ICSharpCode.ILSpy.TreeNodes
 
 		async Task SaveAsync()
 		{
-			var defaultName = Path.GetFileName(WholeProjectDecompiler.SanitizeFileName(key));
+			var defaultName = Path.GetFileName(PathUtilities.SanitizeRelativePath(key));
 			var path = await FilePickers.SaveAsync("All files|*.*", defaultName).ConfigureAwait(false);
 			if (path == null)
 				return;

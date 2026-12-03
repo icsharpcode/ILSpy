@@ -154,8 +154,8 @@ public class SolutionExportTests
 				CancellationToken.None, new DecompilerSettings());
 
 			result.Success.Should().BeTrue("percent signs in assembly names must not alter solution paths");
-			Directory.Exists(Path.Combine(tempDir, "Bet-61")).Should().BeTrue();
-			File.ReadAllText(solutionPath).Should().Contain("Bet-61/FixtureA.csproj")
+			Directory.Exists(Path.Combine(tempDir, "Bet_61")).Should().BeTrue();
+			File.ReadAllText(solutionPath).Should().Contain("Bet_61/FixtureA.csproj")
 				.And.NotContain("Bet%61");
 		}
 		finally

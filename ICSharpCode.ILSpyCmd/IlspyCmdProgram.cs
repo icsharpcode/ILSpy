@@ -31,6 +31,7 @@ using System.Reflection.PortableExecutable;
 using System.Threading;
 using System.Threading.Tasks;
 
+using ICSharpCode.Decompiler.Util;
 using ICSharpCode.BamlDecompiler;
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.CSharp;
@@ -310,7 +311,7 @@ Examples:
 					if (InputAssemblyNames.Length == 1)
 					{
 						string projectName = Path.GetFileNameWithoutExtension(InputAssemblyNames[0]);
-						string projectFileName = Path.Combine(outputDirectory, WholeProjectDecompiler.CleanUpFileName(projectName, ".csproj"));
+						string projectFileName = Path.Combine(outputDirectory, PathUtilities.CleanUpFileName(projectName, ".csproj"));
 						DecompileAsProject(InputAssemblyNames[0], projectFileName);
 						return ExitCodeForDecompilationErrors();
 					}
@@ -318,9 +319,9 @@ Examples:
 					foreach (var file in InputAssemblyNames)
 					{
 						string projectName = Path.GetFileNameWithoutExtension(file);
-						string projectDirectoryName = WholeProjectDecompiler.CleanUpDirectoryName(projectName);
+						string projectDirectoryName = PathUtilities.CleanUpDirectoryName(projectName);
 						string projectFileName = Path.Combine(outputDirectory, projectDirectoryName,
-							WholeProjectDecompiler.CleanUpFileName(projectName, ".csproj"));
+							PathUtilities.CleanUpFileName(projectName, ".csproj"));
 						Directory.CreateDirectory(Path.GetDirectoryName(projectFileName));
 						ProjectId projectId = DecompileAsProject(file, projectFileName);
 						projects.Add(new ProjectItem(projectFileName, projectId.PlatformName, projectId.Guid, projectId.TypeGuid));
@@ -691,7 +692,7 @@ Examples:
 				var xaml = ResourceExtensions.DecompileBaml(module, resolver, bamlStream, bamlSettings, CancellationToken.None);
 				if (outputDirectory != null)
 				{
-					string xamlFile = WholeProjectDecompiler.SanitizeFileName(Path.GetFileNameWithoutExtension(resourceName) + ".xaml");
+					string xamlFile = PathUtilities.SanitizeRelativePath(Path.GetFileNameWithoutExtension(resourceName) + ".xaml");
 					string fullPath = Path.Combine(outputDirectory, xamlFile);
 					xaml.Save(fullPath);
 				}
@@ -706,7 +707,7 @@ Examples:
 			{
 				if (outputDirectory != null)
 				{
-					string fileName = WholeProjectDecompiler.SanitizeFileName(Path.GetFileName(resourceName));
+					string fileName = PathUtilities.SanitizeRelativePath(Path.GetFileName(resourceName));
 					string fullPath = Path.Combine(outputDirectory, fileName);
 					File.WriteAllBytes(fullPath, binary);
 				}
@@ -722,7 +723,7 @@ Examples:
 				string text = value as string ?? value?.ToString() ?? string.Empty;
 				if (outputDirectory != null)
 				{
-					string fileName = WholeProjectDecompiler.SanitizeFileName(Path.GetFileName(resourceName));
+					string fileName = PathUtilities.SanitizeRelativePath(Path.GetFileName(resourceName));
 					string fullPath = Path.Combine(outputDirectory, fileName);
 					File.WriteAllText(fullPath, text);
 				}

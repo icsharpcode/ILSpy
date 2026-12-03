@@ -32,6 +32,7 @@ using ICSharpCode.Decompiler.CSharp.ProjectDecompiler;
 using ICSharpCode.Decompiler.Metadata;
 using ICSharpCode.Decompiler.Tests;
 using ICSharpCode.Decompiler.Tests.Helpers;
+using ICSharpCode.Decompiler.Util;
 
 using NUnit.Framework;
 
@@ -140,8 +141,10 @@ namespace ICSharpCode.Decompiler.Roundtrip
 		async Task RunWithOutput(string dir, string fileToRoundtrip, LanguageVersion languageVersion = defaultLanguageVersion)
 		{
 			string inputDir = Path.Combine(TestDir, dir);
+			string outputFileName = PathUtilities.CleanUpFileName(
+				Path.GetFileNameWithoutExtension(fileToRoundtrip), Path.GetExtension(fileToRoundtrip));
 			await RunInternal(dir, fileToRoundtrip,
-				outputDir => Tester.RunAndCompareOutput(fileToRoundtrip, Path.Combine(inputDir, fileToRoundtrip), Path.Combine(outputDir, fileToRoundtrip)).GetAwaiter().GetResult(),
+				outputDir => Tester.RunAndCompareOutput(fileToRoundtrip, Path.Combine(inputDir, fileToRoundtrip), Path.Combine(outputDir, outputFileName)).GetAwaiter().GetResult(),
 				languageVersion);
 		}
 
@@ -208,7 +211,7 @@ namespace ICSharpCode.Decompiler.Roundtrip
 						// without this a decompiler crash produces a stub and the round trip passes.
 						Assert.That(decompiler.Errors.Select(e => e.ToString()), Is.Empty);
 						Console.WriteLine($"Decompiled {fileToRoundtrip} in {w.Elapsed.TotalSeconds:f2}");
-						projectFile = Path.Combine(decompiledDir, module.Name + ".csproj");
+						projectFile = Path.Combine(decompiledDir, PathUtilities.CleanUpFileName(module.Name, ".csproj"));
 					}
 				}
 				else
