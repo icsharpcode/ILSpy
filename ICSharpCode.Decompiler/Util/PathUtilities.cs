@@ -67,12 +67,8 @@ namespace ICSharpCode.Decompiler.Util
 			{
 				// The root obj directory is itself read by build tools, so escape it
 				// rather than only changing the name of the file inside it.
-				var path = new StringBuilder(fileName);
-				if (MayMatchAsciiName(path, 0, separator, "OBJ"))
-				{
-					path.Insert(separator, ".bin");
-					fileName = path.ToString();
-				}
+				if (MayMatchAsciiName(fileName.AsSpan(0, separator), "OBJ"))
+					fileName = fileName.Insert(separator, ".bin");
 			}
 			return IsReadByBuildTools(fileName) ? AppendInertExtension(fileName) : fileName;
 		}
@@ -339,9 +335,16 @@ namespace ICSharpCode.Decompiler.Util
 			int end = start;
 			while (end < result.Length && result[end] != '.')
 				end++;
+			// A component holds at most maxSegmentLength filesystem units and no character takes
+			// fewer than one unit, so the part before its first dot always fits in the buffer.
+			if (end - start > maxSegmentLength)
+				return;
+			Span<char> component = stackalloc char[maxSegmentLength];
+			for (int i = start; i < end; i++)
+				component[i - start] = result[i];
 			foreach (string name in reservedNames)
 			{
-				if (MayMatchAsciiName(result, start, end - start, name))
+				if (MayMatchAsciiName(component.Slice(0, end - start), name))
 				{
 					result.Insert(end, '_');
 					return;
@@ -354,52 +357,48 @@ namespace ICSharpCode.Decompiler.Util
 		static bool IsReadByBuildTools(string fileName)
 		{
 			// The final filename can be read by build tools when exported with a project.
-			var path = new StringBuilder(fileName);
 			int start = fileName.LastIndexOf(Path.DirectorySeparatorChar) + 1;
-			int length = fileName.Length - start;
-			if (MayMatchAsciiName(path, start, length, "GLOBAL.JSON")
-				|| MayMatchAsciiName(path, start, length, "NUGET.CONFIG")
-				|| MayMatchAsciiName(path, start, length, "OMNISHARP.JSON"))
+			var name = fileName.AsSpan(start);
+			if (MayMatchAsciiName(name, "GLOBAL.JSON")
+				|| MayMatchAsciiName(name, "NUGET.CONFIG")
+				|| MayMatchAsciiName(name, "OMNISHARP.JSON"))
 			{
 				return true;
 			}
 			int dot = fileName.LastIndexOf('.');
 			if (dot < start)
 				return false;
-			int extensionLength = fileName.Length - dot;
-			if (MayMatchAsciiName(path, dot, extensionLength, ".PROPS")
-				|| MayMatchAsciiName(path, dot, extensionLength, ".RSP")
-				|| MayMatchAsciiName(path, dot, extensionLength, ".SLN")
-				|| MayMatchAsciiName(path, dot, extensionLength, ".SLNF")
-				|| MayMatchAsciiName(path, dot, extensionLength, ".SLNX")
-				|| MayMatchAsciiName(path, dot, extensionLength, ".TARGETS")
-				|| MayMatchAsciiName(path, dot, extensionLength, ".USER"))
+			var extension = fileName.AsSpan(dot);
+			if (MayMatchAsciiName(extension, ".PROPS")
+				|| MayMatchAsciiName(extension, ".RSP")
+				|| MayMatchAsciiName(extension, ".SLN")
+				|| MayMatchAsciiName(extension, ".SLNF")
+				|| MayMatchAsciiName(extension, ".SLNX")
+				|| MayMatchAsciiName(extension, ".TARGETS")
+				|| MayMatchAsciiName(extension, ".USER"))
 				return true;
 			// Project extensions can have arbitrary prefixes, such as "cs" in ".csproj".
 			for (int i = dot + 1; i < fileName.Length; i++)
 			{
-				if (MayMatchAsciiName(path, i, fileName.Length - i, "PROJ"))
+				if (MayMatchAsciiName(fileName.AsSpan(i), "PROJ"))
 					return true;
 			}
 			return false;
 		}
 
-		/// <summary>Conservatively compares a builder range with an uppercase ASCII name.</summary>
-		/// <param name="value">The builder containing the range to compare.</param>
-		/// <param name="start">The character index at which the range begins.</param>
-		/// <param name="length">The number of characters in the range.</param>
+		/// <summary>Conservatively compares a path component with an uppercase ASCII name.</summary>
+		/// <param name="value">The component characters to compare.</param>
 		/// <param name="asciiName">The uppercase ASCII name to match.</param>
 		/// <remarks>Non-ASCII characters are treated as wildcards to account for filesystem case folding.</remarks>
-		static bool MayMatchAsciiName(StringBuilder value, int start, int length, string asciiName)
+		static bool MayMatchAsciiName(ReadOnlySpan<char> value, string asciiName)
 		{
 			// Non-ASCII characters may be ignored or fold to ASCII on a case-folding file system.
 			// Treat each as a wildcard rather than relying on runtime globalization settings.
-			int end = start + length;
-			int index = start;
+			int index = 0;
 			int nameIndex = 0;
 			int wildcardIndex = -1;
 			int wildcardNameIndex = 0;
-			while (index < end)
+			while (index < value.Length)
 			{
 				char c = value[index];
 				if (c > 0x7f)
@@ -424,7 +423,7 @@ namespace ICSharpCode.Decompiler.Util
 				}
 			}
 			// A trailing wildcard can consume the remaining ASCII name.
-			return nameIndex == asciiName.Length || (wildcardIndex >= 0 && wildcardIndex == end - 1);
+			return nameIndex == asciiName.Length || (wildcardIndex >= 0 && wildcardIndex == value.Length - 1);
 		}
 
 		/// <summary>
