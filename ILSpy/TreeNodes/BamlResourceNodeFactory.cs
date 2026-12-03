@@ -87,7 +87,7 @@ namespace ICSharpCode.ILSpy.Baml
 				: null;
 			if (typeDefinition != null)
 			{
-				fileName = WholeProjectDecompiler.GetFileNameForType(typeDefinition.Namespace, typeDefinition.Name, ".xaml",
+				fileName = WholeProjectDecompiler.GetProjectFileNameForType(typeDefinition.Namespace, typeDefinition.Name, ".xaml",
 					context.DecompilationOptions.DecompilerSettings.UseNestedDirectoriesForNamespaces);
 				var partialTypeInfo = new PartialTypeInfo(typeDefinition) { CompanionFileName = fileName };
 				foreach (var member in result.GeneratedMembers)

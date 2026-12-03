@@ -406,7 +406,7 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 				}
 
 				var type = metadata.GetTypeDefinition(h);
-				string fileName = GetFileNameForType(metadata.GetString(type.Namespace), metadata.GetString(type.Name), ".cs");
+				string fileName = GetProjectFileNameForType(metadata.GetString(type.Namespace), metadata.GetString(type.Name), ".cs");
 				string directory = Path.GetDirectoryName(fileName)!;
 				if (!string.IsNullOrEmpty(directory) && directories.Add(directory))
 					CreateDirectory(Path.Combine(TargetDirectory, directory));
@@ -604,7 +604,7 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 				else
 				{
 					stream.Position = 0;
-					string fileName = ReserveResourceFileName(GetFileNameForResource(r.Name));
+					string fileName = ReserveResourceFileName(GetProjectFileNameForResource(r.Name));
 					foreach (var entry in WriteResourceToFile(fileName, r.Name, stream))
 					{
 						yield return entry;
@@ -613,7 +613,7 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 			}
 			else
 			{
-				string fileName = ReserveResourceFileName(GetFileNameForResource(r.Name));
+				string fileName = ReserveResourceFileName(GetProjectFileNameForResource(r.Name));
 				using (FileStream fs = new FileStream(Path.Combine(TargetDirectory, fileName), FileMode.Create, FileAccess.Write))
 				{
 					stream.Position = 0;
@@ -731,7 +731,7 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 				|| name.Substring(0, Math.Max(0, name.LastIndexOf('.'))).EndsWith(".g", StringComparison.OrdinalIgnoreCase);
 		}
 
-		string GetFileNameForResource(string fullName)
+		string GetProjectFileNameForResource(string fullName)
 		{
 			// Clean up the name first and ensure the length does not exceed the maximum length
 			// supported by the OS.
@@ -974,7 +974,8 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 		/// owns - its C# file and the XAML document it is the code-behind of - goes here, so the
 		/// two end up next to each other.
 		/// </summary>
-		public static string GetFileNameForType(string @namespace, string typeName, string extension,
+		/// <remarks>The returned project item path is protected from implicit MSBuild processing.</remarks>
+		public static string GetProjectFileNameForType(string @namespace, string typeName, string extension,
 			bool useNestedDirectoriesForNamespaces)
 		{
 			string file = PathUtilities.CleanUpFileName(typeName, extension);
@@ -986,9 +987,23 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 			return Path.Combine(directory, file);
 		}
 
+		/// <summary>Returns the project item path for a type.</summary>
+		[Obsolete("Use GetProjectFileNameForType instead.")]
+		public static string GetFileNameForType(string @namespace, string typeName, string extension,
+			bool useNestedDirectoriesForNamespaces)
+			=> GetProjectFileNameForType(@namespace, typeName, extension, useNestedDirectoriesForNamespaces);
+
+		/// <summary>Returns the project item path for a type using the current settings.</summary>
+		protected string GetProjectFileNameForType(string @namespace, string typeName, string extension)
+		{
+			return GetProjectFileNameForType(@namespace, typeName, extension, Settings.UseNestedDirectoriesForNamespaces);
+		}
+
+		/// <summary>Returns the project item path for a type using the current settings.</summary>
+		[Obsolete("Use GetProjectFileNameForType instead.")]
 		protected string GetFileNameForType(string @namespace, string typeName, string extension)
 		{
-			return GetFileNameForType(@namespace, typeName, extension, Settings.UseNestedDirectoriesForNamespaces);
+			return GetProjectFileNameForType(@namespace, typeName, extension);
 		}
 
 		public static bool CanUseSdkStyleProjectFormat(MetadataFile module)

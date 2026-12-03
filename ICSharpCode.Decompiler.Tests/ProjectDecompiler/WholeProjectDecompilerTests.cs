@@ -40,6 +40,15 @@ namespace ICSharpCode.Decompiler.Tests.ProjectDecompiler;
 public sealed class WholeProjectDecompilerTests
 {
 	[Test]
+	public void LegacyTypePathMethodForwardsToProjectPathMethod()
+	{
+#pragma warning disable CS0618
+		string path = WholeProjectDecompiler.GetFileNameForType("obj", "Example", ".cs", true);
+#pragma warning restore CS0618
+		Assert.That(path, Is.EqualTo(WholeProjectDecompiler.GetProjectFileNameForType("obj", "Example", ".cs", true)));
+	}
+
+	[Test]
 	public void UseNestedDirectoriesForNamespacesTrueWorks()
 	{
 		string targetDirectory = Path.Combine(Environment.CurrentDirectory, Path.GetRandomFileName());
