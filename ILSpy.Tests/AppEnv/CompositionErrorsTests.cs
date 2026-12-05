@@ -17,12 +17,19 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System;
+using System.Threading.Tasks;
+
+using Avalonia.Headless.NUnit;
+using Avalonia.Threading;
 
 using AwesomeAssertions;
 
 using ICSharpCode.Decompiler;
 
 using ICSharpCode.ILSpy.AppEnv;
+using ICSharpCode.ILSpy.Docking;
+using ICSharpCode.ILSpy.TextView;
+using ICSharpCode.ILSpy.ViewModels;
 
 using NUnit.Framework;
 
@@ -54,5 +61,23 @@ public class CompositionErrorsTests
 
 		text.Should().Contain(marker, "the failing part's label is shown");
 		text.Should().Contain("boom-message", "the exception detail is shown");
+	}
+
+	[AvaloniaTest]
+	public async Task An_Error_Reported_After_Startup_Is_Shown_In_A_Tab()
+	{
+		// The window reports the collected errors once, when startup has finished. A part that
+		// only fails later (a context-menu icon is loaded when the menu first opens) is recorded
+		// after that and would otherwise never be seen.
+		var (_, vm) = await TestHarness.BootAsync();
+		var documents = ((ILSpyDockFactory)vm.DockWorkspace.Factory).Documents!;
+		Dispatcher.UIThread.RunJobs();
+
+		CompositionErrors.Report("Icon 'late'", new InvalidOperationException("late-message"));
+
+		await Waiters.WaitForAsync(
+			() => documents.ActiveDockable is ContentTabPage { Content: DecompilerTabPageModel { Title: "Composition Errors", Text.Length: > 0 } });
+		var tab = (DecompilerTabPageModel)((ContentTabPage)documents.ActiveDockable!).Content!;
+		tab.Text.Should().Contain("late-message");
 	}
 }

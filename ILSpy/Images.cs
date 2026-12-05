@@ -29,6 +29,8 @@ using Avalonia.Svg.Skia;
 
 using ICSharpCode.Decompiler.TypeSystem;
 
+using SkiaSharp;
+
 namespace ICSharpCode.ILSpy
 {
 	public enum AccessOverlayIcon
@@ -255,7 +257,15 @@ namespace ICSharpCode.ILSpy
 		/// empty or the named property does not exist, so callers can skip-and-continue without
 		/// breaking the menu/toolbar build.
 		/// </summary>
-		public static IImage? ResolveByPath(string? path)
+		public static IImage? ResolveByPath(string? path) => ResolveByPath(path, null);
+
+		/// <summary>
+		/// As <see cref="ResolveByPath(string?)"/>, and a path that names no built-in icon is
+		/// looked up as an AvaloniaResource (SVG or bitmap, path relative to the project root)
+		/// in <paramref name="owner"/>, the assembly declaring the command. This is how a
+		/// plugin ships its own icons.
+		/// </summary>
+		public static IImage? ResolveByPath(string? path, Assembly? owner)
 		{
 			if (string.IsNullOrEmpty(path))
 				return null;
@@ -263,7 +273,45 @@ namespace ICSharpCode.ILSpy
 				? path["Images/".Length..]
 				: path;
 			var property = typeof(Images).GetProperty(name, BindingFlags.Public | BindingFlags.Static);
-			return property?.GetValue(null) as IImage;
+			if (property?.GetValue(null) is IImage builtIn)
+				return builtIn;
+			if (owner?.GetName().Name is not { } assemblyName)
+				return null;
+			// Escaped, because an assembly name may hold characters that end a URI authority ('#').
+			return assetIcons.GetOrAdd($"avares://{Uri.EscapeDataString(assemblyName)}/{path.TrimStart('/')}", LoadAssetIcon);
+		}
+
+		// Context menus are rebuilt every time they open, so a decoded asset icon is kept.
+		static readonly ConcurrentDictionary<string, IImage?> assetIcons = new();
+
+		static IImage? LoadAssetIcon(string url)
+		{
+			try
+			{
+				var uri = new Uri(url);
+				if (!AssetLoader.Exists(uri))
+					return null;
+				IImage icon;
+				if (url.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
+				{
+					icon = new SvgIcon(SvgSource.Load(url, null));
+				}
+				else
+				{
+					using var stream = AssetLoader.Open(uri);
+					icon = new Bitmap(stream);
+				}
+				// An image without extent draws nothing (Svg.Skia gives none to an SVG that has
+				// its height in em and no width). Not an icon, so that the caller falls back to
+				// what it shows without one.
+				return icon.Size is { Width: > 0, Height: > 0 } ? icon : null;
+			}
+			catch (Exception ex)
+			{
+				// A plugin's broken image costs that one icon, not the menu or toolbar it is on.
+				AppEnv.CompositionErrors.Report($"Icon '{url}'", ex);
+				return null;
+			}
 		}
 
 		/// <summary>
@@ -275,20 +323,31 @@ namespace ICSharpCode.ILSpy
 		/// </summary>
 		public static Bitmap? RenderToBitmap(IImage? image, int size = 16)
 		{
-			if (image == null)
+			if (image == null || image.Size.Width <= 0 || image.Size.Height <= 0)
 				return null;
 			var bmp = new RenderTargetBitmap(new PixelSize(size, size));
+			// Fitted into the square and centered, so that an image that is not square keeps
+			// its proportions.
+			var source = new Rect(image.Size);
+			var fitted = source.Size * Math.Min(size / source.Width, size / source.Height);
 			using var ctx = bmp.CreateDrawingContext();
-			image.Draw(ctx, new Rect(image.Size), new Rect(0, 0, size, size));
+			image.Draw(ctx, source, new Rect(0, 0, size, size).CenterRect(new Rect(fitted)));
 			return bmp;
 		}
 
 		/// <summary>
-		/// Convenience: <see cref="ResolveByPath"/> composed with <see cref="RenderToBitmap"/>.
+		/// Convenience: <see cref="ResolveByPath(string?)"/> composed with <see cref="RenderToBitmap"/>.
 		/// For call sites that need a Bitmap straight from the "Images/Foo" metadata string.
 		/// </summary>
 		public static Bitmap? LoadBitmap(string? path, int size = 16)
-			=> RenderToBitmap(ResolveByPath(path), size);
+			=> LoadBitmap(path, null, size);
+
+		/// <summary>
+		/// As <see cref="LoadBitmap(string?, int)"/>, resolving the path the way
+		/// <see cref="ResolveByPath(string?, Assembly?)"/> does.
+		/// </summary>
+		public static Bitmap? LoadBitmap(string? path, Assembly? owner, int size = 16)
+			=> RenderToBitmap(ResolveByPath(path, owner), size);
 	}
 
 	/// <summary>
@@ -299,23 +358,29 @@ namespace ICSharpCode.ILSpy
 	/// </summary>
 	sealed class SvgIcon(SvgSource source) : IImage
 	{
-		public Size Size => source.Picture is { } picture
+		internal SKPicture? Picture => source.Picture;
+
+		public Size Size => Picture is { } picture
 			? new Size(picture.CullRect.Width, picture.CullRect.Height)
 			: default;
 
 		public void Draw(DrawingContext context, Rect sourceRect, Rect destRect)
 		{
-			if (source.Picture is not { } picture || Size.Width <= 0 || Size.Height <= 0)
+			if (Picture is not { } picture || Size.Width <= 0 || Size.Height <= 0)
 				return;
 			var cullRect = picture.CullRect;
-			var scale = Matrix.CreateScale(destRect.Width / sourceRect.Width, destRect.Height / sourceRect.Height);
-			var translate = Matrix.CreateTranslation(
-				-sourceRect.X + destRect.X - cullRect.Top,
-				-sourceRect.Y + destRect.Y - cullRect.Left);
 			using (context.PushClip(destRect))
-			using (context.PushTransform(scale * translate))
-				context.Custom(new SvgSourceCustomDrawOperation(new Rect(0, 0, cullRect.Width, cullRect.Height), source));
+			using (context.PushTransform(GetTransform(cullRect, sourceRect, destRect)))
+				context.Custom(new SvgSourceCustomDrawOperation(new Rect(cullRect.Left, cullRect.Top, cullRect.Width, cullRect.Height), source));
 		}
+
+		// The picture draws into its cull rectangle, which does not start at the origin when
+		// Svg.Skia keeps the coordinates of the viewBox (it does for an SVG sized in em). That
+		// rectangle is the image: move it to the origin, then map the source onto the destination.
+		internal static Matrix GetTransform(SKRect cullRect, Rect sourceRect, Rect destRect)
+			=> Matrix.CreateTranslation(-cullRect.Left - sourceRect.X, -cullRect.Top - sourceRect.Y)
+				* Matrix.CreateScale(destRect.Width / sourceRect.Width, destRect.Height / sourceRect.Height)
+				* Matrix.CreateTranslation(destRect.X, destRect.Y);
 	}
 
 	/// <summary>

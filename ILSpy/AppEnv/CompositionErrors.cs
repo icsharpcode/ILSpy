@@ -47,7 +47,14 @@ namespace ICSharpCode.ILSpy.AppEnv
 		{
 			items.Add(new CompositionError(source, exception));
 			AppLog.Write(AppLog.Category.Composition, $"{source}: {exception}");
+			Reported?.Invoke();
 		}
+
+		/// <summary>
+		/// Raised after an error has been recorded, so that one recorded after startup (a
+		/// context-menu icon is first loaded when the menu opens) can still be shown.
+		/// </summary>
+		public static event Action? Reported;
 
 		/// <summary>Clears the collected errors. Intended for test isolation.</summary>
 		public static void Clear() => items.Clear();

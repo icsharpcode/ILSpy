@@ -22,17 +22,102 @@ using System.Threading.Tasks;
 
 using Avalonia;
 using Avalonia.Headless.NUnit;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.Platform;
 
 using AwesomeAssertions;
 
+using ICSharpCode.ILSpy.Views.Controls;
+
 using NUnit.Framework;
+
+using SkiaSharp;
 
 namespace ICSharpCode.ILSpy.Tests;
 
 [TestFixture]
 public class IconCompositionTests
 {
+	// An image of a given size that records where it is asked to draw itself. The headless
+	// renderer produces no pixels, so the destination is what a test can check.
+	sealed class RecordingImage(Size size) : IImage
+	{
+		public Size Size => size;
+		public Rect? Destination { get; private set; }
+		public void Draw(DrawingContext context, Rect sourceRect, Rect destRect) => Destination = destRect;
+	}
+
+	[AvaloniaTest]
+	public void A_Disabled_Icon_Is_Baked_At_The_Size_It_Is_Shown_At()
+	{
+		// The gray copy of a disabled icon is a bitmap. Made at the image's own size it is
+		// shrunk afterwards, which loses thin strokes, and an SVG with a viewBox of some ten
+		// thousand units asks for a bitmap of several gigabytes.
+		var source = new RecordingImage(new Size(2048, 1024));
+		var image = new GrayscaleAwareImage { Width = 16, Height = 16, Source = source };
+
+		image.IsEnabled = false;
+
+		source.Destination.Should().Be(new Rect(0, 0, 16, 8), "the image is drawn at its size on screen");
+		image.Source.Should().BeAssignableTo<Bitmap>("a disabled icon shows the gray copy")
+			.Which.PixelSize.Should().Be(new PixelSize(16, 8));
+	}
+
+	[AvaloniaTest]
+	public void A_Menu_Bitmap_Keeps_The_Proportions_Of_Its_Image()
+	{
+		var wide = new RecordingImage(new Size(32, 16));
+
+		Images.RenderToBitmap(wide, 16).Should().NotBeNull();
+
+		wide.Destination.Should().Be(new Rect(0, 4, 16, 8), "the image is fitted and centered, not stretched");
+	}
+
+	[Test]
+	public void LoadBitmap_Keeps_The_Signature_Plugins_Were_Compiled_Against()
+	{
+		// A plugin built against an earlier ILSpy binds to this exact signature at run time.
+		typeof(Images).GetMethod(nameof(Images.LoadBitmap), [typeof(string), typeof(int)])
+			.Should().NotBeNull();
+	}
+
+	[AvaloniaTest]
+	public void An_Svg_Without_A_Size_Is_Not_An_Icon()
+	{
+		// Height in em and no width is how some icon sets ship their files. Svg.Skia gives such
+		// a picture no extent, and an image without extent draws nothing: the toolbar button
+		// would be blank instead of falling back to its text.
+		Images.ResolveByPath("Resources/EmHeightOnly.svg", typeof(IconCompositionTests).Assembly)
+			.Should().BeNull();
+	}
+
+	[AvaloniaTest]
+	public void An_Svg_Whose_ViewBox_Does_Not_Start_At_The_Origin_Is_Drawn_Inside_Its_Destination()
+	{
+		// For an em-sized SVG the picture keeps the coordinates of its viewBox, here
+		// "0 -960 960 960" with the left half filled.
+		var icon = Images.ResolveByPath("Resources/OffsetViewBox.svg", typeof(IconCompositionTests).Assembly)
+			.Should().BeOfType<SvgIcon>().Subject;
+		var picture = icon.Picture;
+		picture.Should().NotBeNull();
+
+		var transform = SvgIcon.GetTransform(picture!.CullRect, new Rect(icon.Size), new Rect(0, 0, 16, 16));
+		using var bitmap = new SKBitmap(16, 16);
+		using (var canvas = new SKCanvas(bitmap))
+		{
+			canvas.Clear(SKColors.Transparent);
+			canvas.SetMatrix(new SKMatrix(
+				(float)transform.M11, (float)transform.M21, (float)transform.M31,
+				(float)transform.M12, (float)transform.M22, (float)transform.M32,
+				0, 0, 1));
+			canvas.DrawPicture(picture);
+		}
+
+		bitmap.GetPixel(4, 8).Alpha.Should().Be(255, "the filled left half lands in the destination");
+		bitmap.GetPixel(12, 8).Alpha.Should().Be(0, "the empty right half stays empty");
+	}
+
 	[AvaloniaTest]
 	public async Task Preload_Parses_Every_Svg_Icon_Off_The_UI_Thread_And_The_Getters_Reuse_It()
 	{
