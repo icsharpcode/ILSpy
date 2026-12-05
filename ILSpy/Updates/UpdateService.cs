@@ -81,19 +81,17 @@ namespace ICSharpCode.ILSpy.Updates
 			var currentBand = bands.FirstOrDefault(b => (string?)b.Attribute("id") == Band) ?? bands.First();
 			var version = new Version((string)currentBand.Element("latestVersion")!);
 
-			string? url = null;
 			var releaseTag = (string?)currentBand.Element("releaseTag");
-			if (releaseTag != null)
+			string? url = releaseTag != null
+				? ReleaseTagBaseUrl + releaseTag
+				: (string?)currentBand.Element("downloadUrl");
+			if (url != null)
 			{
-				url = ReleaseTagBaseUrl + releaseTag;
 				// Path-traversal guard: normalised URI must still start with the expected base.
-				if (!new Uri(url).AbsoluteUri.StartsWith(ReleaseTagBaseUrl, StringComparison.Ordinal))
-					url = null;
-			}
-			else
-			{
-				url = (string?)currentBand.Element("downloadUrl");
-				if (url != null && !new Uri(url).AbsoluteUri.StartsWith(ReleaseTagBaseUrl, StringComparison.Ordinal))
+				// Keep the normalised form, because that is the one that was checked: a browser
+				// drops tabs and line breaks from the raw text before it resolves "..".
+				url = new Uri(url).AbsoluteUri;
+				if (!url.StartsWith(ReleaseTagBaseUrl, StringComparison.Ordinal))
 					url = null;
 			}
 
