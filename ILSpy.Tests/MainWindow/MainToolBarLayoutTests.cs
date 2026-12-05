@@ -117,7 +117,7 @@ public class MainToolBarLayoutTests
 	[AvaloniaTest]
 	public void Every_ExportToolbarCommand_Resolves_An_Icon()
 	{
-		// `MainToolBar.BuildButton` falls back to a text label when `ResolveIcon` can't find
+		// `MainToolBar.BuildButton` falls back to a text label when `Images.ResolveByPath` can't find
 		// the `Images/<Name>` asset — that's a UX regression (and a silent one, since the
 		// button still works). Pin every MEF-exported toolbar command to a real IImage so the
 		// next "we forgot to import the SVG" lands as a test failure, not a user report.

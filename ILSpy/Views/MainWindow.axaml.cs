@@ -98,6 +98,9 @@ namespace ICSharpCode.ILSpy.Views
 				// later dispatcher turn so those builders' own Loaded handlers have run first.
 				Avalonia.Threading.Dispatcher.UIThread.Post(SurfaceCompositionErrors,
 					Avalonia.Threading.DispatcherPriority.Background);
+				// A part that only fails after this first report gets a report when it does.
+				AppEnv.CompositionErrors.Reported += SurfaceCompositionErrorsLater;
+				Closed += (_, _) => AppEnv.CompositionErrors.Reported -= SurfaceCompositionErrorsLater;
 			};
 			AppLog.Mark("MainWindow ctor exited");
 		}
@@ -126,6 +129,10 @@ namespace ICSharpCode.ILSpy.Views
 				e.Handled = true;
 			}
 		}
+
+		static void SurfaceCompositionErrorsLater()
+			=> Avalonia.Threading.Dispatcher.UIThread.Post(SurfaceCompositionErrors,
+				Avalonia.Threading.DispatcherPriority.Background);
 
 		static void SurfaceCompositionErrors()
 		{

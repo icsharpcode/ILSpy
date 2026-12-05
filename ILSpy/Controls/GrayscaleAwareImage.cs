@@ -82,20 +82,29 @@ namespace ICSharpCode.ILSpy.Views.Controls
 			finally { suppressSourceCallback = false; }
 		}
 
-		static Bitmap? TryBakeGrayscale(IImage source)
+		Bitmap? TryBakeGrayscale(IImage source)
 		{
 			var size = source.Size;
 			if (size.Width <= 0 || size.Height <= 0)
 				return null;
 
+			// Bake at the size the image is shown at, in device pixels, not at the image's own
+			// size. A vector source is then rasterized the way the enabled icon is, instead of
+			// being shrunk as a bitmap (which loses thin strokes), and the bitmap stays small
+			// however large the coordinate space of the source is.
+			var box = new Size(
+				double.IsNaN(Width) ? Bounds.Width : Width,
+				double.IsNaN(Height) ? Bounds.Height : Height);
+			double fit = Math.Min(box.Width / size.Width, box.Height / size.Height);
+			if (!(fit > 0))
+				fit = 1; // neither sized nor laid out: the image's own size is all there is to go by
+			fit *= TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
+
 			var pixelSize = new PixelSize(
-				Math.Max(1, (int)Math.Ceiling(size.Width)),
-				Math.Max(1, (int)Math.Ceiling(size.Height)));
+				Math.Max(1, (int)Math.Round(size.Width * fit)),
+				Math.Max(1, (int)Math.Round(size.Height * fit)));
 			var dpi = new Vector(96, 96);
 
-			// Render into a RenderTargetBitmap at the source's intrinsic size so vector
-			// sources (SVG) rasterize at native resolution. The Image control then scales the
-			// result to its own bounds, same as the live IImage path.
 			using var rtb = new RenderTargetBitmap(pixelSize, dpi);
 			using (var ctx = rtb.CreateDrawingContext())
 			{

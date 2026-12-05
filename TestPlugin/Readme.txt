@@ -3,6 +3,8 @@ Plugins must be placed in the same directory as ILSpy.exe, and must be called "*
 
 To write a plugin, you need to add a reference to ILSpy.exe and to System.Composition.AttributedModel.
 Depending on what your plugin is doing, you might also need references to the other libraries shipping with ILSpy.
+A plugin that ships icons (or any other AvaloniaResource) also needs a reference to the Avalonia NuGet package:
+its build targets are what embed the resources, and without them the icons are silently left out of the assembly.
 
 Plugins work by exporting types for certain extension points.
 Here is a list of extension points:

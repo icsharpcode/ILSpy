@@ -26,6 +26,7 @@ using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
+using Avalonia.Platform;
 using Avalonia.VisualTree;
 
 using AwesomeAssertions;
@@ -39,6 +40,8 @@ using ICSharpCode.ILSpy.Views.Controls;
 using ICSharpCode.ILSpyX.TreeView;
 
 using NUnit.Framework;
+
+using SkiaSharp;
 
 namespace ICSharpCode.ILSpy.Tests.Plugins;
 
@@ -124,7 +127,14 @@ public class TestPluginCompositionTests
 		var icon = Images.ResolveByPath("Clear.png", plugin);
 
 		icon.Should().NotBeNull("Test.Plugin embeds Clear.png as an AvaloniaResource");
-		icon!.Size.Should().NotBe(default(Size), "the embedded image decodes");
+		// The headless renderer accepts any bytes as a bitmap, so decode the resource with Skia
+		// to know that what the plugin embeds is an image.
+		using (var stream = AssetLoader.Open(new Uri("avares://Test.Plugin/Clear.png")))
+		using (var decoded = SKBitmap.Decode(stream))
+		{
+			decoded.Should().NotBeNull("the embedded image decodes");
+			new PixelSize(decoded.Width, decoded.Height).Should().Be(new PixelSize(16, 16));
+		}
 		Images.ResolveByPath("Images/Open", plugin).Should().BeSameAs(Images.Open,
 			"a plugin can still name one of the host's built-in icons");
 		Images.ResolveByPath("Missing.png", plugin).Should().BeNull("there is no such resource");
@@ -154,7 +164,7 @@ public class TestPluginCompositionTests
 			.SelectMany(top => top.Menu?.Items.OfType<NativeMenuItem>() ?? [])
 			.SingleOrDefault(item => item.Command?.GetType().Assembly == plugin);
 		menuItem.Should().NotBeNull("the plugin exports one main-menu command");
-		menuItem!.Icon.Should().NotBeNull("the plugin's MenuIcon is rasterised into the menu item");
+		menuItem!.Icon.Should().NotBeNull("the plugin's MenuIcon is rasterized into the menu item");
 
 		var entries = AppComposition.Current.GetExport<ContextMenuEntryRegistry>().Entries
 			.Where(e => e.Value.GetType().Assembly == plugin)
