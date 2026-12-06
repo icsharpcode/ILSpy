@@ -19,6 +19,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 
 using Avalonia;
@@ -277,20 +278,41 @@ namespace ICSharpCode.ILSpy
 				return builtIn;
 			if (owner?.GetName().Name is not { } assemblyName)
 				return null;
-			// Escaped, because an assembly name may hold characters that end a URI authority ('#').
-			return assetIcons.GetOrAdd($"avares://{Uri.EscapeDataString(assemblyName)}/{path.TrimStart('/')}", LoadAssetIcon);
+			return assetIcons.GetOrAdd((assemblyName, "/" + path.TrimStart('/')),
+				static key => new Lazy<IImage?>(() => LoadAssetIcon(key.Assembly, key.Path))).Value;
 		}
 
-		// Context menus are rebuilt every time they open, so a decoded asset icon is kept.
-		static readonly ConcurrentDictionary<string, IImage?> assetIcons = new();
+		// Context menus are rebuilt every time they open, so a decoded asset icon is kept. Lazy,
+		// so that two threads asking for one icon at the same time load it once.
+		static readonly ConcurrentDictionary<(string Assembly, string Path), Lazy<IImage?>> assetIcons = new();
 
-		static IImage? LoadAssetIcon(string url)
+		static IImage? LoadAssetIcon(string assemblyName, string path)
 		{
+			// The assembly name is the authority of the URI. Only what would end the authority or
+			// start an escape is escaped: Avalonia finds the loaded assembly by comparing the
+			// authority as written with its name, so a name escaped any further ("O'Reilly") is
+			// not recognized.
+			string root = "avares://" + assemblyName.Replace("%", "%25").Replace("#", "%23").Replace("?", "%3F");
+			string url = root + path;
 			try
 			{
 				var uri = new Uri(url);
 				if (!AssetLoader.Exists(uri))
-					return null;
+				{
+					// Resource names were not case-sensitive in WPF, and icon paths written for
+					// it are still around. The URIs listed here start with the unescaped name.
+					string listed = "avares://" + assemblyName + path;
+					string? match = AssetLoader.GetAssets(new Uri(root + "/"), null)
+						.Select(asset => asset.OriginalString)
+						.FirstOrDefault(asset => string.Equals(asset, listed, StringComparison.OrdinalIgnoreCase));
+					if (match is null)
+					{
+						AppEnv.AppLog.Write(AppEnv.AppLog.Category.Composition, $"Icon '{path}' is not a resource of {assemblyName}");
+						return null;
+					}
+					url = root + match[^path.Length..];
+					uri = new Uri(url);
+				}
 				IImage icon;
 				if (url.EndsWith(".svg", StringComparison.OrdinalIgnoreCase))
 				{

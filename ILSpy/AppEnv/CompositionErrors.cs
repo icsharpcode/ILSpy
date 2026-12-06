@@ -36,16 +36,24 @@ namespace ICSharpCode.ILSpy.AppEnv
 	/// </summary>
 	public static class CompositionErrors
 	{
+		// Locked: a part can fail on any thread (an icon is loaded where it is first asked for).
 		static readonly List<CompositionError> items = new();
 
-		public static IReadOnlyList<CompositionError> Items => items;
+		/// <summary>The errors collected so far, as a copy.</summary>
+		public static IReadOnlyList<CompositionError> Items {
+			get {
+				lock (items)
+					return items.ToArray();
+			}
+		}
 
-		public static bool Any => items.Count > 0;
+		public static bool Any => Items.Count > 0;
 
 		/// <summary>Records a composition failure and logs it under the Composition category.</summary>
 		public static void Report(string source, Exception exception)
 		{
-			items.Add(new CompositionError(source, exception));
+			lock (items)
+				items.Add(new CompositionError(source, exception));
 			AppLog.Write(AppLog.Category.Composition, $"{source}: {exception}");
 			Reported?.Invoke();
 		}
@@ -57,13 +65,17 @@ namespace ICSharpCode.ILSpy.AppEnv
 		public static event Action? Reported;
 
 		/// <summary>Clears the collected errors. Intended for test isolation.</summary>
-		public static void Clear() => items.Clear();
+		public static void Clear()
+		{
+			lock (items)
+				items.Clear();
+		}
 
 		/// <summary>Renders every collected error into <paramref name="output"/> for display.</summary>
 		public static void WriteTo(ITextOutput output)
 		{
 			ArgumentNullException.ThrowIfNull(output);
-			foreach (var error in items)
+			foreach (var error in Items)
 			{
 				output.WriteLine($"[{error.Source}]");
 				output.WriteLine(error.Exception.ToString());

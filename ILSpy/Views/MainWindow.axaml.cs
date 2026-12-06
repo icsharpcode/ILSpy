@@ -96,7 +96,7 @@ namespace ICSharpCode.ILSpy.Views
 				// Surface any non-fatal composition failures (failed plugins, uninstantiable menu/
 				// toolbar commands) once the menu and toolbar have finished building. Deferred to a
 				// later dispatcher turn so those builders' own Loaded handlers have run first.
-				Avalonia.Threading.Dispatcher.UIThread.Post(SurfaceCompositionErrors,
+				Avalonia.Threading.Dispatcher.UIThread.Post(() => SurfaceCompositionErrors(activate: true),
 					Avalonia.Threading.DispatcherPriority.Background);
 				// A part that only fails after this first report gets a report when it does.
 				AppEnv.CompositionErrors.Reported += SurfaceCompositionErrorsLater;
@@ -130,21 +130,33 @@ namespace ICSharpCode.ILSpy.Views
 			}
 		}
 
-		static void SurfaceCompositionErrorsLater()
-			=> Avalonia.Threading.Dispatcher.UIThread.Post(SurfaceCompositionErrors,
-				Avalonia.Threading.DispatcherPriority.Background);
+		int compositionReportQueued;
 
-		static void SurfaceCompositionErrors()
+		// Errors come in bursts (one menu with several broken icons) and from any thread. Those
+		// recorded before the queued report runs share it.
+		void SurfaceCompositionErrorsLater()
+		{
+			if (System.Threading.Interlocked.Exchange(ref compositionReportQueued, 1) != 0)
+				return;
+			Avalonia.Threading.Dispatcher.UIThread.Post(() => {
+				System.Threading.Volatile.Write(ref compositionReportQueued, 0);
+				// Behind the active document: the user is in the middle of something else.
+				SurfaceCompositionErrors(activate: false);
+			}, Avalonia.Threading.DispatcherPriority.Background);
+		}
+
+		static void SurfaceCompositionErrors(bool activate)
 		{
 			if (!AppEnv.CompositionErrors.Any)
 				return;
 			try
 			{
+				// One tab holds the complete list, however often it is reported.
 				var output = new TextView.AvaloniaEditTextOutput { Title = "Composition Errors" };
 				AppEnv.CompositionErrors.WriteTo(output);
 				AppEnv.AppComposition.Current
 					.GetExport<ICSharpCode.ILSpy.Docking.DockWorkspace>()
-					.ShowTextInNewTab("Composition Errors", output);
+					.ShowTextInSingletonTab("Composition Errors", output, activate);
 			}
 			catch (System.Exception ex)
 			{

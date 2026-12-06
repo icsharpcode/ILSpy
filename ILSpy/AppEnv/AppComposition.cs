@@ -92,6 +92,11 @@ namespace ICSharpCode.ILSpy.AppEnv
 			composedAssemblies = assemblies;
 		}
 
+		// Not folded into the params overload: an assembly compiled against this signature binds
+		// to exactly it at run time.
+		/// <inheritdoc cref="CreateContainer(Assembly[])"/>
+		public static CompositionHost CreateContainer() => CreateContainer([]);
+
 		/// <summary>
 		/// (Re)builds the MEF container from the cached assembly set and makes it <see cref="Current"/>,
 		/// disposing any previous container first. <see cref="RegisterPluginResolver"/> must have run.

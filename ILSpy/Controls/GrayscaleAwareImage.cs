@@ -30,7 +30,7 @@ namespace ICSharpCode.ILSpy.Views.Controls
 	/// An <see cref="Image"/> that swaps in a desaturated copy of its <see cref="Image.Source"/>
 	/// whenever the control is effectively disabled — i.e. the templated parent (a toolbar Button
 	/// / ToggleButton / SplitButton) is disabled, propagated through <c>IsEffectivelyEnabled</c>.
-	/// The grayscale copy is baked once per source by rendering the original <see cref="IImage"/>
+	/// The grayscale copy is baked per source and shown size by rendering the original <see cref="IImage"/>
 	/// into a <see cref="RenderTargetBitmap"/> and applying a BT.601 luma transform to the pixels.
 	/// Caching is per instance: the same <see cref="Image.Source"/> reference will be re-baked if
 	/// the user reuses the control with a different image.
@@ -41,10 +41,18 @@ namespace ICSharpCode.ILSpy.Views.Controls
 		{
 			SourceProperty.Changed.AddClassHandler<GrayscaleAwareImage>(static (c, e) => c.OnSourceChanged(e));
 			IsEffectivelyEnabledProperty.Changed.AddClassHandler<GrayscaleAwareImage>(static (c, _) => c.UpdateEffectiveSource());
+			// The gray copy is made for the size it is shown at, which a control that starts out
+			// disabled only learns when it is laid out.
+			// shortcut: a change of the render scaling alone (window moved to another monitor) keeps
+			// the copy made for the old scaling, re-bake on TopLevel.ScalingChanged if it shows as blur.
+			BoundsProperty.Changed.AddClassHandler<GrayscaleAwareImage>(static (c, _) => {
+				if (!c.IsEffectivelyEnabled)
+					c.UpdateEffectiveSource();
+			});
 		}
 
 		IImage? originalSource;
-		Bitmap? grayscaleCache;
+		GrayCopy? grayscaleCache;
 		bool suppressSourceCallback;
 
 		void OnSourceChanged(AvaloniaPropertyChangedEventArgs e)
@@ -67,7 +75,18 @@ namespace ICSharpCode.ILSpy.Views.Controls
 			}
 			else
 			{
-				grayscaleCache ??= TryBakeGrayscale(originalSource);
+				var size = originalSource.Size;
+				if (size.Width > 0 && size.Height > 0)
+				{
+					// Where the control shows the image: its bounds once laid out, before that the
+					// size it was given. NaN and zero stand for not known.
+					var box = new Size(
+						Bounds.Width > 0 ? Bounds.Width : Width,
+						Bounds.Height > 0 ? Bounds.Height : Height);
+					var pixelSize = GetBakeSize(size, box, Stretch, StretchDirection, TopLevel.GetTopLevel(this)?.RenderScaling ?? 1);
+					if (grayscaleCache?.PixelSize != pixelSize)
+						grayscaleCache = BakeGrayscale(originalSource, pixelSize);
+				}
 				// Fall back to the original on bake failure (e.g. zero-sized source) so the
 				// button still has a recognisable icon, just not desaturated.
 				SetSourceInternal((IImage?)grayscaleCache ?? originalSource);
@@ -82,36 +101,16 @@ namespace ICSharpCode.ILSpy.Views.Controls
 			finally { suppressSourceCallback = false; }
 		}
 
-		Bitmap? TryBakeGrayscale(IImage source)
+		static GrayCopy BakeGrayscale(IImage source, PixelSize pixelSize)
 		{
 			var size = source.Size;
-			if (size.Width <= 0 || size.Height <= 0)
-				return null;
-
-			// Bake at the size the image is shown at, in device pixels, not at the image's own
-			// size. A vector source is then rasterized the way the enabled icon is, instead of
-			// being shrunk as a bitmap (which loses thin strokes), and the bitmap stays small
-			// however large the coordinate space of the source is.
-			var box = new Size(
-				double.IsNaN(Width) ? Bounds.Width : Width,
-				double.IsNaN(Height) ? Bounds.Height : Height);
-			double fit = Math.Min(box.Width / size.Width, box.Height / size.Height);
-			if (!(fit > 0))
-				fit = 1; // neither sized nor laid out: the image's own size is all there is to go by
-			fit *= TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
-
-			var pixelSize = new PixelSize(
-				Math.Max(1, (int)Math.Round(size.Width * fit)),
-				Math.Max(1, (int)Math.Round(size.Height * fit)));
-			var dpi = new Vector(96, 96);
-
-			using var rtb = new RenderTargetBitmap(pixelSize, dpi);
+			using var rtb = new RenderTargetBitmap(pixelSize, new Vector(96, 96));
 			using (var ctx = rtb.CreateDrawingContext())
 			{
 				source.Draw(ctx, new Rect(size), new Rect(0, 0, pixelSize.Width, pixelSize.Height));
 			}
 
-			var target = new WriteableBitmap(pixelSize, dpi, PixelFormat.Bgra8888, AlphaFormat.Premul);
+			var target = new WriteableBitmap(pixelSize, new Vector(96, 96), PixelFormat.Bgra8888, AlphaFormat.Premul);
 			using (var fb = target.Lock())
 			{
 				int stride = fb.RowBytes;
@@ -119,7 +118,48 @@ namespace ICSharpCode.ILSpy.Views.Controls
 				rtb.CopyPixels(new PixelRect(pixelSize), fb.Address, byteCount, stride);
 				ApplyLuma(fb.Address, pixelSize, stride);
 			}
-			return target;
+			return new GrayCopy(target, size);
+		}
+
+		/// <summary>
+		/// A baked bitmap that has the size of the image it was made from, so that it is measured,
+		/// stretched and cropped like that image, however many pixels it holds. (A bitmap's own
+		/// resolution cannot do this: the Skia backend reads a source rectangle as pixels.)
+		/// </summary>
+		internal sealed class GrayCopy(Bitmap bitmap, Size size) : IImage
+		{
+			internal PixelSize PixelSize => bitmap.PixelSize;
+
+			public Size Size => size;
+
+			public void Draw(DrawingContext context, Rect sourceRect, Rect destRect)
+				=> context.DrawImage(bitmap,
+					sourceRect * new Vector(bitmap.PixelSize.Width / size.Width, bitmap.PixelSize.Height / size.Height),
+					destRect);
+		}
+
+		// No gray copy is larger than this on its longer side. An SVG's own size is whatever its
+		// viewBox says, tens of thousands of units for some icon sets.
+		const int MaxBakePixels = 1024;
+
+		/// <summary>
+		/// The device pixels an image of size <paramref name="source"/> covers when an Image
+		/// control of size <paramref name="box"/> shows it. A vector source baked at that size is
+		/// rasterized the way the enabled icon is, instead of being shrunk as a bitmap, which
+		/// loses thin strokes. A dimension of the box that is not positive is not known yet.
+		/// </summary>
+		internal static PixelSize GetBakeSize(Size source, Size box, Stretch stretch, StretchDirection direction, double renderScaling)
+		{
+			// The stretch calculation takes infinity for "no constraint"; with none at all the
+			// image is shown at its own size.
+			box = new Size(
+				box.Width > 0 ? box.Width : double.PositiveInfinity,
+				box.Height > 0 ? box.Height : double.PositiveInfinity);
+			var shown = source * stretch.CalculateScaling(box, source, direction) * renderScaling;
+			double cap = Math.Min(1, MaxBakePixels / Math.Max(shown.Width, shown.Height));
+			return new PixelSize(
+				Math.Max(1, (int)Math.Round(shown.Width * cap)),
+				Math.Max(1, (int)Math.Round(shown.Height * cap)));
 		}
 
 		static unsafe void ApplyLuma(IntPtr address, PixelSize pixelSize, int stride)

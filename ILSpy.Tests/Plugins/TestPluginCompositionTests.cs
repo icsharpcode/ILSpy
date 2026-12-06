@@ -141,6 +141,43 @@ public class TestPluginCompositionTests
 		Images.ResolveByPath("Clear.png").Should().BeNull("without an owner only built-in icons resolve");
 	}
 
+	// The sample plugin under another assembly name, the way a build with that name produces it.
+	static Assembly LoadPluginAs(string assemblyName, int index)
+	{
+		var directory = Path.Combine(AppContext.BaseDirectory, "RenamedPlugins");
+		Directory.CreateDirectory(directory);
+		// Not named after the assembly: some of the names are no file names on Windows.
+		var file = Path.Combine(directory, $"Renamed{index}.dll");
+		using (var definition = Mono.Cecil.AssemblyDefinition.ReadAssembly(LoadPlugin().Location))
+		{
+			definition.Name.Name = assemblyName;
+			definition.MainModule.Name = assemblyName + ".dll";
+			definition.Write(file);
+		}
+		return Assembly.LoadFrom(file);
+	}
+
+	[AvaloniaTest]
+	public void Plugin_Icon_Resolves_Whatever_Characters_The_Assembly_Name_Holds()
+	{
+		// The assembly name becomes the authority of the resource URI. Some characters end the
+		// authority there unless they are escaped, and escaping the others keeps Avalonia from
+		// recognizing the loaded assembly by its name.
+		string[] names = [
+			"O'Reilly.Plugin", "A,B.Plugin", "A=B.Plugin", "Hash#Tag.Plugin", "Per%cent.Plugin", "Per%41cent.Plugin",
+			"Quest?ion.Plugin", "My Tools.Plugin", "At@Sign.Plugin", "Plus+Sign.Plugin", "Semi;Colon.Plugin",
+			"Brack[et].Plugin", "Größe.Plugin",
+		];
+
+		for (int i = 0; i < names.Length; i++)
+		{
+			var plugin = LoadPluginAs(names[i], i);
+			plugin.GetName().Name.Should().Be(names[i]);
+
+			Images.ResolveByPath("Clear.png", plugin).Should().NotBeNull($"'{names[i]}' embeds Clear.png");
+		}
+	}
+
 	[AvaloniaTest]
 	public async Task Plugin_Commands_Show_Their_Icons_In_Toolbar_Menu_And_Context_Menu()
 	{

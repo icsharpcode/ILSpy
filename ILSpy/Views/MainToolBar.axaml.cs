@@ -212,7 +212,7 @@ public partial class MainToolBar : UserControl
 		ToolTip.SetTip(ManageAssemblyListsButton, ICSharpCode.ILSpy.Properties.Resources.ManageAssemblyLists);
 	}
 
-	static Button? BuildButton(ExportFactory<System.Windows.Input.ICommand, ToolbarCommandMetadata> entry)
+	internal static Button? BuildButton(ExportFactory<System.Windows.Input.ICommand, ToolbarCommandMetadata> entry)
 	{
 		System.Windows.Input.ICommand command;
 		try

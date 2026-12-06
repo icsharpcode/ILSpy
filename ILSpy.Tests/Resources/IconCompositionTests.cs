@@ -17,17 +17,22 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System;
+using System.Composition;
 using System.Linq;
 using System.Threading.Tasks;
+using System.Windows.Input;
 
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
+using Avalonia.Skia.Helpers;
 
 using AwesomeAssertions;
 
+using ICSharpCode.ILSpy.Commands;
 using ICSharpCode.ILSpy.Views.Controls;
 
 using NUnit.Framework;
@@ -60,8 +65,53 @@ public class IconCompositionTests
 		image.IsEnabled = false;
 
 		source.Destination.Should().Be(new Rect(0, 0, 16, 8), "the image is drawn at its size on screen");
-		image.Source.Should().BeAssignableTo<Bitmap>("a disabled icon shows the gray copy")
-			.Which.PixelSize.Should().Be(new PixelSize(16, 8));
+		var gray = image.Source.Should().BeOfType<GrayscaleAwareImage.GrayCopy>("a disabled icon shows the gray copy").Subject;
+		gray.PixelSize.Should().Be(new PixelSize(16, 8));
+		gray.Size.Should().Be(new Size(2048, 1024),
+			"the gray copy takes the place of the source in layout, whatever its resolution");
+	}
+
+	[Test]
+	public void The_Gray_Copy_Has_The_Pixels_Of_What_Is_On_Screen()
+	{
+		var slot = new Size(16, 16);
+
+		GrayscaleAwareImage.GetBakeSize(new Size(16, 16), slot, Stretch.Uniform, StretchDirection.Both, 2)
+			.Should().Be(new PixelSize(32, 32), "device pixels at 200 % scaling");
+		GrayscaleAwareImage.GetBakeSize(new Size(24, 24), default, Stretch.Uniform, StretchDirection.Both, 1)
+			.Should().Be(new PixelSize(24, 24), "an image the control gives no size is shown at its own");
+		GrayscaleAwareImage.GetBakeSize(new Size(48, 48), slot, Stretch.None, StretchDirection.Both, 1)
+			.Should().Be(new PixelSize(48, 48), "unstretched, the control shows a part of the image at its own size");
+		GrayscaleAwareImage.GetBakeSize(new Size(32, 16), slot, Stretch.Fill, StretchDirection.Both, 1)
+			.Should().Be(new PixelSize(16, 16), "filling changes the proportions");
+		GrayscaleAwareImage.GetBakeSize(new Size(27600, 13800), default, Stretch.Uniform, StretchDirection.Both, 1)
+			.Should().Be(new PixelSize(1024, 512), "the copy stays small however large the image's own units are");
+	}
+
+	[AvaloniaTest]
+	public void A_Disabled_Image_Without_A_Size_Gets_A_Bounded_Gray_Copy()
+	{
+		// Neither sized nor laid out, the control has only the image's own size to go by, and
+		// for an SVG that can be any number of units.
+		var image = new GrayscaleAwareImage { IsEnabled = false, Source = new RecordingImage(new Size(4096, 2048)) };
+
+		var gray = image.Source.Should().BeOfType<GrayscaleAwareImage.GrayCopy>().Subject;
+		gray.PixelSize.Should().Be(new PixelSize(1024, 512));
+		gray.Size.Should().Be(new Size(4096, 2048));
+	}
+
+	[AvaloniaTest]
+	public void The_Gray_Copy_Follows_The_Layout()
+	{
+		// A control that is disabled before it is laid out makes its gray copy from the image's
+		// own size. Once it knows the size it shows the image at, the copy is made again.
+		var image = new GrayscaleAwareImage { IsEnabled = false, Source = new RecordingImage(new Size(64, 64)) };
+		image.Source.Should().BeOfType<GrayscaleAwareImage.GrayCopy>().Which.PixelSize.Should().Be(new PixelSize(64, 64));
+
+		image.Measure(new Size(16, 16));
+		image.Arrange(new Rect(0, 0, 16, 16));
+
+		image.Source.Should().BeOfType<GrayscaleAwareImage.GrayCopy>().Which.PixelSize.Should().Be(new PixelSize(16, 16));
 	}
 
 	[AvaloniaTest]
@@ -88,34 +138,70 @@ public class IconCompositionTests
 		// Height in em and no width is how some icon sets ship their files. Svg.Skia gives such
 		// a picture no extent, and an image without extent draws nothing: the toolbar button
 		// would be blank instead of falling back to its text.
+		AssetLoader.Exists(new Uri("avares://ILSpy.Tests/Resources/EmHeightOnly.svg"))
+			.Should().BeTrue("the file is embedded, so what follows is not about a missing resource");
+
 		Images.ResolveByPath("Resources/EmHeightOnly.svg", typeof(IconCompositionTests).Assembly)
 			.Should().BeNull();
+
+		var entry = new ExportFactory<ICommand, ToolbarCommandMetadata>(
+			() => Tuple.Create<ICommand, Action>(new NoOpCommand(), () => { }),
+			new ToolbarCommandMetadata { ToolTip = "Sizeless", ToolbarIcon = "Resources/EmHeightOnly.svg" });
+		var button = MainToolBar.BuildButton(entry);
+		button.Should().NotBeNull();
+		button!.Content.Should().Be("Sizeless", "a button without an icon shows its text");
+	}
+
+	sealed class NoOpCommand : SimpleCommand
+	{
+		public override void Execute(object? parameter) { }
+	}
+
+	// Shows the image in a 16 x 16 Image control and has Skia draw that control. The suite's
+	// own renderer is the headless one, which calls no IImage.Draw and produces no pixels.
+	static async Task<SKBitmap> DrawWithSkia(IImage source)
+	{
+		var image = new Image { Source = source, Width = 16, Height = 16 };
+		image.Measure(new Size(16, 16));
+		image.Arrange(new Rect(0, 0, 16, 16));
+		var bitmap = new SKBitmap(16, 16);
+		using var canvas = new SKCanvas(bitmap);
+		canvas.Clear(SKColors.Transparent);
+		await DrawingContextHelper.RenderAsync(canvas, image, new Rect(0, 0, 16, 16), new Vector(96, 96));
+		return bitmap;
 	}
 
 	[AvaloniaTest]
-	public void An_Svg_Whose_ViewBox_Does_Not_Start_At_The_Origin_Is_Drawn_Inside_Its_Destination()
+	public async Task An_Svg_Whose_ViewBox_Does_Not_Start_At_The_Origin_Is_Drawn_Inside_Its_Destination()
 	{
 		// For an em-sized SVG the picture keeps the coordinates of its viewBox, here
 		// "0 -960 960 960" with the left half filled.
-		var icon = Images.ResolveByPath("Resources/OffsetViewBox.svg", typeof(IconCompositionTests).Assembly)
-			.Should().BeOfType<SvgIcon>().Subject;
-		var picture = icon.Picture;
-		picture.Should().NotBeNull();
+		var icon = Images.ResolveByPath("Resources/OffsetViewBox.svg", typeof(IconCompositionTests).Assembly);
+		icon.Should().NotBeNull();
 
-		var transform = SvgIcon.GetTransform(picture!.CullRect, new Rect(icon.Size), new Rect(0, 0, 16, 16));
-		using var bitmap = new SKBitmap(16, 16);
-		using (var canvas = new SKCanvas(bitmap))
-		{
-			canvas.Clear(SKColors.Transparent);
-			canvas.SetMatrix(new SKMatrix(
-				(float)transform.M11, (float)transform.M21, (float)transform.M31,
-				(float)transform.M12, (float)transform.M22, (float)transform.M32,
-				0, 0, 1));
-			canvas.DrawPicture(picture);
-		}
+		using var bitmap = await DrawWithSkia(icon!);
 
 		bitmap.GetPixel(4, 8).Alpha.Should().Be(255, "the filled left half lands in the destination");
 		bitmap.GetPixel(12, 8).Alpha.Should().Be(0, "the empty right half stays empty");
+	}
+
+	[AvaloniaTest]
+	public async Task A_Built_In_Icon_Is_Drawn()
+	{
+		using var bitmap = await DrawWithSkia(Images.Open);
+
+		Enumerable.Range(0, 16).SelectMany(x => Enumerable.Range(0, 16).Select(y => bitmap.GetPixel(x, y).Alpha))
+			.Should().Contain(alpha => alpha > 0, "the icon leaves pixels in its destination");
+	}
+
+	[AvaloniaTest]
+	public void An_Icon_Path_Matches_Its_Resource_Whatever_The_Case()
+	{
+		// WPF resource names were not case-sensitive, and a plugin's metadata was written for it.
+		var assembly = typeof(IconCompositionTests).Assembly;
+
+		Images.ResolveByPath("resources/offsetviewbox.SVG", assembly).Should().NotBeNull()
+			.And.Subject.As<IImage>().Size.Should().Be(new Size(960, 960), "it is the SVG under that name");
 	}
 
 	[AvaloniaTest]
