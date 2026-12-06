@@ -1192,6 +1192,29 @@ namespace ICSharpCode.ILSpy.Docking
 			content.ShowText(output);
 		}
 
+		/// <summary>
+		/// Shows the supplied pre-rendered text output in the one tab kept for <paramref name="title"/>,
+		/// in place of what that tab showed before. Used for a report that grows over the session
+		/// (composition errors), so that it does not pile up tabs. Without
+		/// <paramref name="activate"/> the tab is added or updated behind the active document.
+		/// </summary>
+		public void ShowTextInSingletonTab(string title, TextView.AvaloniaEditTextOutput output, bool activate)
+		{
+			ArgumentNullException.ThrowIfNull(output);
+			if (factory.Documents is not { } docs)
+				return;
+			if (!singletonTabs.TryGetValue("report:" + title, out var tab))
+			{
+				var content = new TextView.DecompilerTabPageModel { Language = languageService.CurrentLanguage, Title = title };
+				singletonTabs["report:" + title] = tab = new ContentTabPage { Content = content, IsPreview = false };
+			}
+			if (docs.VisibleDockables?.Contains(tab) != true)
+				factory.AddDockable(docs, tab);
+			if (activate)
+				factory.ActivateAndFocus(docs, tab);
+			((TextView.DecompilerTabPageModel)tab.Content!).ShowText(output);
+		}
+
 		void ExecuteShowSearch()
 		{
 			ShowToolPane(ICSharpCode.ILSpy.Search.SearchPaneModel.PaneContentId);

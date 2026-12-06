@@ -10,7 +10,8 @@ namespace TestPlugin
 	// Demonstrates contributing an entry to the tree's context menu. (The real "Save Assembly"
 	// command ships with the app; the concrete assembly-node types are internal to ILSpy, so this
 	// sample only shows the extension point and operates on the selected nodes generically.)
-	[ExportContextMenuEntry(Header = "_Test Plugin Command")]
+	// Icon: optional, embedded as an AvaloniaResource in this assembly.
+	[ExportContextMenuEntry(Header = "_Test Plugin Command", Icon = "Clear.png")]
 	[Shared]
 	public class TestPluginContextCommand : IContextMenuEntry
 	{
