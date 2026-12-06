@@ -81,7 +81,7 @@ namespace ICSharpCode.ILSpy.Commands
 		{
 			if (selectedNodes is [AssemblyTreeNode { PackageEntry: { } assembly }])
 			{
-				var defaultName = Path.GetFileName(WholeProjectDecompiler.SanitizeFileName(assembly.Name));
+				var defaultName = Path.GetFileName(PathUtilities.SanitizeRelativePath(assembly.Name));
 				var path = await FilePickers.SaveAsync(
 					".NET assemblies (*.dll, *.exe, *.winmd)|*.dll;*.exe;*.winmd|All files|*.*",
 					defaultName);
@@ -91,7 +91,7 @@ namespace ICSharpCode.ILSpy.Commands
 			}
 			else if (selectedNodes is [ResourceTreeNode { Resource: { } resource }])
 			{
-				var defaultName = Path.GetFileName(WholeProjectDecompiler.SanitizeFileName(resource.Name));
+				var defaultName = Path.GetFileName(PathUtilities.SanitizeRelativePath(resource.Name));
 				var path = await FilePickers.SaveAsync("All files|*.*", defaultName);
 				if (string.IsNullOrEmpty(path))
 					return;
@@ -118,7 +118,7 @@ namespace ICSharpCode.ILSpy.Commands
 				var fileNameCounts = new Dictionary<string, int>(Platform.FileNameComparer);
 				foreach (var (entry, fileName) in CollectAllFiles(nodes))
 				{
-					var actualFileName = WholeProjectDecompiler.SanitizeFileName(fileName);
+					var actualFileName = PathUtilities.SanitizeRelativePath(fileName);
 					while (fileNameCounts.TryGetValue(actualFileName, out var index))
 					{
 						index++;

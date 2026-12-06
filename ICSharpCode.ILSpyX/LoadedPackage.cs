@@ -31,6 +31,7 @@ using System.Threading.Tasks;
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.CSharp.ProjectDecompiler;
 using ICSharpCode.Decompiler.Metadata;
+using ICSharpCode.Decompiler.Util;
 using ICSharpCode.ILSpyX.Instrumentation;
 
 namespace ICSharpCode.ILSpyX
@@ -150,7 +151,7 @@ namespace ICSharpCode.ILSpyX
 			ArgumentNullException.ThrowIfNull(packageFileName);
 			ArgumentNullException.ThrowIfNull(entryName);
 
-			return Path.Combine(packageFileName, WholeProjectDecompiler.SanitizeFileName(entryName));
+			return Path.Combine(packageFileName, PathUtilities.SanitizeRelativePath(entryName));
 		}
 
 		/// <summary>

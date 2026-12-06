@@ -296,7 +296,7 @@ namespace ICSharpCode.ILSpy
 		/// </summary>
 		internal static string GetProjectDirectoryName(LoadedAssembly loadedAssembly)
 		{
-			return WholeProjectDecompiler.CleanUpDirectoryName(loadedAssembly.ShortName);
+			return PathUtilities.CleanUpDirectoryName(loadedAssembly.ShortName);
 		}
 
 		void WriteProjectCore(LoadedAssembly loadedAssembly, Language language, string targetDirectory,
@@ -356,7 +356,7 @@ namespace ICSharpCode.ILSpy
 					// Use the same cleaned module name that WholeProjectDecompiler uses for the .csproj.
 					var module = loadedAssembly.GetMetadataFileOrNull();
 					var projectFileName = Path.Combine(targetDirectory,
-						WholeProjectDecompiler.CleanUpFileName(module!.Name, language.ProjectFileExtension));
+						PathUtilities.CleanUpFileName(module!.Name, language.ProjectFileExtension));
 					projects.Add(new ProjectItem(projectFileName, projectInfo.PlatformName, projectInfo.Guid, projectInfo.TypeGuid));
 				}
 			}

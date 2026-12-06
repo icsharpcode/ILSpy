@@ -22,6 +22,8 @@ using System.Text;
 
 #nullable enable
 
+using ICSharpCode.Decompiler.Util;
+
 namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 {
 	/// <summary>
@@ -76,7 +78,7 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 		/// </summary>
 		public static string EscapeAssemblyName(string name)
 		{
-			return Escape(WholeProjectDecompiler.CleanUpFileName(name, extension: null));
+			return Escape(PathUtilities.CleanUpFileName(name, extension: null));
 		}
 
 		public static string Unescape(string value)

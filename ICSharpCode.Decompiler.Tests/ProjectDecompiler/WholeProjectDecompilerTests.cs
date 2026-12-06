@@ -39,6 +39,64 @@ namespace ICSharpCode.Decompiler.Tests.ProjectDecompiler;
 [TestFixture]
 public sealed class WholeProjectDecompilerTests
 {
+	[TestCase("Box", "Box.cs")]
+	[TestCase("Box`1", "Box.cs")]
+	[TestCase("Pair`2", "Pair.cs")]
+	public void GenericTypePathsMatchPdbDocumentNames(string typeName, string fileName)
+	{
+		Assert.That(WholeProjectDecompiler.GetProjectFileNameForType("Shapes", typeName, ".cs", true),
+			Is.EqualTo(Path.Combine("Shapes", fileName)));
+	}
+
+	[Test]
+	public void GenericAndNonGenericTypesShareProjectFile()
+	{
+		var compilation = CSharpCompilation.Create("Shapes",
+			new[] { CSharpSyntaxTree.ParseText("namespace Shapes { class Box { } class Box<T> { } class Pair<T, U> { } }") },
+			new[] { MetadataReference.CreateFromFile(typeof(object).Assembly.Location) },
+			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
+		using MemoryStream assembly = new();
+		var result = compilation.Emit(assembly);
+		Assert.That(result.Success, Is.True, () => string.Join(Environment.NewLine, result.Diagnostics));
+		assembly.Position = 0;
+		string targetDirectory = Path.Combine(Environment.CurrentDirectory, Path.GetRandomFileName());
+		TestFriendlyProjectDecompiler decompiler = new(new UniversalAssemblyResolver(null, false, null));
+		decompiler.Settings.UseNestedDirectoriesForNamespaces = true;
+		decompiler.DecompileProject(new PEFile("Shapes.dll", assembly), targetDirectory, new StringWriter());
+		AssertDirectoryDoesntExist(targetDirectory);
+
+		Assert.That(decompiler.Files.Keys, Does.Contain(Path.Combine(targetDirectory, "Shapes", "Box.cs")));
+		Assert.That(decompiler.Files.Keys, Does.Contain(Path.Combine(targetDirectory, "Shapes", "Pair.cs")));
+		Assert.That(decompiler.Files.Keys, Does.Not.Contain(Path.Combine(targetDirectory, "Shapes", "Box_1.cs")));
+	}
+
+	[Test]
+	public void ResourceBacktickNamesRemainDistinctAndKeepLogicalNames()
+	{
+		string targetDirectory = Path.Combine(Environment.CurrentDirectory, Path.GetRandomFileName());
+		TestFriendlyProjectDecompiler decompiler = new(new UniversalAssemblyResolver(null, false, null)) {
+			CaptureResources = true
+		};
+		using var assembly = CreateAssemblyWithResources(
+			("Test.resources", "data`one.txt"),
+			("Test.resources", "data`two.txt"));
+		decompiler.DecompileProject(new PEFile("Test.dll", assembly), targetDirectory, new StringWriter());
+		AssertDirectoryDoesntExist(targetDirectory);
+
+		Assert.That(decompiler.ResourceItems.Select(i => i.FileName), Is.EquivalentTo(new[] { "data", "data_2" }));
+		Assert.That(decompiler.ResourceItems.Select(i => i.AdditionalProperties?["LogicalName"]),
+			Is.EquivalentTo(new[] { "data`one.txt", "data`two.txt" }));
+	}
+
+	[Test]
+	public void LegacyTypePathMethodForwardsToProjectPathMethod()
+	{
+#pragma warning disable CS0618
+		string path = WholeProjectDecompiler.GetFileNameForType("obj", "Example", ".cs", true);
+#pragma warning restore CS0618
+		Assert.That(path, Is.EqualTo(WholeProjectDecompiler.GetProjectFileNameForType("obj", "Example", ".cs", true)));
+	}
+
 	[Test]
 	public void UseNestedDirectoriesForNamespacesTrueWorks()
 	{
@@ -143,7 +201,7 @@ public sealed class WholeProjectDecompilerTests
 	/// WPF's build tasks key every Page and Resource item in "&lt;AssemblyName&gt;.g.resources" by its
 	/// relative path, lower-cased and URI-escaped, so a folder named "My Folder" arrives as
 	/// "my%20folder". The escapes have to be decoded before the name becomes a file name -
-	/// sanitizing them instead produces a directory called "my-20folder" (issue #3315). Only the
+	/// treating them literally produces a directory called "my_20folder" (issue #3315). Only the
 	/// WPF-generated containers are escaped; a percent sign in any other .resources file is part
 	/// of the name.
 	/// </summary>
@@ -163,16 +221,16 @@ public sealed class WholeProjectDecompilerTests
 		AssertDirectoryDoesntExist(targetDirectory);
 
 		Assert.That(decompiler.WrittenResources, Is.EquivalentTo(new[] {
-			Path.Combine("my-folder", "window.baml"),
-			Path.Combine("my-folder", "other.baml"),
+			Path.Combine("my_folder", "window.baml"),
+			Path.Combine("my_folder", "other.baml"),
 			// not a WPF container, so "%25" is three characters of the name and not an escaped '%'
-			Path.Combine("100-25off", "window.baml"),
+			Path.Combine("100_25off", "window.baml"),
 		}));
 	}
 
 	/// <summary>
-	/// Sanitizing is not injective: "a+b/logo.png", "a&amp;b/logo.png" and "a%23b/logo.png" all end up
-	/// as "a-b/logo.png", and an assembly can be crafted to aim any number of entries at one name.
+	/// Sanitizing is not injective: invalid filename characters can produce the same output path,
+	/// and an assembly can be crafted to aim any number of entries at one name.
 	/// Colliding entries used to overwrite each other silently, costing the export their contents
 	/// with nothing written to the error list. Each one now gets a file of its own; the item still
 	/// carries the true name, so all of them survive a rebuild.
@@ -185,11 +243,11 @@ public sealed class WholeProjectDecompilerTests
 		decompiler.CaptureResources = true;
 
 		using var assembly = CreateAssemblyWithResources(
-			("Test.g.resources", "a+b/logo.png"),
-			("Test.g.resources", "a&b/logo.png"),
-			("Test.g.resources", "a%23b/logo.png"),
+			("Test.g.resources", "a%3Fb/logo.png"),
+			("Test.g.resources", "a%2Ab/logo.png"),
+			("Test.g.resources", "a%7Cb/logo.png"),
 			// the same name in a second container is a different resource and needs its own file too
-			("Test.g.de-DE.resources", "a+b/logo.png"));
+			("Test.g.de-DE.resources", "a%3Fb/logo.png"));
 		decompiler.DecompileProject(new PEFile("Test.dll", assembly), targetDirectory, new StringWriter());
 		AssertDirectoryDoesntExist(targetDirectory);
 
@@ -199,13 +257,13 @@ public sealed class WholeProjectDecompilerTests
 		using (Assert.EnterMultipleScope())
 		{
 			Assert.That(decompiler.WrittenResources, Is.EquivalentTo(new[] {
-				Path.Combine("a-b", "logo.png"),
-				Path.Combine("a-b", "logo_2.png"),
-				Path.Combine("a-b", "logo_3.png"),
-				Path.Combine("a-b", "logo_4.png"),
+				Path.Combine("a_b", "logo.png"),
+				Path.Combine("a_b", "logo_2.png"),
+				Path.Combine("a_b", "logo_3.png"),
+				Path.Combine("a_b", "logo_4.png"),
 			}));
 			Assert.That(decompiler.ResourceItems.Select(i => i.AdditionalProperties?["LogicalName"]),
-				Is.EquivalentTo(new[] { "a+b/logo.png", "a&b/logo.png", "a#b/logo.png", "a+b/logo.png" }));
+				Is.EquivalentTo(new[] { "a?b/logo.png", "a*b/logo.png", "a|b/logo.png", "a?b/logo.png" }));
 		}
 	}
 
@@ -216,10 +274,10 @@ public sealed class WholeProjectDecompilerTests
 	[TestCase("Other.sln")]
 	[TestCase("NuGet.config")]
 	[TestCase("global.json")]
-	[TestCase("obj/Test.csproj.x.props")]
+	[TestCase("obj/Test.csproj.x.props", "obj.bin/Test.csproj.x.props.bin")]
 	[TestCase("sub/Other.vbproj")]
-	[TestCase("Directory.Build.props.")]
-	[TestCase("obj./project.assets.json")]
+	[TestCase("Directory.Build.props.", "Directory.Build.props.bin")]
+	[TestCase("obj./project.assets.json", "obj.bin/project.assets.json")]
 	[TestCase("Settings.json", "Settings.json")]
 	[TestCase("objects/data.json", "objects/data.json")]
 	public void ResourcesDoNotGetNamesThatBuildToolsPickUp(string name, string? expected = null)
@@ -265,10 +323,10 @@ public sealed class WholeProjectDecompilerTests
 		Assert.That(decompiler.ResourceItems.Select(i => (i.ItemType, i.FileName, i.AdditionalProperties?["LogicalName"])),
 			Is.EquivalentTo(new[] {
 				// the build re-derives the .baml extension from the Page item type
-				("Page", Path.Combine("my-folder", "window.xaml"), "my folder/window.xaml"),
-				("Resource", Path.Combine("resource-test", "logo.png"), "resource test/logo.png"),
+				("Page", Path.Combine("my_folder", "window.xaml"), "my folder/window.xaml"),
+				("Resource", Path.Combine("resource_test", "logo.png"), "resource test/logo.png"),
 				// not a WPF container, so the name is neither escaped nor a Resource item
-				("EmbeddedResource", Path.Combine("plain-25folder", "logo.png"), "plain%25folder/logo.png"),
+				("EmbeddedResource", Path.Combine("plain_25folder", "logo.png"), "plain%25folder/logo.png"),
 			}));
 	}
 

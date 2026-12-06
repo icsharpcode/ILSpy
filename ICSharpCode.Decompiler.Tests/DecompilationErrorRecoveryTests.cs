@@ -22,6 +22,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection.PortableExecutable;
 
+using ICSharpCode.Decompiler.Util;
 using ICSharpCode.Decompiler.CSharp;
 using ICSharpCode.Decompiler.CSharp.OutputVisitor;
 using ICSharpCode.Decompiler.CSharp.ProjectDecompiler;
@@ -52,16 +53,16 @@ namespace ICSharpCode.Decompiler.Tests
 			decompiler.ILTransforms.Add(new StepperTesting.ThrowingILTransform("CleanUpFileName"));
 
 			string code = decompiler.DecompileTypeAsString(
-				new FullTypeName("ICSharpCode.Decompiler.CSharp.ProjectDecompiler.WholeProjectDecompiler"));
+				new FullTypeName("ICSharpCode.Decompiler.Util.PathUtilities"));
 
 			using (Assert.EnterMultipleScope())
 			{
 				Assert.That(code, Does.Contain(StepperTesting.SimulatedFailure), "the exception text must show up in the output");
 				Assert.That(code, Does.Contain("Error decompiling @"), "the comment must include the metadata token");
-				Assert.That(code, Does.Contain("WholeProjectDecompiler.CleanUpFileName"), "the comment must include the containing type and member name");
+				Assert.That(code, Does.Contain("PathUtilities.CleanUpFileName"), "the comment must include the containing type and member name");
 				Assert.That(code, Does.Contain(CSharpDecompiler.DecompilationErrorReportUrl), "users need to be told where to report this");
 				Assert.That(code, Does.Contain("public static string CleanUpFileName"), "the failing member keeps its signature");
-				Assert.That(code, Does.Contain("DecompileProject"), "the other members of the type are unaffected");
+				Assert.That(code, Does.Contain("CleanUpDirectoryName"), "the other members of the type are unaffected");
 			}
 		}
 
@@ -72,7 +73,7 @@ namespace ICSharpCode.Decompiler.Tests
 			decompiler.ILTransforms.Add(new StepperTesting.ThrowingILTransform("CleanUpFileName"));
 
 			decompiler.DecompileTypeAsString(
-				new FullTypeName("ICSharpCode.Decompiler.CSharp.ProjectDecompiler.WholeProjectDecompiler"));
+				new FullTypeName("ICSharpCode.Decompiler.Util.PathUtilities"));
 
 			var error = decompiler.Errors.Single();
 			Assert.That(error.Message, Does.Contain("CleanUpFileName"));
@@ -89,11 +90,11 @@ namespace ICSharpCode.Decompiler.Tests
 			var failing = new StepperTesting.ThrowingILTransform("CleanUpFileName");
 			decompiler.ILTransforms.Add(failing);
 			decompiler.DecompileTypeAsString(
-				new FullTypeName("ICSharpCode.Decompiler.CSharp.ProjectDecompiler.WholeProjectDecompiler"));
+				new FullTypeName("ICSharpCode.Decompiler.Util.PathUtilities"));
 
 			decompiler.ILTransforms.Remove(failing);
 			decompiler.DecompileTypeAsString(
-				new FullTypeName("ICSharpCode.Decompiler.CSharp.ProjectDecompiler.WholeProjectDecompiler"));
+				new FullTypeName("ICSharpCode.Decompiler.Util.PathUtilities"));
 
 			Assert.That(decompiler.Errors, Is.Empty);
 		}
@@ -108,7 +109,7 @@ namespace ICSharpCode.Decompiler.Tests
 		{
 			var decompiler = StepperTesting.CreateDecompiler();
 			var syntaxTree = decompiler.DecompileType(
-				new FullTypeName("ICSharpCode.Decompiler.CSharp.ProjectDecompiler.WholeProjectDecompiler"));
+				new FullTypeName("ICSharpCode.Decompiler.Util.PathUtilities"));
 
 			// A member that cannot be written: an expression node with no children to write.
 			var victim = syntaxTree.Descendants.OfType<MethodDeclaration>().First(m => m.Name == "CleanUpFileName");
@@ -124,7 +125,7 @@ namespace ICSharpCode.Decompiler.Tests
 			{
 				Assert.That(outputVisitor.Errors, Has.Count.EqualTo(1), "the failure is reported to the caller");
 				Assert.That(code, Does.Contain(CSharpDecompiler.DecompilationErrorReportUrl), "and shows up in the file");
-				Assert.That(code, Does.Contain("DecompileProject"), "the members after the failing one are still written");
+				Assert.That(code, Does.Contain("CleanUpDirectoryName"), "the members after the failing one are still written");
 				Assert.That(code.Count(c => c == '{'), Is.EqualTo(code.Count(c => c == '}')),
 					"every brace the failed member opened is closed again");
 			}
