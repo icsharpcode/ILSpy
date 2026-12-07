@@ -261,7 +261,7 @@ public static class MainMenu
 		}
 	}
 
-	static void AppendRegistryCommands(
+	internal static void AppendRegistryCommands(
 		NativeMenu rootMenu,
 		Dictionary<string, NativeMenuItem> topLevelByTag,
 		IReadOnlyList<ExportFactory<ICommand, MainMenuCommandMetadata>> commands)
@@ -270,6 +270,7 @@ public static class MainMenu
 			.OrderBy(c => c.Metadata?.MenuOrder)
 			.GroupBy(c => c.Metadata?.ParentMenuID ?? string.Empty)
 			.ToArray();
+		var created = new List<NativeMenuItem>();
 
 		foreach (var group in menuGroups)
 		{
@@ -289,7 +290,9 @@ public static class MainMenu
 						// This entry is itself the parent of another group; surface it as a submenu.
 						var nested = GetOrAddParentItem(entryMenuId, entry.Metadata?.Header);
 						nested.Header = ResourceHelper.GetString(entry.Metadata?.Header);
-						parentMenu.Items.Add(nested);
+						// An item sits in one menu only: the first entry to declare a MenuID places it.
+						if (nested.Parent is null)
+							parentMenu.Items.Add(nested);
 					}
 					else
 					{
@@ -336,6 +339,14 @@ public static class MainMenu
 			}
 		}
 
+		// A menu that no entry declared as its submenu is a top-level menu. Known only now: the
+		// group of a submenu can come before the entry that declares it.
+		foreach (var item in created)
+		{
+			if (item.Parent is null)
+				rootMenu.Items.Add(item);
+		}
+
 		NativeMenuItem GetOrAddParentItem(string menuId, string? resourceKey)
 		{
 			if (!topLevelByTag.TryGetValue(menuId, out var existing))
@@ -345,7 +356,7 @@ public static class MainMenu
 					Menu = new NativeMenu(),
 				};
 				topLevelByTag[menuId] = existing;
-				rootMenu.Items.Add(existing);
+				created.Add(existing);
 			}
 			return existing;
 		}
