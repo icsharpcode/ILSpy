@@ -274,6 +274,10 @@ public static class MainMenu
 		var created = new List<NativeMenuItem>();
 		// Holds the controls that evaluate parameter bindings. Not shown and takes no room.
 		var parameterHost = new Panel { IsVisible = false };
+		// The menu shows an icon at 16 device-independent pixels. Its bitmap gets the pixels that
+		// is on the most finely scaled screen; with fewer it would be scaled up there and blur.
+		double scaling = window.Screens.All.Select(screen => screen.Scaling).Append(window.RenderScaling).Max();
+		int iconSize = (int)Math.Ceiling(16 * scaling);
 
 		foreach (var group in menuGroups)
 		{
@@ -327,7 +331,7 @@ public static class MainMenu
 						// skips when the metadata is empty or names neither an icon in Images.cs
 						// nor a resource of the command's own assembly - keeps the menu item
 						// rendering, just without an icon.
-						if (Images.LoadBitmap(entry.Metadata?.MenuIcon, command.GetType().Assembly) is { } bitmap)
+						if (Images.LoadBitmap(entry.Metadata?.MenuIcon, command.GetType().Assembly, iconSize) is { } bitmap)
 							menuItem.Icon = bitmap;
 
 						if (TryParseGesture(entry.Metadata?.InputGestureText, out var gesture))
