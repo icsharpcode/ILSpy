@@ -39,4 +39,12 @@ public class AppCompositionTests
 	{
 		AppComposition.Current.Should().NotBeNull();
 	}
+
+	[Test]
+	public void CreateContainer_Keeps_The_Signature_Existing_Callers_Were_Compiled_Against()
+	{
+		// A caller built against an earlier ILSpy binds to the parameterless method at run time.
+		typeof(AppComposition).GetMethod(nameof(AppComposition.CreateContainer), System.Type.EmptyTypes)
+			.Should().NotBeNull();
+	}
 }

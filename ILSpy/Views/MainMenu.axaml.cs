@@ -318,9 +318,10 @@ public static class MainMenu
 
 						// NativeMenuItem.Icon is Bitmap (macOS NSImage has no vector form),
 						// so SVG-backed metadata icons get rasterised at attach-time. Silently
-						// skips when the metadata is empty or the named field isn't registered
-						// in Images.cs - keeps the menu item rendering, just without an icon.
-						if (Images.LoadBitmap(entry.Metadata?.MenuIcon) is { } bitmap)
+						// skips when the metadata is empty or names neither an icon in Images.cs
+						// nor a resource of the command's own assembly - keeps the menu item
+						// rendering, just without an icon.
+						if (Images.LoadBitmap(entry.Metadata?.MenuIcon, command.GetType().Assembly) is { } bitmap)
 							menuItem.Icon = bitmap;
 
 						if (TryParseGesture(entry.Metadata?.InputGestureText, out var gesture))

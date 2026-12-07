@@ -127,7 +127,7 @@ namespace ICSharpCode.ILSpy
 					};
 					// MenuItem.Icon takes any Control here (unlike NativeMenuItem.Icon which
 					// requires Bitmap), so we pass the IImage directly via an Image control.
-					if (Images.ResolveByPath(export.Metadata.Icon) is { } icon)
+					if (Images.ResolveByPath(export.Metadata.Icon, entry.GetType().Assembly) is { } icon)
 					{
 						item.Icon = new Image {
 							Width = 16,

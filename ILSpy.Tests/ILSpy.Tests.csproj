@@ -49,4 +49,9 @@
     <ProjectReference Include="..\TestPlugin\TestPlugin.csproj" ReferenceOutputAssembly="false" Private="false" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Icons shaped like the ones plugins pick up from common icon sets; see IconCompositionTests. -->
+    <AvaloniaResource Include="Resources\*.svg" />
+  </ItemGroup>
+
 </Project>
