@@ -230,6 +230,8 @@ public partial class MainToolBar : UserControl
 			Tag = entry.Metadata.ToolTip,
 			Command = command,
 		};
+		if (command is IProvideParameterBinding parameterBinding)
+			button.Bind(Button.CommandParameterProperty, parameterBinding.ParameterBinding);
 		// "Images/Open" names a built-in icon; anything else is a resource of the command's
 		// own assembly, which is where a plugin keeps its icons.
 		var icon = Images.ResolveByPath(entry.Metadata.ToolbarIcon, command.GetType().Assembly);
