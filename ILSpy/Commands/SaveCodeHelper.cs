@@ -149,11 +149,15 @@ namespace ICSharpCode.ILSpy.Commands
 
 		// A reasonable default file name for the save dialog: the node's text run through the
 		// shared file-name cleanup (which also escapes reserved Windows device names
-		// like "Con"); falls back to "output" when the node has no usable text.
+		// like "Con"); falls back to "output" when the node has no usable text. Member nodes show
+		// "Name(...) : Type", so the type after " : " is dropped.
 		internal static string SuggestedFileName(string? text, string extension)
 		{
 			if (string.IsNullOrWhiteSpace(text))
 				text = "output";
+			int typeSeparator = text.IndexOf(" : ", StringComparison.Ordinal);
+			if (typeSeparator > 0)
+				text = text.Substring(0, typeSeparator);
 			return PathUtilities.CleanUpFileName(text, extension);
 		}
 

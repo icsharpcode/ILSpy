@@ -63,6 +63,21 @@ public class SuggestedFileNameTests
 		SaveCodeHelper.SuggestedFileName("a/b", ".cs").Should().Be("a_b.cs");
 	}
 
+	[TestCase("IndexOf(T) : int", "IndexOf_T_.cs")]
+	[TestCase("Size() : int", "Size__.cs")]
+	[TestCase("Value : T", "Value.cs")]
+	[TestCase("Make(TKey, TValue) : KeyValuePair<TKey,TValue>", "Make_TKey__TValue_.cs")]
+	public void Save_Code_Drops_The_Member_Type_Suffix(string text, string expected)
+	{
+		SaveCodeHelper.SuggestedFileName(text, ".cs").Should().Be(expected);
+	}
+
+	[Test]
+	public void Save_Code_Keeps_Colons_That_Belong_To_The_Name()
+	{
+		SaveCodeHelper.SuggestedFileName("vector<int,std::allocator<int> >", ".cs").Should().Be("vector_int_std__allocator_int___.cs");
+	}
+
 	[Test]
 	public void Save_Code_Falls_Back_To_Output_For_Unusable_Text()
 	{
