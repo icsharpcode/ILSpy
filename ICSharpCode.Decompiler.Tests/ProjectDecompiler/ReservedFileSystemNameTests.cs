@@ -183,6 +183,21 @@ public sealed class ReservedFileSystemNameTests
 		Assert.That(result, Does.EndWith(".cs"));
 	}
 
+	/// <summary>
+	/// The length limit can cut the basename directly behind an embedded dot; the 246 case
+	/// keeps "a...a." before ".cs" is appended.
+	/// </summary>
+	[Test]
+	public void TruncationAtAnEmbeddedDotDoesNotCreateConsecutiveDots([Range(240, 252)] int length)
+	{
+		string result = PathUtilities.CleanUpFileName(new string('a', length) + ".bcd", ".cs");
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(result, Does.Not.Contain(".."));
+			Assert.That(result, Does.EndWith(".cs"));
+		}
+	}
+
 	[Test]
 	public void LongExtensionDoesNotThrowOrExceedComponentLimit()
 	{
