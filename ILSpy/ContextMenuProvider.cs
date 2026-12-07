@@ -58,18 +58,39 @@ namespace ICSharpCode.ILSpy
 		public IReadOnlyList<IContextMenuEntryExport> Entries { get; }
 
 		// Adapter that exposes a System.Composition ExportFactory as the simpler
-		// IContextMenuEntryExport surface the provider consumes. CreateExport is invoked once
-		// at registry-construction time — we want stable, shared instances since each entry
-		// is exported as [Shared] anyway.
+		// IContextMenuEntryExport surface the provider consumes. CreateExport is invoked once,
+		// when a menu first asks for the entry - we want stable, shared instances since each
+		// entry is exported as [Shared] anyway.
 		sealed class MefExport(ExportFactory<IContextMenuEntry, ContextMenuEntryMetadata> factory) : IContextMenuEntryExport
 		{
-			readonly Lazy<IContextMenuEntry> value = new(() => factory.CreateExport().Value);
+			readonly Lazy<IContextMenuEntry> value = new(() => {
+				try
+				{
+					return factory.CreateExport().Value;
+				}
+				catch (Exception ex)
+				{
+					// Isolate each entry: one whose constructor throws (a misbehaving plugin) must
+					// not take every context menu down with it. Caught here and not where a menu
+					// is built, so that it is reported once and not each time a menu opens.
+					CompositionErrors.Report($"Context-menu entry '{factory.Metadata.Header}'", ex);
+					return new MissingEntry();
+				}
+			});
 
 			public IContextMenuEntry Value => value.Value;
 			public ContextMenuEntryMetadata Metadata { get; } = factory.Metadata;
 
 			public static IContextMenuEntryExport From(ExportFactory<IContextMenuEntry, ContextMenuEntryMetadata> factory)
 				=> new MefExport(factory);
+		}
+
+		// Stands in for an entry that could not be created. Never visible.
+		sealed class MissingEntry : IContextMenuEntry
+		{
+			public bool IsVisible(TextViewContext context) => false;
+			public bool IsEnabled(TextViewContext context) => false;
+			public void Execute(TextViewContext context) { }
 		}
 	}
 
