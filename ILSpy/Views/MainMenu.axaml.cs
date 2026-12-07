@@ -67,7 +67,7 @@ public static class MainMenu
 		var windowItem = AddTopLevel(menu, topLevelByTag, "_Window", nameof(Resources._Window));
 
 		PopulateViewMenu(viewItem.Menu!, settings.SessionSettings, setThemeCommand);
-		AppendRegistryCommands(menu, topLevelByTag, registry.Commands);
+		AppendRegistryCommands(menu, topLevelByTag, registry.Commands, window);
 		AppendWindowDynamicContent(windowItem.Menu!, dockWorkspace);
 
 		if (OperatingSystem.IsMacOS())
@@ -106,9 +106,9 @@ public static class MainMenu
 					Command = command,
 				};
 				// CommandParameter must track the item's property, not snapshot it: for
-				// IProvideParameterBinding commands the item's parameter is itself a binding
-				// that only resolves once the menu lives in a visual tree, so a value copied
-				// here would be null when the shortcut fires.
+				// IProvideParameterBinding commands the item's parameter follows a binding
+				// that only resolves once the window is shown, so a value copied here would
+				// be null when the shortcut fires.
 				keyBinding.Bind(KeyBinding.CommandParameterProperty, item.GetObservable(NativeMenuItem.CommandParameterProperty));
 				window.KeyBindings.Add(keyBinding);
 			}
@@ -264,13 +264,16 @@ public static class MainMenu
 	internal static void AppendRegistryCommands(
 		NativeMenu rootMenu,
 		Dictionary<string, NativeMenuItem> topLevelByTag,
-		IReadOnlyList<ExportFactory<ICommand, MainMenuCommandMetadata>> commands)
+		IReadOnlyList<ExportFactory<ICommand, MainMenuCommandMetadata>> commands,
+		Window window)
 	{
 		var menuGroups = commands
 			.OrderBy(c => c.Metadata?.MenuOrder)
 			.GroupBy(c => c.Metadata?.ParentMenuID ?? string.Empty)
 			.ToArray();
 		var created = new List<NativeMenuItem>();
+		// Holds the controls that evaluate parameter bindings. Not shown and takes no room.
+		var parameterHost = new Panel { IsVisible = false };
 
 		foreach (var group in menuGroups)
 		{
@@ -331,7 +334,15 @@ public static class MainMenu
 							menuItem.Gesture = gesture;
 
 						if (command is IProvideParameterBinding parameterBinding)
-							menuItem.Bind(NativeMenuItem.CommandParameterProperty, parameterBinding.ParameterBinding);
+						{
+							// A NativeMenuItem is in no visual tree, and a binding relative to the
+							// tree (to the owning Window, say) throws when applied to it. A control
+							// inside the window evaluates the binding and the item follows its value.
+							var proxy = new Control();
+							proxy.Bind(Control.TagProperty, parameterBinding.ParameterBinding);
+							parameterHost.Children.Add(proxy);
+							menuItem.Bind(NativeMenuItem.CommandParameterProperty, proxy.GetObservable(Control.TagProperty));
+						}
 
 						parentMenu.Items.Add(menuItem);
 					}
@@ -346,6 +357,11 @@ public static class MainMenu
 			if (item.Parent is null)
 				rootMenu.Items.Add(item);
 		}
+
+		// As the first child: a DockPanel fills itself with its last one. A window whose content
+		// is not a panel has no place for the host, and the parameters stay null.
+		if (parameterHost.Children.Count > 0 && window.Content is Panel content)
+			content.Children.Insert(0, parameterHost);
 
 		NativeMenuItem GetOrAddParentItem(string menuId, string? resourceKey)
 		{
