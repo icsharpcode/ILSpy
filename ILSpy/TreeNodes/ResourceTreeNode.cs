@@ -33,7 +33,7 @@ using ICSharpCode.ILSpy.TextView;
 namespace ICSharpCode.ILSpy.TreeNodes
 {
 	/// <summary>
-	/// Default resource entry node used when no specialised factory claims a resource, such as
+	/// Default resource entry node used when no specialized factory claims a resource, such as
 	/// an image, XAML file, or .resources file.
 	/// </summary>
 	public class ResourceTreeNode : ILSpyTreeNode
