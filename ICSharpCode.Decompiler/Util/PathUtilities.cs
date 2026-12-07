@@ -23,6 +23,7 @@ using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace ICSharpCode.Decompiler.Util
 {
@@ -109,15 +110,6 @@ namespace ICSharpCode.Decompiler.Util
 			// Split into components. Each component is limited, trimmed, cleaned, appended,
 			// and then escaped; project items receive their MSBuild escape separately.
 			var input = text.AsSpan();
-			// Remove the first backtick and everything after it, then remove a colon prefix
-			// from the first path component.
-			int genericSuffix = input.IndexOf('`');
-			if (genericSuffix >= 0)
-				input = input.Slice(0, genericSuffix);
-			int colon = input.IndexOf(':');
-			int separator = input.IndexOfAny('/', '\\');
-			if (colon >= 0 && (separator < 0 || colon < separator))
-				input = input.Slice(colon + 1);
 			var result = new StringBuilder(text.Length);
 			bool paths = mode is PathMode.ResourcePath or PathMode.NamespacePath;
 			bool dotsSeparate = mode == PathMode.NamespacePath;
@@ -203,6 +195,9 @@ namespace ICSharpCode.Decompiler.Util
 				segment = original;
 				suffix = default;
 			}
+			// After the extension split, so "`1.baml" keeps its extension.
+			segment = RemoveGenericArity(segment);
+			suffix = RemoveGenericArity(suffix);
 			// Limit the original basename before trimming either end. Reserve space for the
 			// extension, a device-name underscore, and an inert extension.
 			int available = maxSegmentLength - escapeLength;
@@ -214,11 +209,23 @@ namespace ICSharpCode.Decompiler.Util
 			while (suffixEnd > 0 && (suffix[suffixEnd - 1] == '.' || char.IsWhiteSpace(suffix[suffixEnd - 1])))
 				suffixEnd--;
 			suffix = suffix.Slice(0, suffixEnd);
-			if (segment.IsEmpty && suffix.IsEmpty)
+			// An empty directory is dropped; an empty filename becomes "_" so it cannot take over
+			// its parent directory's path.
+			if (!isFile && segment.IsEmpty && suffix.IsEmpty)
 				return;
 			int segmentStart = AppendCleanedSegment(result, segment, suffix);
 			// Reserved device names match before the first dot, including conservative Unicode aliases.
 			EscapeReservedFileSystemName(result, segmentStart);
+		}
+
+		static readonly Regex genericArity = new Regex(@"``?[0-9]+(?![\p{L}\p{N}_])", RegexOptions.CultureInvariant);
+
+		/// <summary>Removes generic arity markers such as "`1" (type) and "``1" (method) that are not followed by
+		/// an identifier character. Other backticks are left for sanitizing.</summary>
+		/// <param name="text">A component's basename or extension.</param>
+		static ReadOnlySpan<char> RemoveGenericArity(ReadOnlySpan<char> text)
+		{
+			return text.IndexOf('`') < 0 ? text : genericArity.Replace(text.ToString(), "").AsSpan();
 		}
 
 		/// <summary>Returns the longest prefix within the filesystem-unit limit.</summary>

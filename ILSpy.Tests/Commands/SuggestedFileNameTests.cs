@@ -73,6 +73,12 @@ public class SuggestedFileNameTests
 	}
 
 	[Test]
+	public void Save_Code_Keeps_Colons_That_Belong_To_The_Name()
+	{
+		SaveCodeHelper.SuggestedFileName("vector<int,std::allocator<int> >", ".cs").Should().Be("vector_int_std__allocator_int___.cs");
+	}
+
+	[Test]
 	public void Save_Code_Falls_Back_To_Output_For_Unusable_Text()
 	{
 		SaveCodeHelper.SuggestedFileName(null, ".cs").Should().Be("output.cs");

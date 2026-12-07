@@ -78,14 +78,32 @@ public sealed class WholeProjectDecompilerTests
 			CaptureResources = true
 		};
 		using var assembly = CreateAssemblyWithResources(
-			("Test.resources", "data`one.txt"),
-			("Test.resources", "data`two.txt"));
+			("Test.resources", "data`1.txt"),
+			("Test.resources", "data`2.txt"));
 		decompiler.DecompileProject(new PEFile("Test.dll", assembly), targetDirectory, new StringWriter());
 		AssertDirectoryDoesntExist(targetDirectory);
 
-		Assert.That(decompiler.ResourceItems.Select(i => i.FileName), Is.EquivalentTo(new[] { "data", "data_2" }));
+		Assert.That(decompiler.ResourceItems.Select(i => i.FileName), Is.EquivalentTo(new[] { "data.txt", "data_2.txt" }));
 		Assert.That(decompiler.ResourceItems.Select(i => i.AdditionalProperties?["LogicalName"]),
-			Is.EquivalentTo(new[] { "data`one.txt", "data`two.txt" }));
+			Is.EquivalentTo(new[] { "data`1.txt", "data`2.txt" }));
+	}
+
+	[TestCase("views/window%601.baml", "views/window`1.xaml")]
+	public void WpfResourceKeepsBamlExtensionForHandler(string resourceName, string logicalName)
+	{
+		string targetDirectory = Path.Combine(Environment.CurrentDirectory, Path.GetRandomFileName());
+		TestFriendlyProjectDecompiler decompiler = new(new UniversalAssemblyResolver(null, false, null)) {
+			CaptureResources = true
+		};
+		using var assembly = CreateAssemblyWithResources(("Test.g.resources", resourceName));
+		decompiler.DecompileProject(new PEFile("Test.dll", assembly), targetDirectory, new StringWriter());
+		AssertDirectoryDoesntExist(targetDirectory);
+
+		Assert.That(decompiler.WrittenResources, Is.EqualTo(new[] { Path.Combine("views", "window.baml") }));
+		var item = decompiler.ResourceItems.Single();
+		Assert.That(item.ItemType, Is.EqualTo("Page"));
+		Assert.That(item.FileName, Is.EqualTo(Path.Combine("views", "window.xaml")));
+		Assert.That(item.AdditionalProperties?["LogicalName"], Is.EqualTo(logicalName));
 	}
 
 	[Test]
