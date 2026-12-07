@@ -62,7 +62,13 @@ namespace ICSharpCode.Decompiler.Util
 		/// <param name="fileName">The resource path to sanitize for project export.</param>
 		public static string SanitizeProjectResourcePath(string fileName)
 		{
-			fileName = SanitizeRelativePath(fileName);
+			return MakeInertForBuildTools(SanitizeRelativePath(fileName));
+		}
+
+		/// <summary>Prevents build tools from reading an already sanitized resource path implicitly.</summary>
+		/// <param name="fileName">The sanitized relative resource path, in its final form on disk.</param>
+		internal static string MakeInertForBuildTools(string fileName)
+		{
 			int separator = fileName.IndexOf(Path.DirectorySeparatorChar);
 			if (separator > 0)
 			{
