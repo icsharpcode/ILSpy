@@ -236,9 +236,9 @@ public sealed class ReservedFileSystemNameTests
 	}
 
 	[Test]
-	public void ProjectResourceDoesNotUseTheBuildToolsIntermediateDirectory()
+	public void ProjectResourceInTheBuildToolsIntermediateDirectoryIsInert()
 	{
-		Assert.That(PathUtilities.SanitizeProjectResourcePath("obj/data.txt"), Is.EqualTo($"obj.bin{Sep}data.txt"));
+		Assert.That(PathUtilities.SanitizeProjectResourcePath("obj/data.txt"), Is.EqualTo($"obj{Sep}data.txt.bin"));
 	}
 
 	[Test]
@@ -329,7 +329,7 @@ public sealed class ReservedFileSystemNameTests
 	public void IntermediateDirectoryConservativelyMatchesNonAsciiCharacters(string name)
 	{
 		string result = PathUtilities.SanitizeProjectResourcePath(name);
-		Assert.That(result.Split(Sep)[0], Does.EndWith(".bin"));
+		Assert.That(result, Does.EndWith(".bin"));
 	}
 
 	[TestCase("ordinary.json")]

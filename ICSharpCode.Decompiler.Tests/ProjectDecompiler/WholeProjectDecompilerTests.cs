@@ -292,10 +292,10 @@ public sealed class WholeProjectDecompilerTests
 	[TestCase("Other.sln")]
 	[TestCase("NuGet.config")]
 	[TestCase("global.json")]
-	[TestCase("obj/Test.csproj.x.props", "obj.bin/Test.csproj.x.props.bin")]
+	[TestCase("obj/Test.csproj.x.props", "obj/Test.csproj.x.props.bin")]
 	[TestCase("sub/Other.vbproj")]
 	[TestCase("Directory.Build.props.", "Directory.Build.props.bin")]
-	[TestCase("obj./project.assets.json", "obj.bin/project.assets.json")]
+	[TestCase("obj./project.assets.json", "obj/project.assets.json.bin")]
 	[TestCase("Settings.json", "Settings.json")]
 	[TestCase("objects/data.json", "objects/data.json")]
 	public void ResourcesDoNotGetNamesThatBuildToolsPickUp(string name, string? expected = null)
