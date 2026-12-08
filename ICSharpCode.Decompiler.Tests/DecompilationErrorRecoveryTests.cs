@@ -124,6 +124,7 @@ namespace ICSharpCode.Decompiler.Tests
 			using (Assert.EnterMultipleScope())
 			{
 				Assert.That(outputVisitor.Errors, Has.Count.EqualTo(1), "the failure is reported to the caller");
+				Assert.That(outputVisitor.FailingNodes, Is.EqualTo(new[] { victim }), "and is linked to the original failing node");
 				Assert.That(code, Does.Contain(CSharpDecompiler.DecompilationErrorReportUrl), "and shows up in the file");
 				Assert.That(code, Does.Contain("CleanUpDirectoryName"), "the members after the failing one are still written");
 				Assert.That(code.Count(c => c == '{'), Is.EqualTo(code.Count(c => c == '}')),

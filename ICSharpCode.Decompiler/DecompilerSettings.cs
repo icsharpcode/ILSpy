@@ -994,6 +994,12 @@ namespace ICSharpCode.Decompiler
 			}
 		}
 
+		/// <summary>
+		/// Whether a project export should also generate a Portable PDB for its source files.
+		/// </summary>
+		[Browsable(false)]
+		public CSharp.ProjectDecompiler.ProjectPdbMode ProjectPdb { get; set; }
+
 		public event PropertyChangedEventHandler PropertyChanged;
 
 		protected virtual void OnPropertyChanged([CallerMemberName] string propertyName = null)
