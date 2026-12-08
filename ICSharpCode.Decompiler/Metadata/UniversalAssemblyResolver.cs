@@ -299,7 +299,16 @@ namespace ICSharpCode.Decompiler.Metadata
 		protected virtual MetadataFile LoadModuleFromFile(string fileName)
 		{
 			FileStream stream = new FileStream(fileName, FileMode.Open, FileAccess.Read);
-			return new PEFile(fileName, stream, streamOptions, metadataOptions);
+			try
+			{
+				return new PEFile(fileName, stream, streamOptions, metadataOptions);
+			}
+			catch
+			{
+				// No module took ownership of the stream, so nothing else will ever close it.
+				stream.Dispose();
+				throw;
+			}
 		}
 
 		public Task<MetadataFile?> ResolveAsync(IAssemblyReference name)
