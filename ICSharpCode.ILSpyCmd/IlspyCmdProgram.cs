@@ -315,13 +315,25 @@ Examples:
 						DecompileAsProject(InputAssemblyNames[0], projectFileName);
 						return ExitCodeForDecompilationErrors();
 					}
-					var projects = new List<ProjectItem>();
+					// Plan every project path up front, so that a collision is reported before anything is written.
+					var projectDirectories = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+					var plannedProjects = new List<(string File, string ProjectFileName)>();
 					foreach (var file in InputAssemblyNames)
 					{
 						string projectName = Path.GetFileNameWithoutExtension(file);
 						string projectDirectoryName = PathUtilities.CleanUpDirectoryName(projectName);
-						string projectFileName = Path.Combine(outputDirectory, projectDirectoryName,
-							PathUtilities.CleanUpFileName(projectName, ".csproj"));
+						if (projectDirectories.TryGetValue(projectDirectoryName, out string previousFile))
+						{
+							app.Error.WriteLine($"Cannot create a solution because '{previousFile}' and '{file}' map to the same project directory '{projectDirectoryName}'.");
+							return ProgramExitCodes.EX_DATAERR;
+						}
+						projectDirectories.Add(projectDirectoryName, file);
+						plannedProjects.Add((file, Path.Combine(outputDirectory, projectDirectoryName,
+							PathUtilities.CleanUpFileName(projectName, ".csproj"))));
+					}
+					var projects = new List<ProjectItem>();
+					foreach (var (file, projectFileName) in plannedProjects)
+					{
 						Directory.CreateDirectory(Path.GetDirectoryName(projectFileName));
 						ProjectId projectId = DecompileAsProject(file, projectFileName);
 						projects.Add(new ProjectItem(projectFileName, projectId.PlatformName, projectId.Guid, projectId.TypeGuid));

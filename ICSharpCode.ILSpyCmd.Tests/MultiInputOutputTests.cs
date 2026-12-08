@@ -93,5 +93,25 @@ namespace ICSharpCode.ILSpyCmd.Tests
 			Assert.That(File.ReadAllText(Path.Combine(outputDirectory, firstName + extension)), Is.EqualTo(firstControl.Output));
 			Assert.That(File.ReadAllText(Path.Combine(outputDirectory, secondName + extension)), Is.EqualTo(secondControl.Output));
 		}
+
+		[Test]
+		public async Task SolutionExportRejectsProjectDirectoriesThatDifferOnlyByCase()
+		{
+			string firstInputDirectory = Path.Combine(tempDirectory, "first");
+			string secondInputDirectory = Path.Combine(tempDirectory, "second");
+			Directory.CreateDirectory(firstInputDirectory);
+			Directory.CreateDirectory(secondInputDirectory);
+			string firstAssembly = Path.Combine(firstInputDirectory, "Library.dll");
+			string secondAssembly = Path.Combine(secondInputDirectory, "library.dll");
+			File.Copy(firstAssemblyPath, firstAssembly);
+			File.Copy(firstAssemblyPath, secondAssembly);
+			string outputDirectory = Path.Combine(tempDirectory, "solution");
+
+			var result = await RunAsync("-p", "-o", outputDirectory, firstAssembly, secondAssembly);
+
+			Assert.That(result.ExitCode, Is.EqualTo(ProgramExitCodes.EX_DATAERR));
+			Assert.That(result.Error, Does.Contain("Library").And.Contain("library"));
+			Assert.That(Directory.GetFiles(outputDirectory, "*", SearchOption.AllDirectories), Is.Empty);
+		}
 	}
 }
