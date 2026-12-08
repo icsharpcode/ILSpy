@@ -266,6 +266,7 @@ namespace ICSharpCode.ILSpyCmd
 	sealed class FileLoaderAssemblyResolver : UniversalAssemblyResolver
 	{
 		static readonly XamarinCompressedFileLoader compressedLoader = new XamarinCompressedFileLoader();
+		static readonly object decompressionLock = new object();
 
 		readonly FileLoadContext context;
 
@@ -305,8 +306,13 @@ namespace ICSharpCode.ILSpyCmd
 				// from a file it needs another thread-pool thread, and the pool is busy with the
 				// resolve requests that are blocked here waiting for exactly that.
 				using var stream = new MemoryStream(File.ReadAllBytes(fileName));
-				var result = compressedLoader.Load(fileName, stream, context).GetAwaiter().GetResult();
-				return result?.MetadataFile as PEFile;
+				// One file at a time: decompressing holds buffers of the size the file claims to
+				// have, and the references of a module are resolved in parallel.
+				lock (decompressionLock)
+				{
+					var result = compressedLoader.Load(fileName, stream, context).GetAwaiter().GetResult();
+					return result?.MetadataFile as PEFile;
+				}
 			}
 			catch (Exception ex) when (ex is InvalidDataException or BadImageFormatException or MetadataFileNotSupportedException
 				or IOException or UnauthorizedAccessException)

@@ -141,9 +141,7 @@ namespace ICSharpCode.Decompiler.Tests
 		[Test]
 		public void ValidXalz_LoadsDecompressedAssembly()
 		{
-			// A genuine XALZ wrapper around a real, LZ4-compressed assembly must still load. This
-			// also exercises the decoded-length slice: ArrayPool.Rent may hand back a buffer larger
-			// than the decompressed data, and the PE parser must see only the real bytes.
+			// A genuine XALZ wrapper around a real, LZ4-compressed assembly must still load.
 			byte[] original = File.ReadAllBytes(typeof(XamarinCompressedFileLoader).Assembly.Location);
 			byte[] compressed = new byte[LZ4Codec.MaximumOutputSize(original.Length)];
 			int compressedLength = LZ4Codec.Encode(original, 0, original.Length, compressed, 0, compressed.Length);
