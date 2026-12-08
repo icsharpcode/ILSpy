@@ -144,6 +144,9 @@ namespace ICSharpCode.ILSpy.Search
 				RestartSearchAfterTypingPause();
 			if (e.PropertyName == nameof(SelectedSearchMode))
 			{
+				// This restart already searches for the typed term; a typing pause still running
+				// would only start the same search a second time.
+				searchTermDebounce?.Stop();
 				RestartSearch();
 				PersistSelectedMode();
 			}
