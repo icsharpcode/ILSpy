@@ -308,7 +308,8 @@ namespace ICSharpCode.ILSpyCmd
 					if (outputDirectory != null)
 					{
 						string outputName = Path.GetFileNameWithoutExtension(fileName);
-						output = File.CreateText(Path.Combine(outputDirectory, outputName) + ".list.txt");
+						using var listOutput = File.CreateText(Path.Combine(outputDirectory, outputName) + ".list.txt");
+						return ListContent(fileName, listOutput, kinds);
 					}
 
 					return ListContent(fileName, output, kinds);
@@ -317,7 +318,8 @@ namespace ICSharpCode.ILSpyCmd
 				{
 					if (outputDirectory != null)
 					{
-						output = File.CreateText(Path.Combine(outputDirectory, GetCodeOutputName(fileName, ".il")));
+						using var ilOutput = File.CreateText(Path.Combine(outputDirectory, GetCodeOutputName(fileName, ".il")));
+						return ShowIL(fileName, ilOutput);
 					}
 
 					return ShowIL(fileName, output);
@@ -362,7 +364,8 @@ namespace ICSharpCode.ILSpyCmd
 					if (outputDirectory != null)
 					{
 						string outputName = Path.GetFileNameWithoutExtension(fileName);
-						output = File.CreateText(Path.Combine(outputDirectory, outputName) + ".resources.txt");
+						using var resourcesOutput = File.CreateText(Path.Combine(outputDirectory, outputName) + ".resources.txt");
+						return ListResources(fileName, resourcesOutput);
 					}
 
 					return ListResources(fileName, output);
@@ -425,7 +428,10 @@ namespace ICSharpCode.ILSpyCmd
 
 					if (outputDirectory != null)
 					{
-						output = File.CreateText(Path.Combine(outputDirectory, GetCodeOutputName(fileName, ".decompiled.cs")));
+						using var csharpOutput = File.CreateText(Path.Combine(outputDirectory, GetCodeOutputName(fileName, ".decompiled.cs")));
+						if (MemberIdString != null)
+							return DecompileMember(fileName, csharpOutput, MemberIdString);
+						return Decompile(fileName, csharpOutput, TypeName);
 					}
 
 					if (MemberIdString != null)
