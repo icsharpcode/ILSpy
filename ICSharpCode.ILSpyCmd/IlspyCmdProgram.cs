@@ -403,9 +403,7 @@ Examples:
 				{
 					if (outputDirectory != null)
 					{
-						string outputName = Path.GetFileNameWithoutExtension(fileName);
-						output = File.CreateText(Path.Combine(outputDirectory,
-							(string.IsNullOrEmpty(TypeName) ? outputName : TypeName) + ".il"));
+						output = File.CreateText(Path.Combine(outputDirectory, GetCodeOutputName(fileName, ".il")));
 					}
 
 					return ShowIL(fileName, output, app);
@@ -513,9 +511,7 @@ Examples:
 
 					if (outputDirectory != null)
 					{
-						string outputName = Path.GetFileNameWithoutExtension(fileName);
-						output = File.CreateText(Path.Combine(outputDirectory,
-							(string.IsNullOrEmpty(TypeName) ? outputName : TypeName) + ".decompiled.cs"));
+						output = File.CreateText(Path.Combine(outputDirectory, GetCodeOutputName(fileName, ".decompiled.cs")));
 					}
 
 					if (MemberIdString != null)
@@ -526,6 +522,16 @@ Examples:
 					return Decompile(fileName, output, TypeName);
 				}
 			}
+		}
+
+		/// <summary>
+		/// The type name comes from the command line and may contain path components, so it is
+		/// cleaned up as a single file name to keep the output inside the output directory.
+		/// </summary>
+		string GetCodeOutputName(string fileName, string extension)
+		{
+			string inputName = string.IsNullOrEmpty(TypeName) ? Path.GetFileNameWithoutExtension(fileName) : TypeName;
+			return PathUtilities.CleanUpFileName(inputName, extension);
 		}
 
 		private static string ResolveOutputDirectory(string outputDirectory)
