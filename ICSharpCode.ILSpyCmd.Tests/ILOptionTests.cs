@@ -18,6 +18,8 @@
 
 using System;
 using System.IO;
+using System.Reflection;
+using System.Reflection.Emit;
 using System.Threading.Tasks;
 
 using NUnit.Framework;
@@ -38,6 +40,35 @@ namespace ICSharpCode.ILSpyCmd.Tests
 
 		// a type of this assembly that is outside the selection in every test below
 		const string otherType = nameof(CliTestRunner);
+
+		[Test]
+		public async Task CommentsEscapeControlCharactersInNames()
+		{
+			string tempDirectory = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+			Directory.CreateDirectory(tempDirectory);
+			try
+			{
+				var assembly = new PersistedAssemblyBuilder(new AssemblyName { Name = "Hostile\r\u001b[KNames" }, typeof(object).Assembly);
+				var module = assembly.DefineDynamicModule("HostileNames");
+				var outer = module.DefineType("Evil\r\u001b[KOuter", TypeAttributes.Public);
+				outer.DefineNestedType("Evil\r\u001b[KInner", TypeAttributes.NestedPublic).CreateType();
+				outer.CreateType();
+				string assemblyPath = Path.Combine(tempDirectory, "HostileNames.dll");
+				assembly.Save(assemblyPath);
+
+				var result = await RunAsync(assemblyPath, "-il");
+
+				Assert.That(result.ExitCode, Is.EqualTo(0), result.Error);
+				Assert.That(result.Output, Does.Contain(@"// IL code: Hostile\r\u001b[KNames"));
+				Assert.That(result.Output, Does.Contain(@"// end of class Evil\r\u001b[KOuter"));
+				Assert.That(result.Output, Does.Contain(@"// end of class Evil\r\u001b[KInner"));
+				Assert.That(result.Output.Contains('\u001b'), Is.False, "raw ESC in output");
+			}
+			finally
+			{
+				Directory.Delete(tempDirectory, recursive: true);
+			}
+		}
 
 		[Test]
 		public async Task TypeSelectionDisassemblesOnlyThatType()

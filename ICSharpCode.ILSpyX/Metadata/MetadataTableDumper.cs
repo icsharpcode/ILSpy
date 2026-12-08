@@ -28,6 +28,7 @@ using System.Text.Json;
 using ICSharpCode.Decompiler.DebugInfo;
 using ICSharpCode.Decompiler.Metadata;
 using ICSharpCode.ILSpyX.PdbProvider;
+using ICSharpCode.ILSpyX.Util;
 
 namespace ICSharpCode.ILSpyX.Metadata
 {
@@ -655,19 +656,20 @@ namespace ICSharpCode.ILSpyX.Metadata
 				return;
 			}
 			var columns = rows[0].Select(c => c.Column).ToArray();
+			var cells = rows.Select(row => row.Select(c => ControlCharEscaping.EscapeControlChars(Convert.ToString(c.Value, CultureInfo.InvariantCulture)!)).ToArray()).ToList();
 			int[] widths = columns.Select(c => c.Length).ToArray();
-			foreach (var row in rows)
+			foreach (var row in cells)
 			{
-				for (int i = 0; i < row.Count; i++)
+				for (int i = 0; i < row.Length; i++)
 				{
-					widths[i] = Math.Max(widths[i], Convert.ToString(row[i].Value, CultureInfo.InvariantCulture)!.Length);
+					widths[i] = Math.Max(widths[i], row[i].Length);
 				}
 			}
 			output.WriteLine(string.Join("  ", columns.Select((c, i) => c.PadRight(widths[i]))).TrimEnd());
 			output.WriteLine(string.Join("  ", widths.Select(w => new string('-', w))));
-			foreach (var row in rows)
+			foreach (var row in cells)
 			{
-				output.WriteLine(string.Join("  ", row.Select((c, i) => Convert.ToString(c.Value, CultureInfo.InvariantCulture)!.PadRight(widths[i]))).TrimEnd());
+				output.WriteLine(string.Join("  ", row.Select((c, i) => c.PadRight(widths[i]))).TrimEnd());
 			}
 		}
 

@@ -28,6 +28,7 @@ using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.Metadata;
 using ICSharpCode.ILSpyX;
 using ICSharpCode.ILSpyX.FileLoaders;
+using ICSharpCode.ILSpyX.Util;
 
 namespace ICSharpCode.ILSpyCmd
 {
@@ -239,7 +240,7 @@ namespace ICSharpCode.ILSpyCmd
 			text.AppendLine(" Managed entries:");
 			foreach (var entry in managedEntries)
 			{
-				text.Append("  ").Append(entry.Name);
+				text.Append("  ").Append(ControlCharEscaping.EscapeControlCharsIfNeeded(entry.Name, ILSpyCmdProgram.StderrIsTerminal));
 				if (entry.Name == entryPoint)
 					text.Append("  (entry point)");
 				text.AppendLine();

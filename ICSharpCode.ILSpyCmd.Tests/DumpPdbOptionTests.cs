@@ -16,10 +16,16 @@
 // OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
+using System;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
 using System.Threading.Tasks;
+
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.Emit;
 
 using NUnit.Framework;
 
@@ -43,6 +49,39 @@ namespace ICSharpCode.ILSpyCmd.Tests
 			// the method this assertion lives in must show up with its sequence points
 			Assert.That(result.Output, Does.Contain(nameof(DumpPdbListsDocumentsAndSequencePoints)));
 			Assert.That(result.Output, Does.Contain("IL_"));
+		}
+
+		[Test]
+		public async Task TextDumpEscapesControlCharactersFromThePdb()
+		{
+			string tempDirectory = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+			Directory.CreateDirectory(tempDirectory);
+			try
+			{
+				const string source = "public class C { public string M() { const string title = \"\\u001b]0;pwned\\u0007\"; return title; } }";
+				var syntaxTree = CSharpSyntaxTree.ParseText(source, path: "Evil\r\u001b[K.cs", encoding: Encoding.UTF8);
+				var compilation = CSharpCompilation.Create("HostilePdb", [syntaxTree],
+					[MetadataReference.CreateFromFile(typeof(object).Assembly.Location)],
+					new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, optimizationLevel: OptimizationLevel.Debug));
+				string assemblyPath = Path.Combine(tempDirectory, "HostilePdb.dll");
+				using (var peStream = File.Create(assemblyPath))
+				using (var pdbStream = File.Create(Path.ChangeExtension(assemblyPath, ".pdb")))
+				{
+					var emitResult = compilation.Emit(peStream, pdbStream, options: new EmitOptions(debugInformationFormat: DebugInformationFormat.PortablePdb));
+					Assert.That(emitResult.Success, Is.True, string.Join(Environment.NewLine, emitResult.Diagnostics));
+				}
+
+				var result = await RunAsync(assemblyPath, "--dump-pdb");
+
+				Assert.That(result.ExitCode, Is.EqualTo(0), result.Error);
+				Assert.That(result.Output, Does.Contain(@"Evil\u000d\u001b[K.cs"));
+				Assert.That(result.Output, Does.Contain(@"\u001b]0;pwned\u0007"));
+				Assert.That(result.Output.Contains('\u001b'), Is.False, "raw ESC in output");
+			}
+			finally
+			{
+				Directory.Delete(tempDirectory, recursive: true);
+			}
 		}
 
 		[Test]
