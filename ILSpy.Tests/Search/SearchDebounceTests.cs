@@ -105,4 +105,19 @@ public class SearchDebounceTests
 		startedSearches().Should().Be(afterTyping + 1,
 			"picking a mode is a single deliberate act, so it is not debounced");
 	}
+
+	[AvaloniaTest]
+	public async Task ChoosingASearchModeDropsThePendingTypingRestart()
+	{
+		var (vm, startedSearches) = await ShowPaneAsync();
+
+		// No pumping in between: the mode is picked while the typing pause is still running.
+		vm.SearchTerm = "T";
+		vm.SelectedSearchMode = vm.SearchModes.First(m => m.Mode != vm.SelectedSearchMode.Mode);
+
+		await PumpAsync(TimeSpan.FromMilliseconds(600));
+
+		startedSearches().Should().Be(1,
+			"the mode pick already searched for the typed term, so the typing pause has nothing left to start");
+	}
 }
