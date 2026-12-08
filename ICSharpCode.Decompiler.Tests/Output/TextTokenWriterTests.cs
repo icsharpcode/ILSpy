@@ -285,11 +285,11 @@ namespace ICSharpCode.Decompiler.Tests.Output
 		[TestCase(CommentType.Documentation, "///")]
 		public void SingleLineCommentTerminatorsAndEscapeCharactersAreEscaped(CommentType commentType, string prefix)
 		{
-			const string content = " warning\r\nSystem.Environment.Exit(1); //. Abort transformation.\u001b[2K";
+			const string content = " warning\r\nSystem.Environment.Exit(1); //. Abort transformation.\u001b[2K\u0007\b\u009b\u007f\tend";
 			var settings = new DecompilerSettings();
 			var output = WriteLeadingTrivia(settings, new Comment(content, commentType));
 
-			Assert.That(output.Text, Is.EqualTo(prefix + " warning\\r\\nSystem.Environment.Exit(1); //. Abort transformation.\\u001b[2K" + Environment.NewLine));
+			Assert.That(output.Text, Is.EqualTo(prefix + " warning\\r\\nSystem.Environment.Exit(1); //. Abort transformation.\\u001b[2K\\u0007\\u0008\\u009b\\u007f\tend" + Environment.NewLine));
 
 			using var textWriterOutput = new StringWriter();
 			var textWriter = new TextWriterTokenWriter(textWriterOutput) { IndentationString = "" };
@@ -302,11 +302,11 @@ namespace ICSharpCode.Decompiler.Tests.Output
 		public void BlockCommentTerminatorsAndEscapeCharactersAreEscaped()
 		{
 			const CommentType commentType = CommentType.MultiLine;
-			const string content = " comment */ text \u001b[2K";
+			const string content = " comment */ text \u001b[2K\u0007\b\u009b\n\tend";
 			var settings = new DecompilerSettings();
 			var output = WriteLeadingTrivia(settings, new Comment(content, commentType));
 
-			Assert.That(output.Text, Is.EqualTo("/* comment *\\u002f text \\u001b[2K*/"));
+			Assert.That(output.Text, Is.EqualTo("/* comment *\\u002f text \\u001b[2K\\u0007\\u0008\\u009b\n\tend*/"));
 
 			using var textWriterOutput = new StringWriter();
 			var textWriter = new TextWriterTokenWriter(textWriterOutput) { IndentationString = "" };
@@ -318,12 +318,12 @@ namespace ICSharpCode.Decompiler.Tests.Output
 		[Test]
 		public void MultiLineDocumentationCommentTerminatorsAndEscapeCharactersAreEscaped()
 		{
-			const string content = " comment */ text \u001b[2K";
+			const string content = " comment */ text \u001b[2K\u0007\b\u009b\n\tend";
 			using var textWriterOutput = new StringWriter();
 			var textWriter = new TextWriterTokenWriter(textWriterOutput) { IndentationString = "" };
 			textWriter.WriteComment(CommentType.MultiLineDocumentation, content);
 
-			Assert.That(textWriterOutput.ToString(), Is.EqualTo("/** comment *\\u002f text \\u001b[2K*/"));
+			Assert.That(textWriterOutput.ToString(), Is.EqualTo("/** comment *\\u002f text \\u001b[2K\\u0007\\u0008\\u009b\n\tend*/"));
 		}
 
 		[Test]

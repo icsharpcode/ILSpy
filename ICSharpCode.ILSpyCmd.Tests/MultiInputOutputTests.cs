@@ -113,5 +113,47 @@ namespace ICSharpCode.ILSpyCmd.Tests
 			Assert.That(result.Error, Does.Contain("Library").And.Contain("library"));
 			Assert.That(Directory.GetFiles(outputDirectory, "*", SearchOption.AllDirectories), Is.Empty);
 		}
+
+		[Test]
+		public async Task TypeListingEscapesControlCharactersOnlyWhenWritingToATerminal()
+		{
+			const string originalTypeName = "FirstType";
+			const string controlCharacterTypeName = "First\r\u001b[K";
+			byte[] assembly = File.ReadAllBytes(firstAssemblyPath);
+			byte[] originalNameBytes = Encoding.UTF8.GetBytes(originalTypeName);
+			byte[] controlCharacterNameBytes = Encoding.UTF8.GetBytes(controlCharacterTypeName);
+			int nameOffset = assembly.AsSpan().IndexOf(originalNameBytes);
+			Assert.That(nameOffset, Is.GreaterThanOrEqualTo(0), "expected type name in metadata");
+			Buffer.BlockCopy(controlCharacterNameBytes, 0, assembly, nameOffset, controlCharacterNameBytes.Length);
+			File.WriteAllBytes(firstAssemblyPath, assembly);
+
+			try
+			{
+				ILSpyCmdProgram.TerminalOverride = true;
+				var terminalListing = await RunAsync(firstAssemblyPath, "--list", "c");
+				var terminalSuggestion = await RunAsync(firstAssemblyPath, "-t", "Fist");
+
+				ILSpyCmdProgram.TerminalOverride = false;
+				var redirectedListing = await RunAsync(firstAssemblyPath, "--list", "c");
+				var redirectedSuggestion = await RunAsync(firstAssemblyPath, "-t", "Fist");
+
+				const string escapedTypeName = @"First\u000d\u001b[K";
+				Assert.That(terminalListing.ExitCode, Is.EqualTo(0), terminalListing.Error);
+				Assert.That(terminalListing.Output, Does.Contain("Class " + escapedTypeName));
+				Assert.That(terminalListing.Output.Contains('\u001b'), Is.False, "raw ESC in terminal listing");
+				Assert.That(terminalSuggestion.ExitCode, Is.EqualTo(ProgramExitCodes.EX_DATAERR));
+				Assert.That(terminalSuggestion.Error, Does.Contain(escapedTypeName));
+				Assert.That(terminalSuggestion.Error.Contains('\u001b'), Is.False, "raw ESC in terminal suggestion");
+
+				Assert.That(redirectedListing.ExitCode, Is.EqualTo(0), redirectedListing.Error);
+				Assert.That(redirectedListing.Output.Contains("Class " + controlCharacterTypeName, StringComparison.Ordinal), Is.True, "redirected listing must keep the raw name");
+				Assert.That(redirectedSuggestion.ExitCode, Is.EqualTo(ProgramExitCodes.EX_DATAERR));
+				Assert.That(redirectedSuggestion.Error.Contains(controlCharacterTypeName, StringComparison.Ordinal), Is.True, "redirected suggestion must keep the raw name");
+			}
+			finally
+			{
+				ILSpyCmdProgram.TerminalOverride = null;
+			}
+		}
 	}
 }

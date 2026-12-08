@@ -18,6 +18,8 @@
 
 using System;
 using System.IO;
+using System.Reflection;
+using System.Reflection.Emit;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -45,6 +47,31 @@ namespace ICSharpCode.ILSpyCmd.Tests
 			// the FieldList/MethodList columns SRM hides must be part of the dump
 			Assert.That(result.Output, Does.Contain("FieldList"));
 			Assert.That(result.Output, Does.Contain("MethodList"));
+		}
+
+		[Test]
+		public async Task TextTableEscapesControlCharactersInNames()
+		{
+			string tempDirectory = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+			Directory.CreateDirectory(tempDirectory);
+			try
+			{
+				var assembly = new PersistedAssemblyBuilder(new AssemblyName("HostileNames"), typeof(object).Assembly);
+				var module = assembly.DefineDynamicModule("HostileNames");
+				module.DefineType("Evil\r\u001b[KName", TypeAttributes.Public).CreateType();
+				string assemblyPath = Path.Combine(tempDirectory, "HostileNames.dll");
+				assembly.Save(assemblyPath);
+
+				var result = await RunAsync(assemblyPath, "--dump-table", "TypeDef");
+
+				Assert.That(result.ExitCode, Is.EqualTo(0), result.Error);
+				Assert.That(result.Output, Does.Contain(@"Evil\u000d\u001b[KName"));
+				Assert.That(result.Output.Contains('\u001b'), Is.False, "raw ESC in output");
+			}
+			finally
+			{
+				Directory.Delete(tempDirectory, recursive: true);
+			}
 		}
 
 		[Test]

@@ -18,6 +18,8 @@
 
 using System;
 using System.IO;
+using System.Reflection;
+using System.Reflection.Emit;
 using System.Threading.Tasks;
 
 using NUnit.Framework;
@@ -30,6 +32,40 @@ namespace ICSharpCode.ILSpyCmd.Tests
 	public class ILSpyCmdMemberOptionTests
 	{
 		static readonly string testAssemblyPath = typeof(ILSpyCmdMemberOptionTests).Assembly.Location;
+
+		[TestCase(false, TestName = "OverloadGroupCommentsEscapeControlCharacters_CSharp")]
+		[TestCase(true, TestName = "OverloadGroupCommentsEscapeControlCharacters_IL")]
+		public async Task OverloadGroupCommentsEscapeControlCharacters(bool il)
+		{
+			const string methodName = "M\u001b[K";
+			string tempDirectory = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName());
+			Directory.CreateDirectory(tempDirectory);
+			try
+			{
+				var assembly = new PersistedAssemblyBuilder(new AssemblyName("HostileOverloads"), typeof(object).Assembly);
+				var module = assembly.DefineDynamicModule("HostileOverloads");
+				var type = module.DefineType("C", TypeAttributes.Public);
+				foreach (var parameterType in new[] { typeof(int), typeof(string) })
+				{
+					var method = type.DefineMethod(methodName, MethodAttributes.Public | MethodAttributes.Static, typeof(void), [parameterType]);
+					method.GetILGenerator().Emit(OpCodes.Ret);
+				}
+				type.CreateType();
+				string assemblyPath = Path.Combine(tempDirectory, "HostileOverloads.dll");
+				assembly.Save(assemblyPath);
+
+				var result = await RunAsync(il ? [assemblyPath, "-il", "-m", "M:C." + methodName] : [assemblyPath, "-m", "M:C." + methodName]);
+
+				Assert.That(result.ExitCode, Is.EqualTo(0), result.Error);
+				Assert.That(result.Output, Does.Contain(@"// M:C.M\u001b[K(System.Int32)"));
+				Assert.That(result.Output, Does.Contain(@"// M:C.M\u001b[K(System.String)"));
+				Assert.That(result.Output.Contains('\u001b'), Is.False, "raw ESC in output");
+			}
+			finally
+			{
+				Directory.Delete(tempDirectory, recursive: true);
+			}
+		}
 
 		[Test]
 		public async Task MethodByDocumentationIdString()
