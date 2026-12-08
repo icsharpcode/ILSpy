@@ -1404,16 +1404,32 @@ Examples:
 					}
 
 					var manifest = SingleFileBundle.ReadManifest(packageView, bundleHeaderOffset);
+					// Every output path is resolved before anything is written, so that a numbered name
+					// for a colliding entry never takes the path of an entry that comes later.
+					var plannedEntries = new List<(SingleFileBundle.Entry Entry, string Target)>();
+					string outputDirectoryPrefix = Path.EndsInDirectorySeparator(outputDirectory) ? outputDirectory : outputDirectory + Path.DirectorySeparatorChar;
 					foreach (var entry in manifest.Entries)
 					{
-						Stream contents;
-
-						if (entry.RelativePath.Replace('\\', '/').Contains("../", StringComparison.Ordinal) || Path.IsPathRooted(entry.RelativePath))
+						// Rooted names and names with NUL are refused before resolving. Otherwise the resolved
+						// path decides, since ".." segments and platform path normalization only show up there.
+						// The comparison is ordinal, so a name that leaves the directory and re-enters it with
+						// different casing is refused.
+						string target = entry.RelativePath.Contains('\0') || Path.IsPathRooted(entry.RelativePath)
+							? null
+							: Path.GetFullPath(Path.Combine(outputDirectory, entry.RelativePath));
+						if (target == null || !target.StartsWith(outputDirectoryPrefix, StringComparison.Ordinal))
 						{
 							app.Error.WriteLine($"Skipping single-file entry '{entry.RelativePath}' because it might refer to a location outside of the bundle output directory.");
 							continue;
 						}
-
+						plannedEntries.Add((entry, target));
+					}
+					var entryTargets = plannedEntries.Select(e => e.Target).ToHashSet(StringComparer.OrdinalIgnoreCase);
+					var writtenFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+					var collisionSuffixes = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+					foreach (var (entry, originalTarget) in plannedEntries)
+					{
+						Stream contents;
 						if (entry.CompressedSize == 0)
 						{
 							contents = new UnmanagedMemoryStream(packageView.SafeMemoryMappedViewHandle, entry.Offset, entry.Size);
@@ -1437,7 +1453,21 @@ Examples:
 							contents = decompressedStream;
 						}
 
-						string target = Path.Combine(outputDirectory, entry.RelativePath);
+						string target = originalTarget;
+						if (!writtenFiles.Add(target))
+						{
+							string targetDirectory = Path.GetDirectoryName(originalTarget);
+							string fileName = Path.GetFileNameWithoutExtension(originalTarget);
+							string extension = Path.GetExtension(originalTarget);
+							if (!collisionSuffixes.TryGetValue(originalTarget, out int suffix))
+								suffix = 2;
+							do
+							{
+								target = Path.Combine(targetDirectory, $"{fileName}.{suffix++}{extension}");
+							} while (entryTargets.Contains(target) || !writtenFiles.Add(target));
+							collisionSuffixes[originalTarget] = suffix;
+							app.Error.WriteLine($"Single-file entry '{entry.RelativePath}' maps to an existing output file; writing it to '{target}' instead.");
+						}
 						Directory.CreateDirectory(Path.GetDirectoryName(target));
 						using (var fileStream = File.Create(target))
 						{
