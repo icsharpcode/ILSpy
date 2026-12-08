@@ -54,8 +54,8 @@ namespace ICSharpCode.ILSpyCmd.Tests
 
 			string inputAssembly = typeof(ILSpyCmdXamarinCompressedInputTests).Assembly.Location;
 			string referencedAssembly = typeof(TargetFrameworkIdentifier).Assembly.Location;
-			compressedInputPath = WriteCompressed(inputAssembly);
-			WriteCompressed(referencedAssembly);
+			compressedInputPath = WriteCompressed(inputAssembly, tempDirectory);
+			WriteCompressed(referencedAssembly, tempDirectory);
 		}
 
 		[OneTimeTearDown]
@@ -66,16 +66,16 @@ namespace ICSharpCode.ILSpyCmd.Tests
 		}
 
 		/// <summary>
-		/// Writes the XALZ form of <paramref name="assemblyPath"/> into the temp directory under
-		/// the same file name, so references resolve by name next to the input, and returns it.
+		/// Writes the XALZ form of <paramref name="assemblyPath"/> into <paramref name="directory"/>
+		/// under the same file name, so references resolve by name next to the input, and returns it.
 		/// </summary>
-		string WriteCompressed(string assemblyPath)
+		static string WriteCompressed(string assemblyPath, string directory)
 		{
 			byte[] original = File.ReadAllBytes(assemblyPath);
 			byte[] compressed = new byte[LZ4Codec.MaximumOutputSize(original.Length)];
 			int compressedLength = LZ4Codec.Encode(original, 0, original.Length, compressed, 0, compressed.Length);
 
-			string path = Path.Combine(tempDirectory, Path.GetFileName(assemblyPath));
+			string path = Path.Combine(directory, Path.GetFileName(assemblyPath));
 			using var stream = File.Create(path);
 			using var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true);
 			writer.Write(CompressedDataMagic);
@@ -108,6 +108,43 @@ namespace ICSharpCode.ILSpyCmd.Tests
 
 			Assert.That(result.ExitCode, Is.EqualTo(0), result.Error);
 			Assert.That(result.Output, Does.Contain("id == TargetFrameworkIdentifier.NETCoreApp"));
+		}
+
+		/// <summary>
+		/// Every type system built on the resolver asks for the same references again, and
+		/// decompressing is the expensive part of answering.
+		/// </summary>
+		[Test]
+		public void CompressedReferenceIsLoadedOnce()
+		{
+			var resolver = new FileLoaderAssemblyResolver(compressedInputPath, ".NETCoreApp,Version=v10.0");
+			var reference = AssemblyNameReference.Parse(typeof(TargetFrameworkIdentifier).Assembly.FullName);
+
+			var module = resolver.Resolve(reference);
+
+			Assert.That(module, Is.InstanceOf<PEFile>());
+			Assert.That(resolver.Resolve(reference), Is.SameAs(module));
+		}
+
+		/// <summary>
+		/// A file found under a reference's name need not be a module at all. A Portable PDB is
+		/// the awkward case: it is valid metadata, but describes no assembly to reference.
+		/// </summary>
+		[Test]
+		public async Task PdbUnderReferenceNameLeavesReferenceUnresolved()
+		{
+			string directory = Directory.CreateDirectory(Path.Combine(tempDirectory, "pdb-as-reference")).FullName;
+			string inputAssembly = typeof(ILSpyCmdXamarinCompressedInputTests).Assembly.Location;
+			string pdb = Path.ChangeExtension(inputAssembly, ".pdb");
+			Assert.That(pdb, Does.Exist, "the test assembly is expected to be built with a Portable PDB next to it");
+			string input = WriteCompressed(inputAssembly, directory);
+			File.Copy(pdb, Path.Combine(directory, Path.GetFileName(typeof(TargetFrameworkIdentifier).Assembly.Location)));
+
+			var result = await RunAsync(input,
+				"-m", "M:ICSharpCode.ILSpyCmd.Tests.XamarinReferenceSample.IsCore(ICSharpCode.Decompiler.Metadata.TargetFrameworkIdentifier)");
+
+			Assert.That(result.ExitCode, Is.EqualTo(0), result.Error);
+			Assert.That(result.Output, Does.Contain("bool IsCore("));
 		}
 	}
 
