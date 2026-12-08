@@ -8,8 +8,8 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <PropertyGroup>
-    <RoslynVersion>5.12.0-1.26529.118</RoslynVersion>
-    <NetPackageVersion>10.0.15</NetPackageVersion>
+    <RoslynVersion>5.12.0</RoslynVersion>
+    <NetPackageVersion>10.0.16</NetPackageVersion>
     <TomsToolboxVersion>2.26.1</TomsToolboxVersion>
     <AvaloniaVersion>12.2.1</AvaloniaVersion>
     <DockVersion>12.2.0</DockVersion>
@@ -36,7 +36,7 @@
     <PackageVersion Include="DiffLib" Version="2025.0.0" />
     <PackageVersion Include="ILCompiler.Reflection.ReadyToRun.Experimental" Version="10.0.0-rtm.25531.102" />
     <PackageVersion Include="Iced" Version="1.22.0" />
-    <PackageVersion Include="K4os.Compression.LZ4" Version="1.3.8" />
+    <PackageVersion Include="K4os.Compression.LZ4" Version="1.3.9" />
     <PackageVersion Include="McMaster.Extensions.CommandLineUtils" Version="5.1.0" />
     <PackageVersion Include="McMaster.Extensions.Hosting.CommandLine" Version="5.1.0" />
     <PackageVersion Include="Microsoft.CodeAnalysis.Common" Version="$(RoslynVersion)" />
@@ -49,7 +49,7 @@
     <PackageVersion Include="Microsoft.NETCore.ILAsm" Version="$(NetPackageVersion)" />
     <PackageVersion Include="Microsoft.NETCore.ILDAsm" Version="$(NetPackageVersion)" />
     <PackageVersion Include="Microsoft.Sbom.Targets" Version="4.1.5" />
-    <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="10.0.404" />
+    <PackageVersion Include="Microsoft.SourceLink.GitHub" Version="10.0.405" />
     <PackageVersion Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.3" />
     <PackageVersion Include="Microsoft.Testing.Extensions.VSTestBridge" Version="2.5.3" />
     <PackageVersion Include="Mono.Cecil" Version="0.11.6" />
