@@ -113,6 +113,18 @@ namespace ICSharpCode.Decompiler.Tests
 		}
 
 		[Test]
+		public async Task DeclaredLengthAboveTheCap_IsRejectedWithoutAllocating()
+		{
+			// A 2 MiB payload can legitimately expand to 510 MiB, so the expansion ratio alone
+			// lets a handful of small files claim gigabytes. No managed assembly comes near the
+			// 256 MiB cap, so a header above it is refused before any buffer is rented.
+			using var blob = BuildBlob(CompressedDataMagic, 256 * 1024 * 1024 + 1, new byte[2 * 1024 * 1024]);
+
+			var ex = await Assert.ThrowsAsync<InvalidDataException>(() => Load(blob));
+			Assert.That(ex!.Message, Does.Contain("declared length is out of range"));
+		}
+
+		[Test]
 		public void CorruptPayload_IsRejected()
 		{
 			// Garbage that is not a valid LZ4 block, with an otherwise plausible declared length,

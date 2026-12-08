@@ -69,9 +69,12 @@ namespace ICSharpCode.ILSpyX.FileLoaders
 			// payload could possibly produce. An LZ4 block expands by at most 255x, so a smaller
 			// payload claiming a larger output is a malformed or decompression-bomb header.
 			const long MaxLZ4ExpansionRatio = 255;
+			// The ratio still lets a file of a few megabytes claim hundreds of megabytes, and a
+			// folder of references holds many files. No managed assembly comes near this size.
+			const uint MaxUncompressedLength = 256 * 1024 * 1024;
 			if (compressedLength <= 0 || compressedLength > int.MaxValue
 				|| declaredUncompressedLength == 0
-				|| declaredUncompressedLength > int.MaxValue
+				|| declaredUncompressedLength > MaxUncompressedLength
 				|| declaredUncompressedLength > compressedLength * MaxLZ4ExpansionRatio)
 			{
 				throw new InvalidDataException("Invalid Xamarin compressed module: declared length is out of range.");
