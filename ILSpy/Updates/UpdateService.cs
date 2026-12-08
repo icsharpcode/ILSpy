@@ -81,21 +81,14 @@ namespace ICSharpCode.ILSpy.Updates
 			var currentBand = bands.FirstOrDefault(b => (string?)b.Attribute("id") == Band) ?? bands.First();
 			var version = new Version((string)currentBand.Element("latestVersion")!);
 
-			string? url = null;
 			var releaseTag = (string?)currentBand.Element("releaseTag");
-			if (releaseTag != null)
-			{
-				url = ReleaseTagBaseUrl + releaseTag;
-				// Path-traversal guard: normalised URI must still start with the expected base.
-				if (!new Uri(url).AbsoluteUri.StartsWith(ReleaseTagBaseUrl, StringComparison.Ordinal))
-					url = null;
-			}
-			else
-			{
-				url = (string?)currentBand.Element("downloadUrl");
-				if (url != null && !new Uri(url).AbsoluteUri.StartsWith(ReleaseTagBaseUrl, StringComparison.Ordinal))
-					url = null;
-			}
+			if (releaseTag == null)
+				throw new ArgumentNullException(nameof(releaseTag), "Missing releaseTag element in updates.xml");
+
+			string? url = ReleaseTagBaseUrl + releaseTag;
+			// Path-traversal guard: normalised URI must still start with the expected base.
+			if (!new Uri(url).AbsoluteUri.StartsWith(ReleaseTagBaseUrl, StringComparison.Ordinal))
+				url = null;
 
 			LatestAvailableVersion = new AvailableVersionInfo { Version = version, DownloadUrl = url };
 			return LatestAvailableVersion;
