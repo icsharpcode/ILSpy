@@ -66,5 +66,38 @@ namespace ICSharpCode.Decompiler.Tests.Metadata
 			// Exclusive access is refused for as long as the resolver's read handle is open.
 			Assert.DoesNotThrow(() => new FileStream(referencePath, FileMode.Open, FileAccess.ReadWrite, FileShare.None).Dispose());
 		}
+
+		/// <summary>
+		/// Stands in for a file that exists but cannot be used as a reference: a native PE image
+		/// or single-file bundle host (no managed metadata), or a file the user may not read.
+		/// </summary>
+		sealed class ThrowingResolver(string mainAssemblyFileName, bool throwOnError, Exception exception)
+			: UniversalAssemblyResolver(mainAssemblyFileName, throwOnError, ".NETCoreApp,Version=v10.0")
+		{
+			protected override MetadataFile LoadModuleFromFile(string fileName) => throw exception;
+		}
+
+		static readonly Exception[] unusableFileExceptions = {
+			new MetadataFileNotSupportedException("PE file does not contain any managed metadata."),
+			new UnauthorizedAccessException()
+		};
+
+		[TestCaseSource(nameof(unusableFileExceptions))]
+		public void UnusableFileLeavesTheReferenceUnresolved(Exception exception)
+		{
+			var resolver = new ThrowingResolver(Path.Combine(tempDirectory, "Main.dll"), throwOnError: false, exception);
+
+			Assert.That(resolver.Resolve(reference), Is.Null);
+		}
+
+		[TestCaseSource(nameof(unusableFileExceptions))]
+		public void UnusableFileIsReportedAsResolutionError(Exception exception)
+		{
+			var resolver = new ThrowingResolver(Path.Combine(tempDirectory, "Main.dll"), throwOnError: true, exception);
+
+			var error = Assert.Throws<ResolutionException>(() => resolver.Resolve(reference));
+			Assert.That(error.InnerException, Is.SameAs(exception));
+			Assert.That(error.ResolvedFullPath, Is.EqualTo(referencePath));
+		}
 	}
 }
