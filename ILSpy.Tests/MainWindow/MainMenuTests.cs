@@ -18,10 +18,13 @@
 
 using System;
 using System.Collections.Generic;
+using System.Composition;
 using System.Linq;
+using System.Windows.Input;
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Data;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 
@@ -30,6 +33,7 @@ using AwesomeAssertions;
 using ICSharpCode.ILSpy.Properties;
 
 using ICSharpCode.ILSpy.AppEnv;
+using ICSharpCode.ILSpy.Commands;
 using ICSharpCode.ILSpy.Views;
 
 using NUnit.Framework;
@@ -261,5 +265,75 @@ public class MainMenuTests
 				missing.Add(path);
 			}
 		}
+	}
+
+	// A plugin declares a submenu by giving one entry a MenuID and naming that id as the
+	// ParentMenuID of others. The submenu belongs under the parent of the declaring entry and
+	// nowhere else, whichever of the two groups the builder comes to first.
+	[AvaloniaTest]
+	public void A_Submenu_Declared_By_MenuID_Sits_Under_Its_Parent_Only()
+	{
+		// Groups are built in the order of MenuOrder: the child's group first, then second.
+		foreach (double childOrder in new[] { 0.0, 2.0 })
+		{
+			var root = new NativeMenu();
+			var file = new NativeMenuItem { Header = "_File", Menu = new NativeMenu() };
+			root.Items.Add(file);
+			var topLevelByTag = new Dictionary<string, NativeMenuItem> { ["_File"] = file };
+
+			MainMenu.AppendRegistryCommands(root, topLevelByTag, [
+				MenuEntry(new MainMenuCommandMetadata { ParentMenuID = "_File", MenuID = "PluginSub", Header = "Plugin Sub", MenuOrder = 1 }),
+				MenuEntry(new MainMenuCommandMetadata { ParentMenuID = "PluginSub", Header = "Plugin Child", MenuOrder = childOrder }),
+			], new Window());
+
+			root.Items.Should().Equal([file], "a submenu is not a top-level menu");
+			var submenu = file.Menu!.Items.Should().ContainSingle().Which.Should().BeOfType<NativeMenuItem>().Subject;
+			submenu.Header.Should().Be("Plugin Sub");
+			submenu.Menu!.Items.OfType<NativeMenuItem>().Select(i => i.Header).Should().Equal("Plugin Child");
+		}
+	}
+
+	// IProvideParameterBinding lets a command take its parameter from the tree it is used in, the
+	// owning Window being the documented case. A NativeMenuItem is in no tree, so the binding
+	// cannot simply be applied to it; the parameter has to arrive all the same.
+	[AvaloniaTest]
+	public void A_Menu_Command_Bound_To_Its_Window_Gets_That_Window_As_Parameter()
+	{
+		var root = new NativeMenu();
+		var file = new NativeMenuItem { Header = "_File", Menu = new NativeMenu() };
+		root.Items.Add(file);
+		var topLevelByTag = new Dictionary<string, NativeMenuItem> { ["_File"] = file };
+		var content = new DockPanel();
+		var filling = new Border();
+		content.Children.Add(filling);
+		var window = new Window { Content = content };
+
+		MainMenu.AppendRegistryCommands(root, topLevelByTag, [
+			MenuEntry(new MainMenuCommandMetadata { ParentMenuID = "_File", Header = "Needs Window" }, new WindowBoundCommand()),
+		], window);
+		window.Show();
+
+		file.Menu!.Items.Should().ContainSingle().Which.Should().BeOfType<NativeMenuItem>()
+			.Which.CommandParameter.Should().BeSameAs(window);
+		content.Children[^1].Should().BeSameAs(filling, "the last child of a DockPanel is the one that fills it");
+		content.Bounds.Width.Should().BePositive("the window is laid out");
+		filling.Bounds.Size.Should().Be(content.Bounds.Size, "what evaluates the binding takes no room");
+	}
+
+	sealed class WindowBoundCommand : SimpleCommand, IProvideParameterBinding
+	{
+		public BindingBase ParameterBinding => new Binding {
+			RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor) { AncestorType = typeof(Window) },
+		};
+
+		public override void Execute(object? parameter) { }
+	}
+
+	static ExportFactory<ICommand, MainMenuCommandMetadata> MenuEntry(MainMenuCommandMetadata metadata, ICommand? command = null)
+		=> new(() => Tuple.Create<ICommand, Action>(command ?? new NoOpCommand(), () => { }), metadata);
+
+	sealed class NoOpCommand : SimpleCommand
+	{
+		public override void Execute(object? parameter) { }
 	}
 }

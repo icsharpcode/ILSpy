@@ -67,7 +67,7 @@ public static class MainMenu
 		var windowItem = AddTopLevel(menu, topLevelByTag, "_Window", nameof(Resources._Window));
 
 		PopulateViewMenu(viewItem.Menu!, settings.SessionSettings, setThemeCommand);
-		AppendRegistryCommands(menu, topLevelByTag, registry.Commands);
+		AppendRegistryCommands(menu, topLevelByTag, registry.Commands, window);
 		AppendWindowDynamicContent(windowItem.Menu!, dockWorkspace);
 
 		if (OperatingSystem.IsMacOS())
@@ -106,9 +106,9 @@ public static class MainMenu
 					Command = command,
 				};
 				// CommandParameter must track the item's property, not snapshot it: for
-				// IProvideParameterBinding commands the item's parameter is itself a binding
-				// that only resolves once the menu lives in a visual tree, so a value copied
-				// here would be null when the shortcut fires.
+				// IProvideParameterBinding commands the item's parameter follows a binding
+				// that only resolves once the window is shown, so a value copied here would
+				// be null when the shortcut fires.
 				keyBinding.Bind(KeyBinding.CommandParameterProperty, item.GetObservable(NativeMenuItem.CommandParameterProperty));
 				window.KeyBindings.Add(keyBinding);
 			}
@@ -261,15 +261,23 @@ public static class MainMenu
 		}
 	}
 
-	static void AppendRegistryCommands(
+	internal static void AppendRegistryCommands(
 		NativeMenu rootMenu,
 		Dictionary<string, NativeMenuItem> topLevelByTag,
-		IReadOnlyList<ExportFactory<ICommand, MainMenuCommandMetadata>> commands)
+		IReadOnlyList<ExportFactory<ICommand, MainMenuCommandMetadata>> commands,
+		Window window)
 	{
 		var menuGroups = commands
 			.OrderBy(c => c.Metadata?.MenuOrder)
 			.GroupBy(c => c.Metadata?.ParentMenuID ?? string.Empty)
 			.ToArray();
+		var created = new List<NativeMenuItem>();
+		// Holds the controls that evaluate parameter bindings. Not shown and takes no room.
+		var parameterHost = new Panel { IsVisible = false };
+		// The menu shows an icon at 16 device-independent pixels. Its bitmap gets the pixels that
+		// is on the most finely scaled screen; with fewer it would be scaled up there and blur.
+		double scaling = window.Screens.All.Select(screen => screen.Scaling).Append(window.RenderScaling).Max();
+		int iconSize = (int)Math.Ceiling(16 * scaling);
 
 		foreach (var group in menuGroups)
 		{
@@ -289,7 +297,9 @@ public static class MainMenu
 						// This entry is itself the parent of another group; surface it as a submenu.
 						var nested = GetOrAddParentItem(entryMenuId, entry.Metadata?.Header);
 						nested.Header = ResourceHelper.GetString(entry.Metadata?.Header);
-						parentMenu.Items.Add(nested);
+						// An item sits in one menu only: the first entry to declare a MenuID places it.
+						if (nested.Parent is null)
+							parentMenu.Items.Add(nested);
 					}
 					else
 					{
@@ -321,20 +331,41 @@ public static class MainMenu
 						// skips when the metadata is empty or names neither an icon in Images.cs
 						// nor a resource of the command's own assembly - keeps the menu item
 						// rendering, just without an icon.
-						if (Images.LoadBitmap(entry.Metadata?.MenuIcon, command.GetType().Assembly) is { } bitmap)
+						if (Images.LoadBitmap(entry.Metadata?.MenuIcon, command.GetType().Assembly, iconSize) is { } bitmap)
 							menuItem.Icon = bitmap;
 
 						if (TryParseGesture(entry.Metadata?.InputGestureText, out var gesture))
 							menuItem.Gesture = gesture;
 
 						if (command is IProvideParameterBinding parameterBinding)
-							menuItem.Bind(NativeMenuItem.CommandParameterProperty, parameterBinding.ParameterBinding);
+						{
+							// A NativeMenuItem is in no visual tree, and a binding relative to the
+							// tree (to the owning Window, say) throws when applied to it. A control
+							// inside the window evaluates the binding and the item follows its value.
+							var proxy = new Control();
+							proxy.Bind(Control.TagProperty, parameterBinding.ParameterBinding);
+							parameterHost.Children.Add(proxy);
+							menuItem.Bind(NativeMenuItem.CommandParameterProperty, proxy.GetObservable(Control.TagProperty));
+						}
 
 						parentMenu.Items.Add(menuItem);
 					}
 				}
 			}
 		}
+
+		// A menu that no entry declared as its submenu is a top-level menu. Known only now: the
+		// group of a submenu can come before the entry that declares it.
+		foreach (var item in created)
+		{
+			if (item.Parent is null)
+				rootMenu.Items.Add(item);
+		}
+
+		// As the first child: a DockPanel fills itself with its last one. A window whose content
+		// is not a panel has no place for the host, and the parameters stay null.
+		if (parameterHost.Children.Count > 0 && window.Content is Panel content)
+			content.Children.Insert(0, parameterHost);
 
 		NativeMenuItem GetOrAddParentItem(string menuId, string? resourceKey)
 		{
@@ -345,7 +376,7 @@ public static class MainMenu
 					Menu = new NativeMenu(),
 				};
 				topLevelByTag[menuId] = existing;
-				rootMenu.Items.Add(existing);
+				created.Add(existing);
 			}
 			return existing;
 		}

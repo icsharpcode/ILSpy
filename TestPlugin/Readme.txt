@@ -1,7 +1,7 @@
 ILSpy uses MEF (Managed Extensibility Framework) for plugins.
-Plugins must be placed in the same directory as ILSpy.exe, and must be called "*.Plugin.dll".
+Plugins must be placed in the same directory as ILSpy.dll, and must be called "*.Plugin.dll".
 
-To write a plugin, you need to add a reference to ILSpy.exe and to System.Composition.AttributedModel.
+To write a plugin, you need to add a reference to ILSpy.dll and to System.Composition.AttributedModel.
 Depending on what your plugin is doing, you might also need references to the other libraries shipping with ILSpy.
 A plugin that ships icons (or any other AvaloniaResource) also needs a reference to the Avalonia NuGet package:
 its build targets are what embed the resources, and without them the icons are silently left out of the assembly.
@@ -22,16 +22,16 @@ Adding another language:
 
 Adding an entry to the main menu:
 
-	[ExportMainMenuCommand(Menu = "_File", MenuIcon = "Clear.png", Header = "_Clear List", MenuCategory = "Open", MenuOrder = 1.5)]
+	[ExportMainMenuCommand(ParentMenuID = "_File", MenuIcon = "Clear.png", Header = "_Clear List", MenuCategory = "Open", MenuOrder = 1.5)]
 	public class UnloadAllAssembliesCommand : SimpleCommand
 	
-	Menu: menu into which the item is added
+	ParentMenuID: menu into which the item is added
 	MenuIcon: optional, icon to use for the menu item. Must be embedded as "AvaloniaResource" in the same assembly as the command type; the value is its path relative to the project, including the extension (.png, .svg).
 	Header: text on the menu item
 	MenuCategory: optional, used for grouping related menu items together. A separator is added between different groups.
 	MenuOrder: controls the order in which the items appear (items are sorted by this value)
 
-	The command class must implement WPF's ICommand interface.
+	The command class must implement System.Windows.Input.ICommand. Deriving from SimpleCommand does that.
 
 ---
 
@@ -45,7 +45,7 @@ Adding an entry to the tool bar:
 	ToolbarCategory: optional, used for grouping related toolbar items together. A separator is added between different groups.
 	ToolbarOrder: controls the order in which the items appear (items are sorted by this value)
 
-	The command class must implement WPF's ICommand interface.
+	The command class must implement System.Windows.Input.ICommand. Deriving from SimpleCommand does that.
 
 ---
 

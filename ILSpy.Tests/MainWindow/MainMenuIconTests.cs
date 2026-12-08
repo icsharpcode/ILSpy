@@ -19,8 +19,11 @@
 using System;
 using System.Linq;
 
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Media.Imaging;
 
 using AwesomeAssertions;
 
@@ -52,5 +55,29 @@ public class MainMenuIconTests
 		openItem.Icon.Should().NotBeNull(
 			"File > Open declares MenuIcon=\"Images/Open\" in its [ExportMainMenuCommand]; the menu builder "
 			+ "must rasterise that into NativeMenuItem.Icon.");
+	}
+
+	// The menu shows an icon at 16 device-independent pixels. On a display scaled to 200 % that
+	// is 32 physical pixels, and a bitmap of 16 is scaled up to fill them and comes out blurred.
+	[AvaloniaTest]
+	public void A_Menu_Icon_Has_The_Pixels_Of_The_Display_It_Is_Shown_On()
+	{
+		OpenIconOnDisplayScaledTo(1).PixelSize.Should().Be(new PixelSize(16, 16));
+		OpenIconOnDisplayScaledTo(1.5).PixelSize.Should().Be(new PixelSize(24, 24));
+		OpenIconOnDisplayScaledTo(2).PixelSize.Should().Be(new PixelSize(32, 32));
+	}
+
+	static Bitmap OpenIconOnDisplayScaledTo(double scaling)
+	{
+		var window = new Window();
+		window.SetRenderScaling(scaling);
+		MainMenu.Attach(window);
+		var nativeMenu = NativeMenu.GetMenu(window)
+			?? throw new InvalidOperationException("MainMenu.Attach should have set NativeMenu on the window");
+		var fileMenu = nativeMenu.Items.OfType<NativeMenuItem>()
+			.Single(m => string.Equals(m.Header, Resources._File, StringComparison.Ordinal));
+		var openItem = fileMenu.Menu!.Items.OfType<NativeMenuItem>()
+			.Single(m => string.Equals(m.Header, Resources._Open, StringComparison.Ordinal));
+		return openItem.Icon ?? throw new InvalidOperationException("File > Open has no icon");
 	}
 }

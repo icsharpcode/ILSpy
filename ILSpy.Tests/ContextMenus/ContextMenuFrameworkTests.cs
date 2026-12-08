@@ -16,6 +16,7 @@
 // OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
+using System;
 using System.Collections.Generic;
 using System.Composition;
 using System.Linq;
@@ -26,6 +27,7 @@ using Avalonia.Headless.NUnit;
 using AwesomeAssertions;
 
 using ICSharpCode.ILSpy;
+using ICSharpCode.ILSpy.AppEnv;
 
 using NUnit.Framework;
 
@@ -132,6 +134,41 @@ public class ContextMenuFrameworkTests
 
 		// Assert — Execute fired with the supplied context.
 		ReferenceEquals(received, context).Should().BeTrue();
+	}
+
+	// The registry creates an entry when a menu first asks for it and hands out that instance
+	// from then on. An entry whose constructor throws has to cost that entry only, and is
+	// reported once however often a menu is opened.
+	[AvaloniaTest]
+	public void An_Entry_That_Cannot_Be_Created_Is_Left_Out_And_Reported_Once()
+	{
+		CompositionErrors.Clear();
+		try
+		{
+			var registry = new ContextMenuEntryRegistry([
+				new ExportFactory<IContextMenuEntry, ContextMenuEntryMetadata>(
+					() => throw new InvalidOperationException("no such service"),
+					new ContextMenuEntryMetadata { Header = "Broken", Order = 0 }),
+				new ExportFactory<IContextMenuEntry, ContextMenuEntryMetadata>(
+					() => Tuple.Create<IContextMenuEntry, Action>(new StubEntry(visible: true, enabled: true), () => { }),
+					new ContextMenuEntryMetadata { Header = "Working", Order = 1 }),
+			]);
+
+			for (int opened = 0; opened < 2; opened++)
+			{
+				var menu = ContextMenuProvider.Build(registry.Entries, new TextViewContext());
+				menu.Should().NotBeNull();
+				menu!.Items.OfType<MenuItem>().Select(i => i.Header).Should().Equal("Working");
+			}
+
+			var error = CompositionErrors.Items.Should().ContainSingle().Subject;
+			error.Source.Should().Contain("Broken");
+			error.Exception.Message.Should().Be("no such service");
+		}
+		finally
+		{
+			CompositionErrors.Clear();
+		}
 	}
 
 	static IContextMenuEntryExport Stub(string header, string? category, double order, bool visible, bool enabled)
