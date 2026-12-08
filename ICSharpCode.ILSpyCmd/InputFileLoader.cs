@@ -265,16 +265,19 @@ namespace ICSharpCode.ILSpyCmd
 	/// </summary>
 	sealed class FileLoaderAssemblyResolver : UniversalAssemblyResolver
 	{
-		static readonly FileLoadContext context = new FileLoadContext(ApplyWinRTProjections: true, null);
 		static readonly XamarinCompressedFileLoader compressedLoader = new XamarinCompressedFileLoader();
+
+		readonly FileLoadContext context;
 
 		// Every type system built on this resolver asks for the same references again, and each
 		// answer would decompress the file anew. A file that failed to load is remembered too.
 		readonly ConcurrentDictionary<string, Lazy<PEFile>> compressedModules = new ConcurrentDictionary<string, Lazy<PEFile>>();
 
-		public FileLoaderAssemblyResolver(string mainAssemblyFileName, string targetFramework)
-			: base(mainAssemblyFileName, throwOnError: false, targetFramework)
+		public FileLoaderAssemblyResolver(string mainAssemblyFileName, string targetFramework, bool applyWinRTProjections)
+			: base(mainAssemblyFileName, throwOnError: false, targetFramework,
+				metadataOptions: applyWinRTProjections ? MetadataReaderOptions.ApplyWindowsRuntimeProjections : MetadataReaderOptions.None)
 		{
+			context = new FileLoadContext(applyWinRTProjections, null);
 		}
 
 		protected override MetadataFile LoadModuleFromFile(string fileName)
@@ -287,14 +290,14 @@ namespace ICSharpCode.ILSpyCmd
 			}
 			catch (BadImageFormatException)
 			{
-				var module = compressedModules.GetOrAdd(fileName, static f => new Lazy<PEFile>(() => LoadCompressed(f))).Value;
+				var module = compressedModules.GetOrAdd(fileName, f => new Lazy<PEFile>(() => LoadCompressed(f))).Value;
 				if (module == null)
 					throw;
 				return module;
 			}
 		}
 
-		static PEFile LoadCompressed(string fileName)
+		PEFile LoadCompressed(string fileName)
 		{
 			try
 			{

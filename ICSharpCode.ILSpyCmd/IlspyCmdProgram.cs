@@ -631,9 +631,10 @@ Examples:
 		/// Resolves the references of <paramref name="module"/> from next to the input file, the
 		/// -r directories, and the usual framework locations.
 		/// </summary>
-		UniversalAssemblyResolver CreateResolver(string assemblyFileName, PEFile module)
+		UniversalAssemblyResolver CreateResolver(string assemblyFileName, PEFile module, DecompilerSettings settings)
 		{
-			var resolver = new FileLoaderAssemblyResolver(assemblyFileName, module.Metadata.DetectTargetFrameworkId());
+			var resolver = new FileLoaderAssemblyResolver(assemblyFileName, module.Metadata.DetectTargetFrameworkId(),
+				settings.ApplyWindowsRuntimeProjections);
 			foreach (var path in (ReferencePaths ?? Array.Empty<string>()))
 			{
 				resolver.AddSearchDirectory(path);
@@ -646,8 +647,8 @@ Examples:
 		CSharpDecompiler GetDecompiler(string assemblyFileName, out DecompilerSettings settings)
 		{
 			var module = LoadInputModule(assemblyFileName);
-			var resolver = CreateResolver(assemblyFileName, module);
 			settings = GetSettings(module);
+			var resolver = CreateResolver(assemblyFileName, module, settings);
 			if (!settings.ApplyWindowsRuntimeProjections)
 			{
 				// Whether the projections are wanted is only known once the settings have been
@@ -697,9 +698,10 @@ Examples:
 			bool isBaml = resourceName.EndsWith(".baml", StringComparison.OrdinalIgnoreCase);
 			if (isBaml && value is byte[] bamlBytes)
 			{
-				var resolver = CreateResolver(assemblyFileName, module);
+				var settings = GetSettings(module);
+				var resolver = CreateResolver(assemblyFileName, module, settings);
 				var bamlSettings = new BamlDecompilerSettings {
-					ThrowOnAssemblyResolveErrors = GetSettings(module).ThrowOnAssemblyResolveErrors
+					ThrowOnAssemblyResolveErrors = settings.ThrowOnAssemblyResolveErrors
 				};
 
 				using var bamlStream = new MemoryStream(bamlBytes);
@@ -964,8 +966,8 @@ Examples:
 		ProjectId DecompileAsProject(string assemblyFileName, string projectFileName)
 		{
 			var module = LoadInputModule(assemblyFileName);
-			var resolver = CreateResolver(assemblyFileName, module);
 			var settings = GetSettings(module);
+			var resolver = CreateResolver(assemblyFileName, module, settings);
 			var debugInfo = TryLoadPDB(module);
 			// A WPF assembly keeps its XAML as BAML, so a project exported without converting it
 			// back is missing every window and page it is made of.

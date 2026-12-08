@@ -18,6 +18,7 @@
 
 using System;
 using System.IO;
+using System.Reflection.Metadata;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -117,13 +118,35 @@ namespace ICSharpCode.ILSpyCmd.Tests
 		[Test]
 		public void CompressedReferenceIsLoadedOnce()
 		{
-			var resolver = new FileLoaderAssemblyResolver(compressedInputPath, ".NETCoreApp,Version=v10.0");
+			var resolver = new FileLoaderAssemblyResolver(compressedInputPath, ".NETCoreApp,Version=v10.0", applyWinRTProjections: true);
 			var reference = AssemblyNameReference.Parse(typeof(TargetFrameworkIdentifier).Assembly.FullName);
 
 			var module = resolver.Resolve(reference);
 
 			Assert.That(module, Is.InstanceOf<PEFile>());
 			Assert.That(resolver.Resolve(reference), Is.SameAs(module));
+		}
+
+		/// <summary>
+		/// Covers both ways a reference is loaded: the plain PE image next to the test assembly,
+		/// and its compressed copy next to the compressed input.
+		/// </summary>
+		[TestCase(true, MetadataReaderOptions.ApplyWindowsRuntimeProjections)]
+		[TestCase(false, MetadataReaderOptions.None)]
+		public void ReferencesAreReadWithTheRequestedProjections(bool applyWinRTProjections, MetadataReaderOptions expected)
+		{
+			var reference = AssemblyNameReference.Parse(typeof(TargetFrameworkIdentifier).Assembly.FullName);
+			string plainInputPath = typeof(ILSpyCmdXamarinCompressedInputTests).Assembly.Location;
+
+			foreach (string input in new[] { plainInputPath, compressedInputPath })
+			{
+				var resolver = new FileLoaderAssemblyResolver(input, ".NETCoreApp,Version=v10.0", applyWinRTProjections);
+
+				var module = resolver.Resolve(reference);
+
+				Assert.That(module, Is.Not.Null, input);
+				Assert.That(module.Metadata.Options, Is.EqualTo(expected), input);
+			}
 		}
 
 		/// <summary>
