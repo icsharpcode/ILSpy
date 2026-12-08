@@ -112,6 +112,23 @@ namespace ICSharpCode.ILSpyCmd.Tests
 		}
 
 		/// <summary>
+		/// Diagram generation is a mode of its own, but takes the same kinds of input as the
+		/// decompiling modes.
+		/// </summary>
+		[Test]
+		public async Task CompressedInputIsDiagrammed()
+		{
+			string outputDirectory = Path.Combine(tempDirectory, "diagrammer");
+
+			var result = await RunAsync(compressedInputPath, "--generate-diagrammer", "--generate-diagrammer-json-only",
+				"--generate-diagrammer-include", @"ICSharpCode\.ILSpyCmd\.Tests\.XamarinReferenceSample", "-o", outputDirectory);
+
+			Assert.That(result.ExitCode, Is.EqualTo(0), result.Error);
+			string model = File.ReadAllText(Path.Combine(outputDirectory, "model.json"));
+			Assert.That(model, Does.Contain("IsCore(TargetFrameworkIdentifier id)"));
+		}
+
+		/// <summary>
 		/// Every type system built on the resolver asks for the same references again, and
 		/// decompressing is the expensive part of answering.
 		/// </summary>
