@@ -62,16 +62,17 @@ namespace ICSharpCode.Decompiler.Util
 		/// <param name="fileName">The resource path to sanitize for project export.</param>
 		public static string SanitizeProjectResourcePath(string fileName)
 		{
-			fileName = SanitizeRelativePath(fileName);
+			return MakeInertForBuildTools(SanitizeRelativePath(fileName));
+		}
+
+		/// <summary>Prevents build tools from reading an already sanitized resource path implicitly.</summary>
+		/// <param name="fileName">The sanitized relative resource path, in its final form on disk.</param>
+		internal static string MakeInertForBuildTools(string fileName)
+		{
+			// Build tools read any file below the root obj directory, so every file there is renamed.
 			int separator = fileName.IndexOf(Path.DirectorySeparatorChar);
-			if (separator > 0)
-			{
-				// The root obj directory is itself read by build tools, so escape it
-				// rather than only changing the name of the file inside it.
-				if (MayMatchAsciiName(fileName.AsSpan(0, separator), "OBJ"))
-					fileName = fileName.Insert(separator, ".bin");
-			}
-			return IsReadByBuildTools(fileName) ? AppendInertExtension(fileName) : fileName;
+			bool inIntermediateDirectory = separator > 0 && MayMatchAsciiName(fileName.AsSpan(0, separator), "OBJ");
+			return inIntermediateDirectory || IsReadByBuildTools(fileName) ? AppendInertExtension(fileName) : fileName;
 		}
 
 		/// <summary>Sanitizes a single directory name.</summary>

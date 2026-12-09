@@ -130,6 +130,9 @@ public sealed class ReservedFileSystemNameTests
 	[TestCase("folder/file.txt/./  /", "folder/file.txt")]
 	[TestCase("folder/file.txt\\..\\ \\", "folder/file.txt")]
 	[TestCase("./.../ ", "_")]
+	[TestCase("folder./file.txt", "folder/file.txt")]
+	[TestCase("a.b./file.cs", "a.b/file.cs")]
+	[TestCase("folder /file.txt", "folder/file.txt")]
 	public void ResourcePathIgnoresTrailingDotAndWhitespaceSegments(string input, string expected)
 	{
 		Assert.That(PathUtilities.SanitizeRelativePath(input), Is.EqualTo(expected.Replace('/', Sep)));
@@ -178,6 +181,21 @@ public sealed class ReservedFileSystemNameTests
 		string result = PathUtilities.CleanUpFileName(new string('a', 250) + ".bcd", ".cs");
 		Assert.That(result, Does.Not.Contain(".."));
 		Assert.That(result, Does.EndWith(".cs"));
+	}
+
+	/// <summary>
+	/// The length limit can cut the basename directly behind an embedded dot; the 246 case
+	/// keeps "a...a." before ".cs" is appended.
+	/// </summary>
+	[Test]
+	public void TruncationAtAnEmbeddedDotDoesNotCreateConsecutiveDots([Range(240, 252)] int length)
+	{
+		string result = PathUtilities.CleanUpFileName(new string('a', length) + ".bcd", ".cs");
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(result, Does.Not.Contain(".."));
+			Assert.That(result, Does.EndWith(".cs"));
+		}
 	}
 
 	[Test]
@@ -233,9 +251,9 @@ public sealed class ReservedFileSystemNameTests
 	}
 
 	[Test]
-	public void ProjectResourceDoesNotUseTheBuildToolsIntermediateDirectory()
+	public void ProjectResourceInTheBuildToolsIntermediateDirectoryIsInert()
 	{
-		Assert.That(PathUtilities.SanitizeProjectResourcePath("obj/data.txt"), Is.EqualTo($"obj.bin{Sep}data.txt"));
+		Assert.That(PathUtilities.SanitizeProjectResourcePath("obj/data.txt"), Is.EqualTo($"obj{Sep}data.txt.bin"));
 	}
 
 	[Test]
@@ -326,7 +344,7 @@ public sealed class ReservedFileSystemNameTests
 	public void IntermediateDirectoryConservativelyMatchesNonAsciiCharacters(string name)
 	{
 		string result = PathUtilities.SanitizeProjectResourcePath(name);
-		Assert.That(result.Split(Sep)[0], Does.EndWith(".bin"));
+		Assert.That(result, Does.EndWith(".bin"));
 	}
 
 	[TestCase("ordinary.json")]
@@ -425,6 +443,9 @@ public sealed class ReservedFileSystemNameTests
 		{
 			Assert.That(PathUtilities.SanitizeRelativePath("config.txt"), Is.EqualTo("config.txt"));
 			Assert.That(PathUtilities.SanitizeRelativePath("dir/file.png"), Is.EqualTo($"dir{Sep}file.png"));
+			Assert.That(PathUtilities.SanitizeRelativePath("images/\u03B2eta.png"), Is.EqualTo($"images{Sep}\u03B2eta.png"));
+			Assert.That(PathUtilities.SanitizeRelativePath("\u03B2eta/logo.json"), Is.EqualTo($"\u03B2eta{Sep}logo.json"));
+			Assert.That(PathUtilities.SanitizeRelativePath("\u03B2eta.json"), Is.EqualTo("\u03B2eta.json"));
 			Assert.That(PathUtilities.NamespaceToDirectoryPath("Foo.Bar"), Is.EqualTo($"Foo{Sep}Bar"));
 		}
 	}
@@ -432,6 +453,7 @@ public sealed class ReservedFileSystemNameTests
 	[TestCase("Directory.Build.props")]
 	[TestCase("Directory.Build.props.")]
 	[TestCase("Project.csproj.user")]
+	[TestCase("Directory.Build.pro\u115Fps")]
 	public void SanitizeProjectResourcePathMakesBuildFilesInert(string name)
 	{
 		Assert.That(PathUtilities.SanitizeProjectResourcePath(name), Does.EndWith(".bin"));

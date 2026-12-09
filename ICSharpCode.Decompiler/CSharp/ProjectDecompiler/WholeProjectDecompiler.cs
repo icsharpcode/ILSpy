@@ -735,7 +735,7 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 		{
 			// Clean up the name first and ensure the length does not exceed the maximum length
 			// supported by the OS.
-			fullName = PathUtilities.SanitizeProjectResourcePath(fullName);
+			fullName = PathUtilities.SanitizeRelativePath(fullName);
 			// The purpose of the below algorithm is to "maximize" the directory name and "minimize" the file name.
 			// That is, a full name of the form "Namespace1.Namespace2{...}.NamespaceN.ResourceName" is split such that
 			// the directory part Namespace1\Namespace2\... reuses as many existing directories as
@@ -754,7 +754,8 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 					break;
 				}
 			}
-			return fileName;
+			// Flattening joins segments with dots, so only the final name shows what build tools see.
+			return PathUtilities.MakeInertForBuildTools(fileName);
 		}
 		#endregion
 
