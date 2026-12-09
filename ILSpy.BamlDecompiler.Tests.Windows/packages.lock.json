@@ -187,36 +187,36 @@
       },
       "NuGet.Common": {
         "type": "Transitive",
-        "resolved": "8.0.0",
-        "contentHash": "mRAZBFV3VhWtsmJk2L83bnJeEnB/9uOV8KcH3saSrcsdNCw9A0dMuFd1bImQpG7xp1VoU3erZ0NdMqTJ3RB//A==",
+        "resolved": "8.0.1",
+        "contentHash": "58ZIr7qG9gTioJmTIvt/cJ/70+RnSBouBni5p8yNk3WdeHQAhIdOp6LF87mTlWfq6e65ymgvRfX7IVoxq7CQ7w==",
         "dependencies": {
-          "NuGet.Frameworks": "8.0.0"
+          "NuGet.Frameworks": "8.0.1"
         }
       },
       "NuGet.Configuration": {
         "type": "Transitive",
-        "resolved": "8.0.0",
-        "contentHash": "YNG4NbWKZCr2p9gc93RjxPYIOMdREBpohENr2bOV7l+K6QoQttMz2Nq27cIXOWhDVq8TGYUMyS4ljUwtYoHkbw==",
+        "resolved": "8.0.1",
+        "contentHash": "FZaz3GWjlzH7KfM7EeJqNDnL7joDjTVuVodOnAYkcT6w+fglZ87qXi7RDaIwXbHPE00MFzVARCOiEp8mIAK7kw==",
         "dependencies": {
-          "NuGet.Common": "8.0.0",
+          "NuGet.Common": "8.0.1",
           "System.Security.Cryptography.ProtectedData": "8.0.0"
         }
       },
       "NuGet.Packaging": {
         "type": "Transitive",
-        "resolved": "8.0.0",
-        "contentHash": "QpQjswIGbPXBdKvaTYInULTwcHjwZyCA7GWVF5wqUOLWzKajRoA1NHf/f+xp0ETsDDOJqmTsKgv4GjXsxJyMZQ==",
+        "resolved": "8.0.1",
+        "contentHash": "30UEZmvzMYiSatXY8IRRWsj1jGMu7o90WxY2VL86lkYATjg1y97cV3Gr17SSSZ92u2GUzerDmXpo8NoSvThFsw==",
         "dependencies": {
           "Newtonsoft.Json": "13.0.3",
-          "NuGet.Configuration": "8.0.0",
-          "NuGet.Versioning": "8.0.0",
+          "NuGet.Configuration": "8.0.1",
+          "NuGet.Versioning": "8.0.1",
           "System.Security.Cryptography.Pkcs": "8.0.1"
         }
       },
       "NuGet.Versioning": {
         "type": "Transitive",
-        "resolved": "8.0.0",
-        "contentHash": "BvQniE/cRs8wpEhR3iVWMab3LUgz7QStiVVzlOairH1a7VtqA8Wwsbf4HarVYq6gjoZ2max1U4XeaG/IAdAWIw=="
+        "resolved": "8.0.1",
+        "contentHash": "wZgNkIgvMznTQ4LCD9CA8+XjvovmvgoqNzAGpacj8jX5MLRFHnrbtIht87dbecGgQLt/uCZ2FjT4hMSVuFpUcA=="
       },
       "System.Diagnostics.DiagnosticSource": {
         "type": "Transitive",
@@ -260,7 +260,7 @@
           "Mono.Cecil": "[0.11.6, )",
           "NUnit": "[5.0.0, )",
           "NUnit3TestAdapter": "[6.4.0, )",
-          "NuGet.Protocol": "[8.0.0, )",
+          "NuGet.Protocol": "[8.0.1, )",
           "System.Collections.Immutable": "[10.0.16, )",
           "System.Memory": "[4.6.3, )",
           "System.Reflection.Metadata": "[10.0.16, )",
@@ -374,17 +374,17 @@
       },
       "NuGet.Frameworks": {
         "type": "CentralTransitive",
-        "requested": "[8.0.0, )",
-        "resolved": "8.0.0",
-        "contentHash": "5VyDHYGLwVzctCB0ndqOBLUPKfBKtx7YVkGIGxCQja5LFLKWaeagrKbWQeO28SIkocBrF5fFkGkoZ6FwqzJvww=="
+        "requested": "[8.0.1, )",
+        "resolved": "8.0.1",
+        "contentHash": "ZuN1TdmVn9+U+BRD6H/Puk0SfFFt8G3Xt/JFRscFNmVqSIPGC5/uWGpyMKV4Hd/1SOo7QLm3c/Sb+or+p6bFIw=="
       },
       "NuGet.Protocol": {
         "type": "CentralTransitive",
-        "requested": "[8.0.0, )",
-        "resolved": "8.0.0",
-        "contentHash": "qtjj8XVh9RxYwZWZ6TkHaOaemipLG1azASbFQLh44b3AlMoVhejbWESs1k2pUwpLoNYi5SccfujNqm/dh13zqA==",
+        "requested": "[8.0.1, )",
+        "resolved": "8.0.1",
+        "contentHash": "qYBbJOoRxOGgPaXiF1OMFH0HwOpmBzoHsIFQbSTex5pLAxLDuabt1gPe5Z8NZQBmvF2yMmBzhIhFd7ntvwO+qg==",
         "dependencies": {
-          "NuGet.Packaging": "8.0.0"
+          "NuGet.Packaging": "8.0.1"
         }
       },
       "System.Collections.Immutable": {
