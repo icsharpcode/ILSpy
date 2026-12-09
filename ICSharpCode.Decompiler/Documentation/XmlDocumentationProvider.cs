@@ -239,11 +239,19 @@ namespace ICSharpCode.Decompiler.Documentation
 			string corSysDirWithSeparator = string.IsNullOrEmpty(corSysDir)
 				? string.Empty
 				: AppendDirectorySeparator(corSysDir);
-			string fileName = target.Replace("%PROGRAMFILESDIR%", programFilesDirWithSeparator)
-				.Replace("%CORSYSDIR%", corSysDirWithSeparator);
 			string xmlFileDir = Path.GetDirectoryName(fullXmlFileName);
+			string fileName;
 			try
 			{
+				// Only relative targets and targets starting with a placeholder are accepted, so the
+				// unsubstituted target must not be rooted. A rooted target (UNC path, mapped drive,
+				// drive-relative path) must be rejected before Path.GetFullPath: on Windows, a '~' in
+				// the path makes GetFullPath call GetLongPathNameW, which touches the file system and
+				// so contacts a named server.
+				if (Path.IsPathRooted(target))
+					return null;
+				fileName = target.Replace("%PROGRAMFILESDIR%", programFilesDirWithSeparator)
+					.Replace("%CORSYSDIR%", corSysDirWithSeparator);
 				fileName = Path.GetFullPath(Path.Combine(xmlFileDir, fileName));
 			}
 			catch (Exception ex) when (ex is ArgumentException || ex is NotSupportedException || ex is PathTooLongException)

@@ -109,6 +109,40 @@ public class XmlDocRedirectTests
 		}
 	}
 
+	[Test]
+	public void IgnoresUncRedirectIntoTrustedDocumentationDirectory()
+	{
+		string tempDir = Path.Combine(Path.GetTempPath(), "XmlDocRedirect_" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(tempDir);
+		string sidecarPath = Path.Combine(tempDir, "Stub.xml");
+		string targetPath = Path.Combine(tempDir, "Reference.xml");
+		// Both forms name targetPath through a network-path prefix: \\localhost\C$\... on Windows,
+		// //tmp/... on Unix, which Path.GetFullPath collapses back into the trusted directory.
+		string redirect = Path.DirectorySeparatorChar == '\\'
+			? @"\\localhost\" + targetPath.Replace(":", "$")
+			: "/" + targetPath;
+		File.WriteAllText(sidecarPath, $"<doc redirect=\"{redirect}\" />");
+		File.WriteAllText(targetPath, """
+			<doc>
+				<members>
+					<member name="T:Acme.Billing.LicenseServer">
+						<summary>Framework reference documentation.</summary>
+					</member>
+				</members>
+			</doc>
+			""");
+		try
+		{
+			var provider = new XmlDocumentationProvider(sidecarPath, allowRedirection: true);
+
+			Assert.That(provider.GetDocumentation("T:Acme.Billing.LicenseServer"), Is.Null);
+		}
+		finally
+		{
+			Directory.Delete(tempDir, recursive: true);
+		}
+	}
+
 	[TestCase(false, TestName = "IgnoresRelativeRedirectOutsideTrustedDirectory")]
 	[TestCase(true, TestName = "IgnoresAbsoluteRedirectOutsideTrustedDirectory")]
 	public void IgnoresRedirectOutsideTrustedDirectory(bool useAbsolutePath)
