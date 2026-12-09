@@ -148,8 +148,11 @@ namespace ICSharpCode.Decompiler.Tests
 		}
 
 		[Test]
-		public void ZeroOffsetMatch_DoesNotExposeStalePoolMemory()
+		public void ZeroOffsetMatch_IsRejected()
 		{
+			// A match offset of zero is invalid in the LZ4 block format. A decoder that tolerates
+			// it reports the declared length while leaving the match bytes unwritten, so the
+			// payload must be rejected instead of being parsed as a module.
 			byte[] original = File.ReadAllBytes(typeof(XamarinCompressedFileLoader).Assembly.Location);
 			using var compressedStream = new MemoryStream();
 			compressedStream.WriteByte(0xF0);
@@ -169,24 +172,9 @@ namespace ICSharpCode.Decompiler.Tests
 			compressedStream.WriteByte((byte)literalLength);
 			compressedStream.Write(original, 20, remainingLength);
 
-			byte[] compressed = compressedStream.ToArray();
-			byte[] firstStaleBuffer = System.Buffers.ArrayPool<byte>.Shared.Rent(original.Length);
-			byte[] secondStaleBuffer = System.Buffers.ArrayPool<byte>.Shared.Rent(original.Length);
-			System.Array.Fill(firstStaleBuffer, (byte)0xAA);
-			System.Array.Fill(secondStaleBuffer, (byte)0xAA);
-			System.Buffers.ArrayPool<byte>.Shared.Return(firstStaleBuffer);
-			System.Buffers.ArrayPool<byte>.Shared.Return(secondStaleBuffer);
+			using var blob = BuildBlob(CompressedDataMagic, (uint)original.Length, compressedStream.ToArray());
 
-			using var blob = BuildBlob(CompressedDataMagic, (uint)original.Length, compressed);
-			var result = Load(blob).GetAwaiter().GetResult();
-
-			Assert.That(result, Is.Not.Null);
-			Assert.That(result!.IsSuccess, Is.True);
-			var image = ((ICSharpCode.Decompiler.Metadata.PEFile)result.MetadataFile!).Reader.GetEntireImage().GetContent();
-			Assert.That(image[16], Is.Zero);
-			Assert.That(image[17], Is.Zero);
-			Assert.That(image[18], Is.Zero);
-			Assert.That(image[19], Is.Zero);
+			Assert.ThrowsAsync<InvalidDataException>(() => Load(blob));
 		}
 	}
 }
