@@ -74,6 +74,20 @@ public sealed class MSBuildEscapingTests
 		return MSBuildEscaping.Escape(value);
 	}
 
+	/// <summary>
+	/// Only what MSBuild cannot quote for a tool command line is replaced; a backslash inside a
+	/// name is ordinary and stays.
+	/// </summary>
+	[TestCase("a \"b\\", ExpectedResult = "a _b_")]
+	[TestCase("x\\\\", ExpectedResult = "x\\_")]
+	[TestCase("a\r\n/analyzer:x.dll\t", ExpectedResult = "a__/analyzer:x.dll_")]
+	[TestCase("", ExpectedResult = "")]
+	[TestCase("Images\\logo 100%.png", ExpectedResult = "Images\\logo 100%25.png")]
+	public string ItemMetadataLosesWhatToolCommandLinesCannotQuote(string value)
+	{
+		return MSBuildEscaping.EscapeItemMetadata(value);
+	}
+
 	[Test]
 	public void PathLikeAssemblyNamesBecomeSingleProjectName()
 	{

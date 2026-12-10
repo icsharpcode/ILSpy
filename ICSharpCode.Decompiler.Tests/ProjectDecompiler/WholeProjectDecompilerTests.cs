@@ -21,6 +21,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Resources;
+using System.Xml.Linq;
 
 using ICSharpCode.Decompiler.CSharp;
 using ICSharpCode.Decompiler.CSharp.ProjectDecompiler;
@@ -379,6 +380,78 @@ public sealed class WholeProjectDecompilerTests
 	}
 
 	/// <summary>
+	/// The Csc task appends LogicalName to the compiler's "/resource:" switch. MSBuild quotes the
+	/// value there, but not correctly for every value: a double quote behind backslashes, a
+	/// trailing backslash (on Unix, ToolTask turns the backslash MSBuild doubled into a slash) and
+	/// line breaks in a response file all end the argument early, and the rest of the name is read
+	/// as compiler options such as "/analyzer:", which loads a DLL the export has just written.
+	/// What MSBuild hands the task, the unescaped metadata, must therefore hold none of them, in
+	/// both project formats, for manifest resources and for entries of .resources containers;
+	/// ordinary names must come back unchanged so the rebuilt assembly keeps its resource names.
+	/// </summary>
+	[TestCase(true)]
+	[TestCase(false)]
+	public void ResourceNamesCannotInjectCompilerOptions(bool sdkStyleProject)
+	{
+		string[] hostile = {
+			"a \"b\\",
+			" /analyzer:analyzer.dll /nowarn:q\\",
+			"public /analyzer:analyzer.dll /nowarn:x\\\\",
+			"a\\\\\" /analyzer:analyzer.dll /nowarn:\\\\\"b",
+			"a x\n/analyzer:analyzer.dll\r\n/nowarn:",
+		};
+		string[] ordinary = { "Test.Properties.Resources.resources", "Images\\logo 100%.png", "my folder/a,b.txt" };
+
+		string targetDirectory = Path.Combine(Environment.CurrentDirectory, Path.GetRandomFileName());
+		Directory.CreateDirectory(targetDirectory);
+		try
+		{
+			IProjectFileWriter writer = sdkStyleProject ? ProjectFileWriterSdkStyle.Default : ProjectFileWriterDefault.Instance;
+			TestFriendlyProjectDecompiler decompiler = new(new UniversalAssemblyResolver(null, false, null), writer);
+			decompiler.CaptureResources = true;
+			using var assembly = CreateAssembly(hostile.Concat(ordinary)
+				.Select(name => new ResourceDescription(name, () => new MemoryStream(new byte[] { 1, 2, 3 }), isPublic: true))
+				.Append(ContainerResource("Container.resources", hostile.Concat(ordinary)))
+				.ToArray());
+
+			StringWriter projectFile = new();
+			decompiler.DecompileProject(new PEFile("Test.dll", assembly), targetDirectory, projectFile);
+
+			// metadata is an attribute in the SDK-style format and a child element in the other
+			var logicalNames = XDocument.Parse(projectFile.ToString()).Descendants()
+				.Where(e => e.Name.LocalName == "EmbeddedResource" && e.Attribute("Include") != null)
+				.Select(e => e.Attribute("LogicalName")?.Value ?? e.Elements().Single(c => c.Name.LocalName == "LogicalName").Value)
+				.Select(MSBuildEscaping.Unescape)
+				.ToList();
+
+			using (Assert.EnterMultipleScope())
+			{
+				Assert.That(logicalNames, Has.Count.EqualTo(2 * (hostile.Length + ordinary.Length)));
+				Assert.That(logicalNames, Has.None.Contains("\""));
+				Assert.That(logicalNames, Has.None.EndsWith("\\"));
+				Assert.That(logicalNames, Has.None.Matches<string>(name => name.Any(char.IsControl)));
+				Assert.That(logicalNames.Where(ordinary.Contains), Is.EquivalentTo(ordinary.Concat(ordinary)));
+			}
+		}
+		finally
+		{
+			Directory.Delete(targetDirectory, recursive: true);
+		}
+	}
+
+	static ResourceDescription ContainerResource(string name, IEnumerable<string> entryNames)
+	{
+		MemoryStream contents = new();
+		using (ResourceWriter writer = new(contents))
+		{
+			foreach (var entry in entryNames)
+				writer.AddResource(entry, new MemoryStream(new byte[] { 1, 2, 3 }));
+		}
+		byte[] bytes = contents.ToArray();
+		return new ResourceDescription(name, () => new MemoryStream(bytes), isPublic: true);
+	}
+
+	/// <summary>
 	/// A rebuilt WPF project only resolves its own pack URIs when every entry of
 	/// "&lt;AssemblyName&gt;.g.resources" comes back under the resource ID it had before. The file on
 	/// disk cannot carry that ID - it is sanitized, and the ID is escaped - so each item pins it
@@ -481,7 +554,8 @@ public sealed class WholeProjectDecompilerTests
 		}
 	}
 
-	sealed class TestFriendlyProjectDecompiler(IAssemblyResolver assemblyResolver) : WholeProjectDecompiler(assemblyResolver)
+	sealed class TestFriendlyProjectDecompiler(IAssemblyResolver assemblyResolver, IProjectFileWriter? projectWriter = null)
+		: WholeProjectDecompiler(new DecompilerSettings(), assemblyResolver, projectWriter, null, null)
 	{
 		public Dictionary<string, StringWriter> Files { get; } = [];
 		public HashSet<string> Directories { get; } = [];

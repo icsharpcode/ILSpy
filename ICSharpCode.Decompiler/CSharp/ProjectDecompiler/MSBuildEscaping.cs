@@ -81,6 +81,29 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 			return Escape(PathUtilities.CleanUpFileName(name, extension: null));
 		}
 
+		/// <summary>
+		/// Cleans and escapes the value of item metadata. Build tasks pass metadata on to tool
+		/// command lines: the Csc task appends LogicalName to "/resource:". MSBuild quotes such a
+		/// value, but not correctly for all of them: a double quote behind backslashes, a trailing
+		/// backslash (on Unix, ToolTask rewrites the backslash MSBuild doubled into a slash) and line
+		/// breaks in a response file end the argument early, and the rest of the value becomes
+		/// compiler options of the decompiled assembly's choosing, "/analyzer:" among them. No
+		/// project file escape helps, as MSBuild resolves them before the task sees the value, so
+		/// double quotes, control characters and a trailing backslash become '_'. A resource whose
+		/// name contains them cannot be passed to the compiler under that name at all.
+		/// </summary>
+		public static string EscapeItemMetadata(string? value)
+		{
+			if (string.IsNullOrEmpty(value))
+				return string.Empty;
+			StringBuilder b = new StringBuilder(value!.Length);
+			foreach (char c in value)
+				b.Append(c == '"' || char.IsControl(c) ? '_' : c);
+			if (b[b.Length - 1] == '\\')
+				b[b.Length - 1] = '_';
+			return Escape(b.ToString());
+		}
+
 		public static string Unescape(string value)
 		{
 			if (value.IndexOf('%') < 0)
