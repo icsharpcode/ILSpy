@@ -90,8 +90,8 @@ namespace ICSharpCode.ILSpy.AddIn.Commands
 				owner.ShowMessage("This element is not analyzable in current view.");
 				return;
 			}
-			var ast = await roslynDocument.GetSyntaxRootAsync().ConfigureAwait(false);
-			var model = await roslynDocument.GetSemanticModelAsync().ConfigureAwait(false);
+			var ast = await roslynDocument.GetSyntaxRootAsync();
+			var model = await roslynDocument.GetSemanticModelAsync();
 			var node = ast.FindNode(new TextSpan(caretPosition.Position, 0), false, true);
 			if (node == null)
 			{
