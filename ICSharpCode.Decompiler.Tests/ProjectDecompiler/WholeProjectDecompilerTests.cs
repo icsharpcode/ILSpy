@@ -299,6 +299,15 @@ public sealed class WholeProjectDecompilerTests
 	[TestCase("obj./project.assets.json", "obj/project.assets.json.bin")]
 	[TestCase("Settings.json", "Settings.json")]
 	[TestCase("objects/data.json", "objects/data.json")]
+	[TestCase("HEAD")]
+	[TestCase("head")]
+	[TestCase("sub/.git/HEAD", "sub/git/HEAD.bin")]
+	[TestCase("sub/.git", "sub/git")]
+	[TestCase("config", "config")]
+	[TestCase("objects/info/exclude", "objects/info/exclude")]
+	[TestCase("HEAD.txt", "HEAD.txt")]
+	[TestCase("Strings.resx", "Strings.resx")]
+	[TestCase("OTEL_DIAGNOSTICS.json")]
 	public void ResourcesDoNotGetNamesThatBuildToolsPickUp(string name, string? expected = null)
 	{
 		string targetDirectory = Path.Combine(Environment.CurrentDirectory, Path.GetRandomFileName());
@@ -324,6 +333,9 @@ public sealed class WholeProjectDecompilerTests
 	[TestCase("Directory.Build.targets\\", "Directory.Build.targets.bin")]
 	[TestCase("other.csproj/", "other.csproj.bin")]
 	[TestCase("images/logo.png", "images.logo.png")]
+	[TestCase("HEAD", "HEAD.bin")]
+	[TestCase("HEAD/", "HEAD.bin")]
+	[TestCase("OTEL_DIAGNOSTICS/json", "OTEL_DIAGNOSTICS.json.bin")]
 	public void ManifestResourcesDoNotGetNamesThatBuildToolsPickUp(string name, string expected)
 	{
 		string targetDirectory = Path.Combine(Environment.CurrentDirectory, Path.GetRandomFileName());

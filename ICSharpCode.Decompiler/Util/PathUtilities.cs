@@ -389,7 +389,12 @@ namespace ICSharpCode.Decompiler.Util
 			var name = fileName.AsSpan(start);
 			if (MayMatchAsciiName(name, "GLOBAL.JSON")
 				|| MayMatchAsciiName(name, "NUGET.CONFIG")
-				|| MayMatchAsciiName(name, "OMNISHARP.JSON"))
+				|| MayMatchAsciiName(name, "OMNISHARP.JSON")
+				// The dotnet CLI reads this from its current directory and creates the log directory it names.
+				|| MayMatchAsciiName(name, "OTEL_DIAGNOSTICS.JSON")
+				// Git takes a directory holding HEAD, "objects" and "refs" for a repository and runs
+				// commands from the "config" beside it; without HEAD the directory is no repository.
+				|| MayMatchAsciiName(name, "HEAD"))
 			{
 				return true;
 			}
