@@ -63,16 +63,14 @@ public class FileNamesInSettingsFileTests
 	public void SetUp()
 	{
 		savedProvider = ILSpySettings.SettingsFilePathProvider;
-		// Release builds post assembly list saves to the context current when the list was
-		// created, and the test runner's context runs them on the thread pool. Without a
-		// context the save runs inline, so none can still be writing when TearDown deletes
-		// the directory.
-		savedContext = SynchronizationContext.Current;
-		SynchronizationContext.SetSynchronizationContext(null);
 		tempDir = Path.Combine(Path.GetTempPath(), "ILSpyFileNamesInSettings_" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(tempDir);
 		configFile = Path.Combine(tempDir, "ILSpy.xml");
 		ILSpySettings.SettingsFilePathProvider = () => configFile;
+		// Release builds post assembly list saves to the list's creation context; without one
+		// they run inline, so no save outlives the test and races TearDown's directory delete.
+		savedContext = SynchronizationContext.Current;
+		SynchronizationContext.SetSynchronizationContext(null);
 	}
 
 	[TearDown]
