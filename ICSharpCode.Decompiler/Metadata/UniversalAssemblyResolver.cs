@@ -906,6 +906,12 @@ namespace ICSharpCode.Decompiler.Metadata
 			if (reference.PublicKeyToken == null || reference.PublicKeyToken.Length == 0)
 				return null;
 
+			// Callers such as AssemblyReferenceClassifier.IsGacAssembly pass references straight from
+			// metadata. A name with separators would replace or leave the GAC directory during
+			// Path.Combine; a UNC name would make the probe connect to a remote share.
+			if (!IsSimpleFileName(reference.Name))
+				return null;
+
 			if (decompilerRuntime == DecompilerRuntime.Mono)
 				return GetAssemblyInMonoGac(reference);
 

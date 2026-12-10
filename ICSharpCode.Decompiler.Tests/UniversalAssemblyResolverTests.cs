@@ -185,6 +185,30 @@ namespace ICSharpCode.Decompiler.Tests
 		}
 
 		[Test]
+		public void PathLikeAssemblyReferenceNamesAreNotProbedInTheGac()
+		{
+			// The project writers ask the GAC directly through AssemblyReferenceClassifier.IsGacAssembly.
+			// A rooted name replaces the GAC directory in Path.Combine, so this file would be found
+			// (on Windows, a UNC name makes the probe connect to a remote share).
+			string outsideGac = Path.Combine(gacDirectory, "Canary");
+			File.WriteAllBytes(outsideGac + ".dll", Array.Empty<byte>());
+			var reference = Reference(outsideGac, "1.0.0.0", "b77a5c561934e089");
+
+			Assert.That(UniversalAssemblyResolver.GetAssemblyInGac(reference), Is.Null);
+			Assert.That(new AssemblyReferenceClassifier().IsGacAssembly(reference), Is.False);
+		}
+
+		[Test]
+		public void PathLikeAssemblyReferenceNamesAreNotProbedInTheSharedFramework()
+		{
+			string outsideSharedFramework = Path.Combine(gacDirectory, "Canary");
+			File.WriteAllBytes(outsideSharedFramework + ".dll", Array.Empty<byte>());
+			var pathFinder = new DotNetCorePathFinder(TargetFrameworkIdentifier.NET, new Version(10, 0), preferredRuntimePack: null);
+
+			Assert.That(pathFinder.TryResolveDotNetCoreShared(Reference(outsideSharedFramework, "1.0.0.0", "b77a5c561934e089"), out _), Is.Null);
+		}
+
+		[Test]
 		public void PathLikeModuleNamesAreNotProbed()
 		{
 			string mainDirectory = Path.Combine(gacDirectory, "main");
