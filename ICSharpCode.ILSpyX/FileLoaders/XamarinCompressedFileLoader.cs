@@ -20,6 +20,7 @@ using System.Buffers;
 using System.IO;
 using System.Reflection.Metadata;
 using System.Reflection.PortableExecutable;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -64,14 +65,17 @@ namespace ICSharpCode.ILSpyX.FileLoaders
 			// The compressed payload is whatever follows the 12-byte header, not the whole file.
 			long compressedLength = stream.Length - stream.Position;
 			// The declared uncompressed length is attacker-controlled. Reject implausible values
-			// before renting buffers: a negative/oversized size (both lengths are sized for
-			// int-based ArrayPool and MemoryStream), or one larger than any LZ4 block of this
+			// before allocating buffers: a negative/oversized size (both lengths are sized for
+			// int-based arrays), or one larger than any LZ4 block of this
 			// payload could possibly produce. An LZ4 block expands by at most 255x, so a smaller
 			// payload claiming a larger output is a malformed or decompression-bomb header.
 			const long MaxLZ4ExpansionRatio = 255;
+			// The ratio still lets a file of a few megabytes claim hundreds of megabytes, and a
+			// folder of references holds many files. No managed assembly comes near this size.
+			const uint MaxUncompressedLength = 256 * 1024 * 1024;
 			if (compressedLength <= 0 || compressedLength > int.MaxValue
 				|| declaredUncompressedLength == 0
-				|| declaredUncompressedLength > int.MaxValue
+				|| declaredUncompressedLength > MaxUncompressedLength
 				|| declaredUncompressedLength > compressedLength * MaxLZ4ExpansionRatio)
 			{
 				throw new InvalidDataException("Invalid Xamarin compressed module: declared length is out of range.");
@@ -80,7 +84,11 @@ namespace ICSharpCode.ILSpyX.FileLoaders
 			int compressed = (int)compressedLength;
 			ArrayPool<byte> pool = ArrayPool<byte>.Shared;
 			var src = pool.Rent(compressed);
-			var dst = pool.Rent(uncompressedLength);
+			// The size of the output is the file's claim, so it does not come from the pool,
+			// which would keep a buffer of the largest size ever claimed for every thread that
+			// loaded such a file. A new array costs memory only for the pages the decoder really
+			// writes, and is zeroed: a crafted match can refer to bytes that were never written.
+			var dst = new byte[uncompressedLength];
 			try
 			{
 				// fileReader stream position is now at compressed module data.
@@ -95,7 +103,6 @@ namespace ICSharpCode.ILSpyX.FileLoaders
 				{
 					throw new InvalidDataException("Invalid Xamarin compressed module: truncated payload.", ex);
 				}
-				System.Array.Clear(dst, 0, uncompressedLength);
 				// Decompress; Decode returns the number of bytes written, or negative on failure.
 				// The header declares the exact decompressed size, so anything other than an exact
 				// match (a negative error code or a short, truncated decode) means the payload is
@@ -105,22 +112,19 @@ namespace ICSharpCode.ILSpyX.FileLoaders
 				{
 					throw new InvalidDataException("Invalid Xamarin compressed module: decompressed size does not match the header.");
 				}
-				// Load module from the decompressed data buffer, sliced to the declared length (the
-				// rented buffer may be larger than the decompressed data).
-				using (var uncompressedStream = new MemoryStream(dst, 0, uncompressedLength, writable: false))
-				{
-					MetadataReaderOptions options = context.ApplyWinRTProjections
-						? MetadataReaderOptions.ApplyWindowsRuntimeProjections
-						: MetadataReaderOptions.None;
+				MetadataReaderOptions options = context.ApplyWinRTProjections
+					? MetadataReaderOptions.ApplyWindowsRuntimeProjections
+					: MetadataReaderOptions.None;
 
-					return new LoadResult {
-						MetadataFile = new PEFile(fileName, uncompressedStream, PEStreamOptions.PrefetchEntireImage, metadataOptions: options)
-					};
-				}
+				// The module reads straight from the decompressed buffer and keeps it alive, so
+				// the image exists in memory once.
+				var reader = new PEReader(ImmutableCollectionsMarshal.AsImmutableArray(dst));
+				return new LoadResult {
+					MetadataFile = new PEFile(fileName, reader, metadataOptions: options)
+				};
 			}
 			finally
 			{
-				pool.Return(dst);
 				pool.Return(src);
 			}
 		}

@@ -274,20 +274,43 @@ namespace ICSharpCode.Decompiler.Metadata
 
 			try
 			{
-				FileStream stream = new FileStream(fileName, FileMode.Open, FileAccess.Read);
-				return new PEFile(fileName, stream, streamOptions, metadataOptions);
+				return LoadModuleFromFile(fileName);
 			}
-			catch (BadImageFormatException ex)
-			{
-				if (throwOnError)
-					throw makeException(ex);
-			}
-			catch (IOException ex)
+			catch (Exception ex) when (ex is BadImageFormatException or MetadataFileNotSupportedException
+				or IOException or UnauthorizedAccessException)
 			{
 				if (throwOnError)
 					throw makeException(ex);
 			}
 			return null;
+		}
+
+		/// <summary>
+		/// Loads the module stored at <paramref name="fileName"/>, once the file for a reference
+		/// has been found. Override to accept file formats other than a plain PE image.
+		/// </summary>
+		/// <remarks>
+		/// A file that cannot serve as a reference is reported by throwing
+		/// <see cref="BadImageFormatException"/> (not a module),
+		/// <see cref="MetadataFileNotSupportedException"/> (a module without managed metadata),
+		/// <see cref="IOException"/> or <see cref="UnauthorizedAccessException"/> (not readable).
+		/// The resolver turns exactly these into an unresolved reference: null, or a
+		/// <see cref="ResolutionException"/> if it was created with throwOnError. Any other
+		/// exception propagates to the caller of the resolver.
+		/// </remarks>
+		protected virtual MetadataFile LoadModuleFromFile(string fileName)
+		{
+			FileStream stream = new FileStream(fileName, FileMode.Open, FileAccess.Read);
+			try
+			{
+				return new PEFile(fileName, stream, streamOptions, metadataOptions);
+			}
+			catch
+			{
+				// No module took ownership of the stream, so nothing else will ever close it.
+				stream.Dispose();
+				throw;
+			}
 		}
 
 		public Task<MetadataFile?> ResolveAsync(IAssemblyReference name)

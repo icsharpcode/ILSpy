@@ -22,6 +22,7 @@ using System.Text.RegularExpressions;
 
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.CSharp;
+using ICSharpCode.Decompiler.Metadata;
 using ICSharpCode.Decompiler.TypeSystem;
 
 namespace ICSharpCode.ILSpyX.MermaidDiagrammer
@@ -54,8 +55,16 @@ namespace ICSharpCode.ILSpyX.MermaidDiagrammer
 		}
 
 		public CD BuildModel(string assemblyPath, string? include, string? exclude)
+			=> BuildModel(new CSharpDecompiler(assemblyPath, decompilerSettings), include, exclude);
+
+		/// <summary>Builds the model for a <paramref name="module"/> the caller has loaded itself,
+		/// for input that is not a plain assembly file: a package entry, a compressed module.
+		/// Its references are looked up with <paramref name="resolver"/>.</summary>
+		public CD BuildModel(MetadataFile module, IAssemblyResolver resolver, string? include, string? exclude)
+			=> BuildModel(new CSharpDecompiler(module, resolver, decompilerSettings), include, exclude);
+
+		private CD BuildModel(CSharpDecompiler decompiler, string? include, string? exclude)
 		{
-			CSharpDecompiler decompiler = new(assemblyPath, decompilerSettings);
 			MetadataModule mainModule = decompiler.TypeSystem.MainModule;
 			IEnumerable<ITypeDefinition> allTypes = mainModule.TypeDefinitions;
 

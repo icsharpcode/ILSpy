@@ -333,7 +333,7 @@ Examples:
 				{
 					foreach (var file in InputAssemblyNames)
 					{
-						var command = new GenerateHtmlDiagrammer {
+						var command = new InputFileDiagrammer(this) {
 							Assembly = file,
 							OutputFolder = OutputDirectory,
 							Include = Include,
@@ -627,17 +627,44 @@ Examples:
 			return InputFileLoader.Load(assemblyFileName, BundleEntryName, applyWinRTProjections);
 		}
 
+		/// <summary>
+		/// Resolves the references of <paramref name="module"/> from next to the input file, the
+		/// -r directories, and the usual framework locations.
+		/// </summary>
+		UniversalAssemblyResolver CreateResolver(string assemblyFileName, PEFile module, bool applyWinRTProjections)
+		{
+			var resolver = new FileLoaderAssemblyResolver(assemblyFileName, module.Metadata.DetectTargetFrameworkId(),
+				applyWinRTProjections);
+			foreach (var path in (ReferencePaths ?? Array.Empty<string>()))
+			{
+				resolver.AddSearchDirectory(path);
+			}
+			return resolver;
+		}
+
+		/// <summary>
+		/// Diagrams the module the other modes would work on, with the references they would
+		/// find, where the generator on its own opens the input as a plain assembly file.
+		/// </summary>
+		sealed class InputFileDiagrammer(ILSpyCmdProgram program) : GenerateHtmlDiagrammer
+		{
+			protected override ClassDiagrammer BuildModel(string assemblyPath, XmlDocumentationFormatter xmlDocs)
+			{
+				// The diagram is built with the generator's own settings, which apply the Windows
+				// Runtime projections; the module and its references are read to match.
+				var module = program.LoadInputModule(assemblyPath, applyWinRTProjections: true);
+				var resolver = program.CreateResolver(assemblyPath, module, applyWinRTProjections: true);
+				return new ClassDiagrammerFactory(xmlDocs).BuildModel(module, resolver, Include, Exclude);
+			}
+		}
+
 		CSharpDecompiler GetDecompiler(string assemblyFileName) => GetDecompiler(assemblyFileName, out _);
 
 		CSharpDecompiler GetDecompiler(string assemblyFileName, out DecompilerSettings settings)
 		{
 			var module = LoadInputModule(assemblyFileName);
-			var resolver = new UniversalAssemblyResolver(assemblyFileName, false, module.Metadata.DetectTargetFrameworkId());
-			foreach (var path in (ReferencePaths ?? Array.Empty<string>()))
-			{
-				resolver.AddSearchDirectory(path);
-			}
 			settings = GetSettings(module);
+			var resolver = CreateResolver(assemblyFileName, module, settings.ApplyWindowsRuntimeProjections);
 			if (!settings.ApplyWindowsRuntimeProjections)
 			{
 				// Whether the projections are wanted is only known once the settings have been
@@ -687,11 +714,10 @@ Examples:
 			bool isBaml = resourceName.EndsWith(".baml", StringComparison.OrdinalIgnoreCase);
 			if (isBaml && value is byte[] bamlBytes)
 			{
-				var resolver = new UniversalAssemblyResolver(assemblyFileName, false, module.Metadata.DetectTargetFrameworkId());
-				foreach (var path in (ReferencePaths ?? Array.Empty<string>()))
-					resolver.AddSearchDirectory(path);
+				var settings = GetSettings(module);
+				var resolver = CreateResolver(assemblyFileName, module, settings.ApplyWindowsRuntimeProjections);
 				var bamlSettings = new BamlDecompilerSettings {
-					ThrowOnAssemblyResolveErrors = GetSettings(module).ThrowOnAssemblyResolveErrors
+					ThrowOnAssemblyResolveErrors = settings.ThrowOnAssemblyResolveErrors
 				};
 
 				using var bamlStream = new MemoryStream(bamlBytes);
@@ -956,12 +982,8 @@ Examples:
 		ProjectId DecompileAsProject(string assemblyFileName, string projectFileName)
 		{
 			var module = LoadInputModule(assemblyFileName);
-			var resolver = new UniversalAssemblyResolver(assemblyFileName, false, module.Metadata.DetectTargetFrameworkId());
-			foreach (var path in (ReferencePaths ?? Array.Empty<string>()))
-			{
-				resolver.AddSearchDirectory(path);
-			}
 			var settings = GetSettings(module);
+			var resolver = CreateResolver(assemblyFileName, module, settings.ApplyWindowsRuntimeProjections);
 			var debugInfo = TryLoadPDB(module);
 			// A WPF assembly keeps its XAML as BAML, so a project exported without converting it
 			// back is missing every window and page it is made of.
