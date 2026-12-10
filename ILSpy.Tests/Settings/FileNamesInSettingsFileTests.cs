@@ -55,6 +55,7 @@ public class FileNamesInSettingsFileTests
 	};
 
 	Func<string>? savedProvider;
+	SynchronizationContext? savedContext;
 	string tempDir = "";
 	string configFile = "";
 
@@ -66,11 +67,16 @@ public class FileNamesInSettingsFileTests
 		Directory.CreateDirectory(tempDir);
 		configFile = Path.Combine(tempDir, "ILSpy.xml");
 		ILSpySettings.SettingsFilePathProvider = () => configFile;
+		// Release builds post assembly list saves to the list's creation context; without one
+		// they run inline, so no save outlives the test and races TearDown's directory delete.
+		savedContext = SynchronizationContext.Current;
+		SynchronizationContext.SetSynchronizationContext(null);
 	}
 
 	[TearDown]
 	public void TearDown()
 	{
+		SynchronizationContext.SetSynchronizationContext(savedContext);
 		ILSpySettings.SettingsFilePathProvider = savedProvider;
 		try
 		{
