@@ -35,6 +35,7 @@ using ICSharpCode.Decompiler.Util;
 using ICSharpCode.BamlDecompiler;
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.CSharp;
+using ICSharpCode.Decompiler.CSharp.OutputVisitor;
 using ICSharpCode.Decompiler.CSharp.ProjectDecompiler;
 using ICSharpCode.Decompiler.DebugInfo;
 using ICSharpCode.Decompiler.Documentation;
@@ -45,6 +46,7 @@ using ICSharpCode.Decompiler.TypeSystem;
 using ICSharpCode.ILSpyX.MermaidDiagrammer;
 using ICSharpCode.ILSpyX.Metadata;
 using ICSharpCode.ILSpyX.PdbProvider;
+using ICSharpCode.ILSpyX.Util;
 
 using McMaster.Extensions.CommandLineUtils;
 using McMaster.Extensions.CommandLineUtils.Abstractions;
@@ -94,6 +96,15 @@ Examples:
 		MemberName = nameof(DecompilerVersion))]
 	class ILSpyCmdProgram
 	{
+		/// <summary>
+		/// Replaces the console's own answer to whether stdout and stderr are terminals; null uses the console's answer.
+		/// </summary>
+		internal static bool? TerminalOverride;
+
+		static bool StdoutIsTerminal => TerminalOverride ?? !Console.IsOutputRedirected;
+
+		internal static bool StderrIsTerminal => TerminalOverride ?? !Console.IsErrorRedirected;
+
 		// https://natemcmaster.github.io/CommandLineUtils/docs/advanced/generic-host.html
 		// https://github.com/natemcmaster/CommandLineUtils/blob/main/docs/samples/dependency-injection/generic-host/Program.cs
 		public static async Task<int> Main(string[] args)
@@ -315,13 +326,25 @@ Examples:
 						DecompileAsProject(InputAssemblyNames[0], projectFileName);
 						return ExitCodeForDecompilationErrors();
 					}
-					var projects = new List<ProjectItem>();
+					// Plan every project path up front, so that a collision is reported before anything is written.
+					var projectDirectories = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+					var plannedProjects = new List<(string File, string ProjectFileName)>();
 					foreach (var file in InputAssemblyNames)
 					{
 						string projectName = Path.GetFileNameWithoutExtension(file);
 						string projectDirectoryName = PathUtilities.CleanUpDirectoryName(projectName);
-						string projectFileName = Path.Combine(outputDirectory, projectDirectoryName,
-							PathUtilities.CleanUpFileName(projectName, ".csproj"));
+						if (projectDirectories.TryGetValue(projectDirectoryName, out string previousFile))
+						{
+							app.Error.WriteLine($"Cannot create a solution because '{previousFile}' and '{file}' map to the same project directory '{projectDirectoryName}'.");
+							return ProgramExitCodes.EX_DATAERR;
+						}
+						projectDirectories.Add(projectDirectoryName, file);
+						plannedProjects.Add((file, Path.Combine(outputDirectory, projectDirectoryName,
+							PathUtilities.CleanUpFileName(projectName, ".csproj"))));
+					}
+					var projects = new List<ProjectItem>();
+					foreach (var (file, projectFileName) in plannedProjects)
+					{
 						Directory.CreateDirectory(Path.GetDirectoryName(projectFileName));
 						ProjectId projectId = DecompileAsProject(file, projectFileName);
 						projects.Add(new ProjectItem(projectFileName, projectId.PlatformName, projectId.Guid, projectId.TypeGuid));
@@ -394,7 +417,8 @@ Examples:
 					if (outputDirectory != null)
 					{
 						string outputName = Path.GetFileNameWithoutExtension(fileName);
-						output = File.CreateText(Path.Combine(outputDirectory, outputName) + ".list.txt");
+						using var listOutput = File.CreateText(Path.Combine(outputDirectory, outputName) + ".list.txt");
+						return ListContent(fileName, listOutput, kinds);
 					}
 
 					return ListContent(fileName, output, kinds);
@@ -403,7 +427,8 @@ Examples:
 				{
 					if (outputDirectory != null)
 					{
-						output = File.CreateText(Path.Combine(outputDirectory, GetCodeOutputName(fileName, ".il")));
+						using var ilOutput = File.CreateText(Path.Combine(outputDirectory, GetCodeOutputName(fileName, ".il")));
+						return ShowIL(fileName, ilOutput, app);
 					}
 
 					return ShowIL(fileName, output, app);
@@ -448,7 +473,8 @@ Examples:
 					if (outputDirectory != null)
 					{
 						string outputName = Path.GetFileNameWithoutExtension(fileName);
-						output = File.CreateText(Path.Combine(outputDirectory, outputName) + ".resources.txt");
+						using var resourcesOutput = File.CreateText(Path.Combine(outputDirectory, outputName) + ".resources.txt");
+						return ListResources(fileName, resourcesOutput);
 					}
 
 					return ListResources(fileName, output);
@@ -511,7 +537,10 @@ Examples:
 
 					if (outputDirectory != null)
 					{
-						output = File.CreateText(Path.Combine(outputDirectory, GetCodeOutputName(fileName, ".decompiled.cs")));
+						using var csharpOutput = File.CreateText(Path.Combine(outputDirectory, GetCodeOutputName(fileName, ".decompiled.cs")));
+						if (MemberIdString != null)
+							return DecompileMember(fileName, csharpOutput, MemberIdString);
+						return Decompile(fileName, csharpOutput, TypeName);
 					}
 
 					if (MemberIdString != null)
@@ -652,12 +681,14 @@ Examples:
 		int ListContent(string assemblyFileName, TextWriter output, ISet<TypeKind> kinds)
 		{
 			CSharpDecompiler decompiler = GetDecompiler(assemblyFileName);
+			bool escapeControlChars = ReferenceEquals(output, Console.Out) && StdoutIsTerminal;
 
 			foreach (var type in decompiler.TypeSystem.MainModule.TypeDefinitions)
 			{
 				if (!kinds.Contains(type.Kind))
 					continue;
-				output.WriteLine($"{type.Kind} {type.FullTypeName.ReflectionName}");
+				string name = ControlCharEscaping.EscapeControlCharsIfNeeded(type.FullTypeName.ReflectionName, escapeControlChars);
+				output.WriteLine($"{type.Kind} {name}");
 			}
 			return 0;
 		}
@@ -665,9 +696,10 @@ Examples:
 		int ListResources(string assemblyFileName, TextWriter output)
 		{
 			var module = LoadInputModule(assemblyFileName);
+			bool escapeControlChars = ReferenceEquals(output, Console.Out) && StdoutIsTerminal;
 			foreach (var path in ResourceExtensions.EnumerateResourcePaths(module))
 			{
-				output.WriteLine(path);
+				output.WriteLine(ControlCharEscaping.EscapeControlCharsIfNeeded(path, escapeControlChars));
 			}
 			return 0;
 		}
@@ -680,7 +712,7 @@ Examples:
 				app.Error.WriteLine($"Resource '{resourceName}' not found.");
 				app.Error.WriteLine("Available resources:");
 				foreach (var p in ResourceExtensions.EnumerateResourcePaths(module))
-					app.Error.WriteLine("  " + p);
+					app.Error.WriteLine("  " + ControlCharEscaping.EscapeControlCharsIfNeeded(p, StderrIsTerminal));
 				return ProgramExitCodes.EX_DATAERR;
 			}
 
@@ -756,8 +788,9 @@ Examples:
 			// The type system resolves the selection; its module is the one the handles belong to.
 			CSharpDecompiler decompiler = GetDecompiler(assemblyFileName);
 			var module = decompiler.TypeSystem.MainModule.MetadataFile;
-			output.WriteLine($"// IL code: {module.Name}");
-			var disassembler = new ReflectionDisassembler(new PlainTextOutput(output), CancellationToken.None) {
+			var textOutput = new PlainTextOutput(output);
+			textOutput.WriteLine("// IL code: " + CommentUtilities.EscapeSingleLineCommentContent(module.Name));
+			var disassembler = new ReflectionDisassembler(textOutput, CancellationToken.None) {
 				DebugInfo = decompiler.DebugInfoProvider,
 				ShowSequencePoints = ShowILSequencePointsFlag,
 			};
@@ -774,20 +807,20 @@ Examples:
 				// member is shown and why the output has to say so.
 				if (handles.Length > 1)
 				{
-					output.WriteLine($"// '{MemberIdString.Trim()}' names {handles.Length} members; all of them are shown below.");
+					textOutput.WriteLine($"// '{CommentUtilities.EscapeSingleLineCommentContent(MemberIdString.Trim())}' names {handles.Length} members; all of them are shown below.");
 					foreach (var member in handles)
 					{
-						output.WriteLine($"// {module.GetIdString(member)}");
+						textOutput.WriteLine("// " + CommentUtilities.EscapeSingleLineCommentContent(module.GetIdString(member)));
 					}
-					output.WriteLine();
+					textOutput.WriteLine();
 				}
 
 				bool first = true;
 				foreach (var member in handles)
 				{
 					if (!first)
-						output.WriteLine();
-					DisassembleEntity(disassembler, module, member, output);
+						textOutput.WriteLine();
+					DisassembleEntity(disassembler, module, member, textOutput);
 					first = false;
 				}
 				return 0;
@@ -812,7 +845,7 @@ Examples:
 		/// Writes one entity the way the UI's IL view does: a property or event is followed by
 		/// its accessor methods, since the entity definition alone carries no code.
 		/// </summary>
-		static void DisassembleEntity(ReflectionDisassembler disassembler, MetadataFile module, EntityHandle handle, TextWriter output)
+		static void DisassembleEntity(ReflectionDisassembler disassembler, MetadataFile module, EntityHandle handle, ITextOutput output)
 		{
 			switch (handle.Kind)
 			{
@@ -1016,10 +1049,10 @@ Examples:
 			if (handles.Length > 1)
 			{
 				var metadataFile = decompiler.TypeSystem.MainModule.MetadataFile;
-				output.WriteLine($"// '{idOrToken.Trim()}' names {handles.Length} members; all of them are shown below.");
+				output.WriteLine($"// '{CommentUtilities.EscapeSingleLineCommentContent(idOrToken.Trim())}' names {handles.Length} members; all of them are shown below.");
 				foreach (var member in handles)
 				{
-					output.WriteLine($"// {metadataFile.GetIdString(member)}");
+					output.WriteLine("// " + CommentUtilities.EscapeSingleLineCommentContent(metadataFile.GetIdString(member)));
 				}
 				output.WriteLine();
 			}
@@ -1294,7 +1327,7 @@ Examples:
 			if (matches.Count > 1)
 			{
 				error = $"The type name '{typeName}' is ambiguous between:{Environment.NewLine}"
-					+ string.Join(Environment.NewLine, matches.Select(t => "    " + t.FullTypeName.ReflectionName))
+					+ string.Join(Environment.NewLine, matches.Select(t => "    " + ControlCharEscaping.EscapeControlCharsIfNeeded(t.FullTypeName.ReflectionName, StderrIsTerminal)))
 					+ $"{Environment.NewLine}Specify the full reflection name (including the `n generic-arity suffix).";
 			}
 			return false;
@@ -1322,7 +1355,7 @@ Examples:
 			if (suggestions.Count > 0)
 			{
 				message += $"{Environment.NewLine}Did you mean one of the following?{Environment.NewLine}"
-					+ string.Join(Environment.NewLine, suggestions.Select(n => "    " + n));
+					+ string.Join(Environment.NewLine, suggestions.Select(n => "    " + ControlCharEscaping.EscapeControlCharsIfNeeded(n, StderrIsTerminal)));
 			}
 			return message;
 		}
@@ -1386,16 +1419,33 @@ Examples:
 					}
 
 					var manifest = SingleFileBundle.ReadManifest(packageView, bundleHeaderOffset);
+					// Every output path is resolved before anything is written, so that a numbered name
+					// for a colliding entry never takes the path of an entry that comes later.
+					var plannedEntries = new List<(SingleFileBundle.Entry Entry, string Target)>();
+					string outputDirectoryPrefix = Path.EndsInDirectorySeparator(outputDirectory) ? outputDirectory : outputDirectory + Path.DirectorySeparatorChar;
 					foreach (var entry in manifest.Entries)
 					{
-						Stream contents;
-
-						if (entry.RelativePath.Replace('\\', '/').Contains("../", StringComparison.Ordinal) || Path.IsPathRooted(entry.RelativePath))
+						// Rooted names and names with NUL are refused before resolving. Otherwise the resolved
+						// path decides, since ".." segments and platform path normalization only show up there.
+						// The comparison is ordinal, so a name that leaves the directory and re-enters it with
+						// different casing is refused.
+						string target = entry.RelativePath.Contains('\0') || Path.IsPathRooted(entry.RelativePath)
+							? null
+							: Path.GetFullPath(Path.Combine(outputDirectory, entry.RelativePath));
+						if (target == null || !target.StartsWith(outputDirectoryPrefix, StringComparison.Ordinal))
 						{
-							app.Error.WriteLine($"Skipping single-file entry '{entry.RelativePath}' because it might refer to a location outside of the bundle output directory.");
+							string entryName = ControlCharEscaping.EscapeControlCharsIfNeeded(entry.RelativePath, StderrIsTerminal);
+							app.Error.WriteLine($"Skipping single-file entry '{entryName}' because it might refer to a location outside of the bundle output directory.");
 							continue;
 						}
-
+						plannedEntries.Add((entry, target));
+					}
+					var entryTargets = plannedEntries.Select(e => e.Target).ToHashSet(StringComparer.OrdinalIgnoreCase);
+					var writtenFiles = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+					var collisionSuffixes = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+					foreach (var (entry, originalTarget) in plannedEntries)
+					{
+						Stream contents;
 						if (entry.CompressedSize == 0)
 						{
 							contents = new UnmanagedMemoryStream(packageView.SafeMemoryMappedViewHandle, entry.Offset, entry.Size);
@@ -1411,7 +1461,8 @@ Examples:
 
 							if (decompressedStream.Length != entry.Size)
 							{
-								app.Error.WriteLine($"Corrupted single-file entry '{entry.RelativePath}'. Declared decompressed size '{entry.Size}' is not the same as actual decompressed size '{decompressedStream.Length}'.");
+								string entryName = ControlCharEscaping.EscapeControlCharsIfNeeded(entry.RelativePath, StderrIsTerminal);
+								app.Error.WriteLine($"Corrupted single-file entry '{entryName}'. Declared decompressed size '{entry.Size}' is not the same as actual decompressed size '{decompressedStream.Length}'.");
 								return ProgramExitCodes.EX_DATAERR;
 							}
 
@@ -1419,7 +1470,23 @@ Examples:
 							contents = decompressedStream;
 						}
 
-						string target = Path.Combine(outputDirectory, entry.RelativePath);
+						string target = originalTarget;
+						if (!writtenFiles.Add(target))
+						{
+							string targetDirectory = Path.GetDirectoryName(originalTarget);
+							string fileName = Path.GetFileNameWithoutExtension(originalTarget);
+							string extension = Path.GetExtension(originalTarget);
+							if (!collisionSuffixes.TryGetValue(originalTarget, out int suffix))
+								suffix = 2;
+							do
+							{
+								target = Path.Combine(targetDirectory, $"{fileName}.{suffix++}{extension}");
+							} while (entryTargets.Contains(target) || !writtenFiles.Add(target));
+							collisionSuffixes[originalTarget] = suffix;
+							string entryName = ControlCharEscaping.EscapeControlCharsIfNeeded(entry.RelativePath, StderrIsTerminal);
+							string outputName = ControlCharEscaping.EscapeControlCharsIfNeeded(target, StderrIsTerminal);
+							app.Error.WriteLine($"Single-file entry '{entryName}' maps to an existing output file; writing it to '{outputName}' instead.");
+						}
 						Directory.CreateDirectory(Path.GetDirectoryName(target));
 						using (var fileStream = File.Create(target))
 						{

@@ -55,6 +55,10 @@ namespace ICSharpCode.ILSpyCmd.Tests
 		string traversalBundlePath;
 		string traversalEntryName;
 		const string traversalConfigContent = "sensitive config content";
+		string bundleWithCollidingEntriesPath;
+		string bundleWithUnsafeEntriesPath;
+		string[] unsafeEntryNames;
+		static readonly byte[] sample2Bytes = Encoding.UTF8.GetBytes("contents of the Sample.2.dll entry");
 
 		[OneTimeSetUp]
 		public void CreateBundles()
@@ -63,6 +67,7 @@ namespace ICSharpCode.ILSpyCmd.Tests
 			Directory.CreateDirectory(tempDirectory);
 			bundlePath = Path.Combine(tempDirectory, "SampleApp.exe");
 			bundleWithoutRuntimeConfigPath = Path.Combine(tempDirectory, "SampleAppV1.exe");
+			bundleWithCollidingEntriesPath = Path.Combine(tempDirectory, "SampleAppWithCollidingEntries.exe");
 			WriteBundle(bundlePath, withRuntimeConfig: true);
 			WriteBundle(bundleWithoutRuntimeConfigPath, withRuntimeConfig: false);
 			traversalEntryName = Path.Combine(tempDirectory, "outside", "Victim.dll");
@@ -70,6 +75,10 @@ namespace ICSharpCode.ILSpyCmd.Tests
 			File.WriteAllText(traversalEntryName + ".config", traversalConfigContent);
 			traversalBundlePath = Path.Combine(tempDirectory, "TraversalApp.exe");
 			WriteBundle(traversalBundlePath, withRuntimeConfig: true, sampleEntryName: traversalEntryName);
+			WriteBundle(bundleWithCollidingEntriesPath, withRuntimeConfig: false, duplicateEntryName: "./Sample.dll");
+			bundleWithUnsafeEntriesPath = Path.Combine(tempDirectory, "SampleAppWithUnsafeEntries.exe");
+			unsafeEntryNames = ["x\0../y.dll", "z\0.dll", "..", "x/..", "x/../../Escaped.dll", Path.Combine(tempDirectory, "Escaped.dll")];
+			WriteBundle(bundleWithUnsafeEntriesPath, withRuntimeConfig: false, extraEntryNames: unsafeEntryNames);
 		}
 
 		[OneTimeTearDown]
@@ -80,10 +89,11 @@ namespace ICSharpCode.ILSpyCmd.Tests
 		}
 
 		/// <summary>
-		/// Writes a bundle containing two managed assemblies (both copies of this test assembly)
-		/// and, optionally, the runtime-config entry that identifies "Sample.dll" as the app.
+		/// Writes a bundle containing two managed assemblies (both copies of this test assembly),
+		/// an optional colliding entry followed by an entry named "Sample.2.dll" with
+		/// <see cref="sample2Bytes"/>, optional extra entries, and optionally the runtime-config entry.
 		/// </summary>
-		static void WriteBundle(string path, bool withRuntimeConfig, string sampleEntryName = "Sample.dll")
+		static void WriteBundle(string path, bool withRuntimeConfig, string sampleEntryName = "Sample.dll", string duplicateEntryName = null, string[] extraEntryNames = null)
 		{
 			byte[] assemblyBytes = File.ReadAllBytes(testAssemblyPath);
 			var entries = new List<(string Name, SingleFileBundle.FileType Type, long Offset, long Size)>();
@@ -104,6 +114,17 @@ namespace ICSharpCode.ILSpyCmd.Tests
 
 			WriteEntry(sampleEntryName, SingleFileBundle.FileType.Assembly, assemblyBytes);
 			WriteEntry("Helper.dll", SingleFileBundle.FileType.Assembly, assemblyBytes);
+			if (duplicateEntryName != null)
+			{
+				// The entry that owns the first numbered name comes after the duplicate, so the
+				// duplicate must not be renamed to it.
+				WriteEntry(duplicateEntryName, SingleFileBundle.FileType.Assembly, assemblyBytes);
+				WriteEntry("Sample.2.dll", SingleFileBundle.FileType.Assembly, sample2Bytes);
+			}
+			foreach (string name in extraEntryNames ?? [])
+			{
+				WriteEntry(name, SingleFileBundle.FileType.Assembly, assemblyBytes);
+			}
 			if (withRuntimeConfig)
 			{
 				WriteEntry("Sample.runtimeconfig.json", SingleFileBundle.FileType.RuntimeConfigJson,
@@ -253,6 +274,36 @@ namespace ICSharpCode.ILSpyCmd.Tests
 			Assert.That(result.ExitCode, Is.EqualTo(0), result.Error);
 			Assert.That(File.Exists(Path.Combine(outputDir, "Sample.dll")), Is.True);
 			Assert.That(File.Exists(Path.Combine(outputDir, "Helper.dll")), Is.True);
+		}
+
+		[Test]
+		public async Task DumpPackageWritesCollidingEntryNamesToDistinctFiles()
+		{
+			string outputDirectory = Path.Combine(tempDirectory, "colliding-output");
+			var result = await RunAsync(bundleWithCollidingEntriesPath, "-d", "-o", outputDirectory);
+
+			Assert.That(result.ExitCode, Is.EqualTo(0), result.Error);
+			Assert.That(File.Exists(Path.Combine(outputDirectory, "Sample.dll")), Is.True);
+			Assert.That(File.Exists(Path.Combine(outputDirectory, "Sample.2.dll")), Is.True);
+			Assert.That(File.Exists(Path.Combine(outputDirectory, "Sample.3.dll")), Is.True);
+			Assert.That(File.ReadAllBytes(Path.Combine(outputDirectory, "Sample.dll")), Is.EqualTo(File.ReadAllBytes(testAssemblyPath)));
+			Assert.That(File.ReadAllBytes(Path.Combine(outputDirectory, "Sample.2.dll")), Is.EqualTo(sample2Bytes));
+			Assert.That(File.ReadAllBytes(Path.Combine(outputDirectory, "Sample.3.dll")), Is.EqualTo(File.ReadAllBytes(testAssemblyPath)));
+			Assert.That(result.Error, Does.Contain("Sample.3.dll"));
+		}
+
+		[Test]
+		public async Task DumpPackageSkipsEntriesThatResolveOutsideTheOutputDirectory()
+		{
+			string outputDirectory = Path.Combine(tempDirectory, "unsafe-output");
+			var result = await RunAsync(bundleWithUnsafeEntriesPath, "-d", "-o", outputDirectory);
+
+			Assert.That(result.ExitCode, Is.EqualTo(0), result.Error);
+			int skipped = result.Error.Split("Skipping single-file entry").Length - 1;
+			Assert.That(skipped, Is.EqualTo(unsafeEntryNames.Length), result.Error);
+			Assert.That(File.Exists(Path.Combine(outputDirectory, "Sample.dll")), Is.True);
+			Assert.That(File.Exists(Path.Combine(outputDirectory, "Helper.dll")), Is.True);
+			Assert.That(File.Exists(Path.Combine(tempDirectory, "Escaped.dll")), Is.False);
 		}
 
 		[Test]

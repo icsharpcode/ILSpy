@@ -26,6 +26,7 @@ using System.Text;
 using System.Text.Json;
 
 using ICSharpCode.ILSpyX.PdbProvider;
+using ICSharpCode.ILSpyX.Util;
 
 using Mono.Cecil;
 using Mono.Cecil.Cil;
@@ -110,7 +111,7 @@ namespace ICSharpCode.ILSpyX.Metadata
 			if (asJson)
 				WriteJson(output, module, assemblyName, documents, methods);
 			else
-				WriteText(output, module, assemblyName, documents, methods);
+				WriteText(new ControlCharEscaping.Writer(output), module, assemblyName, documents, methods);
 		}
 
 		/// <summary>
