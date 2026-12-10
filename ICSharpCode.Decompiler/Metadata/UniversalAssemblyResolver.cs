@@ -116,6 +116,8 @@ namespace ICSharpCode.Decompiler.Metadata
 		{
 			public int ScopeCount;
 			public readonly ConcurrentDictionary<string, string> VersionFolders = new ConcurrentDictionary<string, string>();
+			// The VS add-in links this file without MetadataFile and Util.Platform, and it has no
+			// Resolve/ResolveModule, the only users of this cache.
 #if !VSADDIN
 			public readonly ConcurrentDictionary<string, Lazy<MetadataFile>> LoadedFiles =
 				new ConcurrentDictionary<string, Lazy<MetadataFile>>(Util.Platform.FileNameComparer);
