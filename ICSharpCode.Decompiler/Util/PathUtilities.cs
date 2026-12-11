@@ -467,7 +467,7 @@ namespace ICSharpCode.Decompiler.Util
 		/// </summary>
 		/// <param name="fileName">The sanitized relative path whose final component gets the suffix.</param>
 		/// <param name="suffix">The number distinguishing this name from the one it collided with.</param>
-		internal static string AppendFileNameSuffix(string fileName, int suffix)
+		public static string AppendFileNameSuffix(string fileName, int suffix)
 		{
 			string directory = Path.GetDirectoryName(fileName) ?? string.Empty;
 			string marker = "_" + suffix.ToString(CultureInfo.InvariantCulture);

@@ -76,4 +76,44 @@ public class ExtractPackageEntryTests
 			Directory.Delete(dir, recursive: true);
 		}
 	}
+
+	[AvaloniaTest]
+	public async Task Extracting_colliding_entries_keeps_long_names_within_the_file_name_limit()
+	{
+		// '+' and '&' both sanitize to '_', so the two entries claim the same name on disk, and
+		// that name is already as long as a file name can be once it carries the inert extension.
+		string dir = Directory.CreateDirectory(
+			Path.Combine(Path.GetTempPath(), "ILSpy.Tests.Extract", Guid.NewGuid().ToString("N"))).FullName;
+		try
+		{
+			string packagePath = Path.Combine(dir, "package.zip");
+			string longName = new string('a', 249) + ".user";
+			using (var zip = ZipFile.Open(packagePath, ZipArchiveMode.Create))
+			{
+				foreach (string name in new[] { "+" + longName, "&" + longName })
+				{
+					using var writer = new StreamWriter(zip.CreateEntry(name).Open());
+					writer.Write(name);
+				}
+			}
+			var (_, vm) = await TestHarness.BootAsync();
+			var package = await vm.OpenAssemblyAsync(packagePath);
+			var packageNode = vm.AssemblyTreeModel.FindAssemblyNode(package);
+			((object?)packageNode).Should().NotBeNull();
+
+			string target = Path.Combine(dir, "out");
+			await ExtractPackageEntryContextMenuEntry.SaveAsync(
+				vm.DockWorkspace, new SharpTreeNode[] { packageNode! }, target, isFile: false);
+
+			Directory.GetFiles(target, "*", SearchOption.AllDirectories)
+				.Should().BeEquivalentTo(new[] {
+					Path.Combine(target, "_" + new string('a', 244) + ".user.bin"),
+					Path.Combine(target, "_" + new string('a', 244) + ".use_2.bin")
+				});
+		}
+		finally
+		{
+			Directory.Delete(dir, recursive: true);
+		}
+	}
 }

@@ -124,7 +124,7 @@ namespace ICSharpCode.ILSpy.Commands
 					{
 						index++;
 						fileNameCounts[actualFileName] = index;
-						actualFileName = Path.ChangeExtension(actualFileName, index + Path.GetExtension(actualFileName));
+						actualFileName = PathUtilities.AppendFileNameSuffix(actualFileName, index);
 					}
 					if (!fileNameCounts.ContainsKey(actualFileName))
 						fileNameCounts[actualFileName] = 1;
