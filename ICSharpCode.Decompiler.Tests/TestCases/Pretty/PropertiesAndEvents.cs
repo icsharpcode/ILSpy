@@ -115,10 +115,10 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 
 			event EventHandler IChange.Changed {
 				add {
-					Changed = (EventHandler)Delegate.Combine(Changed, value);
+					Changed += value;
 				}
 				remove {
-					Changed = (EventHandler)Delegate.Remove(Changed, value);
+					Changed -= value;
 				}
 			}
 		}
