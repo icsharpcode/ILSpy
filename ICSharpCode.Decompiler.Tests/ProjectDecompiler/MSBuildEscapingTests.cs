@@ -18,6 +18,8 @@
 
 using System;
 using System.IO;
+using System.Reflection.PortableExecutable;
+using System.Threading.Tasks;
 
 using ICSharpCode.Decompiler.CSharp;
 using ICSharpCode.Decompiler.CSharp.ProjectDecompiler;
@@ -74,6 +76,77 @@ public sealed class MSBuildEscapingTests
 		return MSBuildEscaping.Escape(value);
 	}
 
+	/// <summary>
+	/// Only what MSBuild cannot quote for a tool command line is replaced: a trailing backslash
+	/// and line breaks. A double quote stays, and a run of n backslashes before one is written as
+	/// 2n-1, which MSBuild's quoting turns into the 2n+1 the compiler reads back as n. A backslash
+	/// anywhere else is ordinary and stays.
+	/// </summary>
+	[TestCase("a \"b\\", ExpectedResult = "a \"b_")]
+	[TestCase("x\\\\", ExpectedResult = "x\\_")]
+	[TestCase("a\\\"b", ExpectedResult = "a\\\"b")]
+	[TestCase("a\\\\\"b", ExpectedResult = "a\\\\\\\"b")]
+	[TestCase("a\\\\\\\"b\\c", ExpectedResult = "a\\\\\\\\\\\"b\\c")]
+	[TestCase("a\r\n/analyzer:x.dll\t", ExpectedResult = "a__/analyzer:x.dll%09")]
+	[TestCase("", ExpectedResult = "")]
+	[TestCase("Images\\logo 100%.png", ExpectedResult = "Images\\logo 100%25.png")]
+	public string ItemMetadataLosesWhatToolCommandLinesCannotQuote(string value)
+	{
+		return MSBuildEscaping.EscapeItemMetadata(value);
+	}
+
+	/// <summary>
+	/// HintPath is item metadata as well: the Csc task appends it to "/reference:". It names a file
+	/// that exists, so an offending character cannot be replaced. A reference whose file name holds
+	/// a line break is written without a HintPath.
+	/// </summary>
+	[TestCase(true)]
+	[TestCase(false)]
+	public void ReferencedFileNamesCannotSmuggleCompilerOptionsIntoHintPath(bool sdkStyleProject)
+	{
+		IProjectFileWriter writer = sdkStyleProject ? ProjectFileWriterSdkStyle.Default : ProjectFileWriterDefault.Instance;
+		string Export(string referencedFileName)
+		{
+			StringWriter output = new();
+			string path = Path.Combine(Environment.CurrentDirectory, "lib", referencedFileName);
+			using PEFile referenced = new(path, File.OpenRead("ICSharpCode.Decompiler.dll"), PEStreamOptions.PrefetchEntireImage);
+			ProjectInfo project = new() {
+				AssemblyResolver = new FixedResolver(referenced),
+				AssemblyReferenceClassifier = new NoGacClassifier()
+			};
+			writer.Write(output, project, Array.Empty<ProjectItemInfo>(), new PEFile("ICSharpCode.Decompiler.dll"));
+			return output.ToString();
+		}
+
+		string hostile = Export("x\n-analyzer:y.dll\n-nowarn:z.dll");
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(Export("Dep.dll"), Does.Contain("Dep.dll</HintPath>"));
+			Assert.That(hostile, Does.Contain("<Reference Include="));
+			Assert.That(hostile, Does.Not.Contain("HintPath"));
+			Assert.That(hostile, Does.Not.Contain("-analyzer:"));
+		}
+	}
+
+	/// <summary>
+	/// A path keeps its HintPath unless it holds a line break, which ends the "/reference:"
+	/// argument, or a character that makes .NET Framework MSBuild throw instead of leaving the
+	/// reference unresolved. A colon, an asterisk and a question mark are ordinary in Unix names.
+	/// </summary>
+	[TestCase("lib/Dep.dll", ExpectedResult = "lib/Dep.dll")]
+	[TestCase("C:\\Program Files\\Dep (x86)\\Dep.dll", ExpectedResult = "C:\\Program Files\\Dep %28x86%29\\Dep.dll")]
+	[TestCase("Builds 12:11/Dep.dll", ExpectedResult = "Builds 12:11/Dep.dll")]
+	[TestCase("lib/a*b?.dll", ExpectedResult = "lib/a%2Ab%3F.dll")]
+	[TestCase("lib/x\n-analyzer.dll", ExpectedResult = null)]
+	[TestCase("lib/a\"b.dll", ExpectedResult = null)]
+	[TestCase("lib/a<b.dll", ExpectedResult = null)]
+	[TestCase("lib/a>b.dll", ExpectedResult = null)]
+	[TestCase("lib/a|b.dll", ExpectedResult = null)]
+	public string HintPathIsOmittedForWhatBuildsCannotTake(string path)
+	{
+		return MSBuildEscaping.EscapeHintPath(path);
+	}
+
 	[Test]
 	public void PathLikeAssemblyNamesBecomeSingleProjectName()
 	{
@@ -89,13 +162,28 @@ public sealed class MSBuildEscapingTests
 
 	sealed class ProjectInfo : IProjectInfoProvider
 	{
-		public IAssemblyResolver AssemblyResolver => new UniversalAssemblyResolver(null, false, null);
-		public IAssemblyReferenceClassifier AssemblyReferenceClassifier => new AssemblyReferenceClassifier();
+		public IAssemblyResolver AssemblyResolver { get; init; } = new UniversalAssemblyResolver(null, false, null);
+		public IAssemblyReferenceClassifier AssemblyReferenceClassifier { get; init; } = new AssemblyReferenceClassifier();
 		public IDecompilerTypeSystem TypeSystem => null;
 		public LanguageVersion LanguageVersion => LanguageVersion.CSharp1;
 		public bool CheckForOverflowUnderflow => false;
 		public Guid ProjectGuid { get; } = Guid.NewGuid();
 		public string TargetDirectory => Environment.CurrentDirectory;
 		public string StrongNameKeyFile => null;
+	}
+
+	/// <summary>Resolves every reference to the same module.</summary>
+	sealed class FixedResolver(MetadataFile file) : IAssemblyResolver
+	{
+		public MetadataFile Resolve(IAssemblyReference reference) => file;
+		public MetadataFile ResolveModule(MetadataFile mainModule, string moduleName) => null;
+		public Task<MetadataFile> ResolveAsync(IAssemblyReference reference) => Task.FromResult(file);
+		public Task<MetadataFile> ResolveModuleAsync(MetadataFile mainModule, string moduleName) => Task.FromResult<MetadataFile>(null);
+		public IDisposable BeginSnapshot() => null;
+	}
+
+	sealed class NoGacClassifier : AssemblyReferenceClassifier
+	{
+		public override bool IsGacAssembly(IAssemblyReference reference) => false;
 	}
 }

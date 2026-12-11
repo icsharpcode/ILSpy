@@ -159,9 +159,10 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 						w.WriteStartElement("Reference");
 						w.WriteAttributeString("Include", MSBuildEscaping.EscapeAssemblyName(r.Name));
 						var asm = project.AssemblyResolver.Resolve(r);
-						if (asm != null && !project.AssemblyReferenceClassifier.IsGacAssembly(r))
+						if (asm != null && !project.AssemblyReferenceClassifier.IsGacAssembly(r)
+							&& MSBuildEscaping.EscapeHintPath(asm.FileName) is { } hintPath)
 						{
-							w.WriteElementString("HintPath", MSBuildEscaping.Escape(asm.FileName));
+							w.WriteElementString("HintPath", hintPath);
 						}
 						w.WriteEndElement();
 					}
@@ -181,7 +182,7 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 							// export targets when the toolchain predates that, so the metadata goes where
 							// every non-SDK project keeps it: in child elements.
 							foreach (var (key, value) in item.AdditionalProperties)
-								w.WriteElementString(key, MSBuildEscaping.Escape(value));
+								w.WriteElementString(key, MSBuildEscaping.EscapeItemMetadata(value));
 						}
 						w.WriteEndElement();
 					}
