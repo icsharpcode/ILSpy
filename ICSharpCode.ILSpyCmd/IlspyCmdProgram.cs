@@ -1386,6 +1386,7 @@ Examples:
 					}
 
 					var manifest = SingleFileBundle.ReadManifest(packageView, bundleHeaderOffset);
+					var fileNameCounts = new Dictionary<string, int>(Platform.FileNameComparer);
 					foreach (var entry in manifest.Entries)
 					{
 						Stream contents;
@@ -1419,7 +1420,17 @@ Examples:
 							contents = decompressedStream;
 						}
 
-						string target = Path.Combine(outputDirectory, entry.RelativePath);
+						// A folder of entries under their own names can be a Git repository or a build root.
+						// Sanitizing is not injective, so a name already written gets a numeric suffix.
+						string fileName = PathUtilities.SanitizeProjectResourcePath(entry.RelativePath);
+						while (fileNameCounts.TryGetValue(fileName, out int index))
+						{
+							index++;
+							fileNameCounts[fileName] = index;
+							fileName = PathUtilities.AppendFileNameSuffix(fileName, index);
+						}
+						fileNameCounts.Add(fileName, 1);
+						string target = Path.Combine(outputDirectory, fileName);
 						Directory.CreateDirectory(Path.GetDirectoryName(target));
 						using (var fileStream = File.Create(target))
 						{
