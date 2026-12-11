@@ -16,7 +16,9 @@
 // OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
+using System;
 using System.IO;
+using System.Security.Cryptography;
 using System.Threading.Tasks;
 
 using NUnit.Framework;
@@ -134,6 +136,21 @@ namespace ICSharpCode.ILSpyCmd.Tests
 
 			Assert.That(result.ExitCode, Is.EqualTo(0), result.Error);
 			Assert.That(File.Exists(Path.Combine(tempDirectory, Path.GetFileNameWithoutExtension(testAssemblyPath) + ".pdb")), Is.True);
+		}
+
+		[Test]
+		public async Task GeneratePdbWithProjectReferencesTheProjectSources()
+		{
+			var result = await RunAsync(testAssemblyPath, "-p", "-genpdb", "-o", tempDirectory);
+			Assert.That(result.ExitCode, Is.EqualTo(0), result.Error);
+
+			var pdbFile = Path.Combine(tempDirectory, Path.GetFileNameWithoutExtension(testAssemblyPath) + ".pdb");
+			var sampleFile = Path.Combine(tempDirectory, "ICSharpCode.ILSpyCmd.Tests", "MemberOptionSample.cs");
+			var hash = Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(sampleFile)));
+
+			var pdb = await RunAsync(testAssemblyPath, "--dump-pdb", "-usepdb:" + pdbFile);
+			Assert.That(pdb.ExitCode, Is.EqualTo(0), pdb.Error);
+			Assert.That(pdb.Output, Does.Contain($"  {sampleFile}{Environment.NewLine}    language=CSharp hashAlgorithm=SHA256 hash={hash}"));
 		}
 
 		[Test]
