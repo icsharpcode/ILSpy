@@ -811,7 +811,7 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 						// perform copy propagation: (unlike CopyPropagation.Propagate(), copy the ldobj arguments as well)
 						foreach (var expr in store.Variable.LoadInstructions.ToArray())
 						{
-							expr.ReplaceWith(store.Value.Clone());
+							expr.ReplaceWith(store.Value.CloneWithILRange(expr));
 						}
 						body.EntryPoint.Instructions.RemoveAt(i--);
 					}
@@ -1344,6 +1344,7 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 				else if (decompiledFinallyMethods.TryGetValue(finallyMethod, out var decompiledMethod))
 				{
 					finallyBlock = decompiledMethod.function.Body;
+					SetInlinedFinallyILRanges(finallyBlock, block);
 					var vars = decompiledMethod.function.Variables.ToArray();
 					decompiledMethod.function.Variables.Clear();
 					iteratorFunction.Variables.AddRange(vars);
@@ -1443,6 +1444,7 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 				{
 					context.Step("Inline " + finallyMethod.FullName + " into finally", tryFinally);
 					var finallyFunction = CreateILAst((MethodDefinitionHandle)finallyMethod.MetadataToken, context);
+					SetInlinedFinallyILRanges(finallyFunction.Body, entryPoint.Instructions[0]);
 					tryFinally.FinallyBlock = finallyFunction.Body;
 					var variables = finallyFunction.Variables.ToArray();
 					finallyFunction.Variables.Clear();
@@ -1528,6 +1530,17 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 				}
 			}
 			context.StepEndGroup(keepIfEmpty: true);
+		}
+
+		private void SetInlinedFinallyILRanges(ILInstruction body, ILInstruction call)
+		{
+			foreach (var inst in body.Descendants)
+			{
+				if (inst is Block or BlockContainer)
+					inst.SetILRange(call);
+				else
+					inst.SetILRange(new Interval());
+			}
 		}
 
 		#endregion

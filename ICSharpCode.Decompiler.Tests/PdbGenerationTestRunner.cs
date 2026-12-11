@@ -626,7 +626,7 @@ namespace ICSharpCode.Decompiler.Tests
 				expected = PdbSequencePoints.Read(compilerPdb);
 
 			// Oracle-free structural check on the decompiler's own PDB.
-			string wellFormed = PdbSequencePoints.CheckWellFormed(actual, methodNames);
+			string wellFormed = PdbSequencePoints.CheckWellFormed(actual, methodNames, PdbSequencePoints.ReadInstructionOffsets(peFileName));
 			Assert.That(wellFormed, Is.Empty, "the reconstructed PDB is not well-formed:\n" + wellFormed);
 
 			string residual = PdbSequencePoints.CompareBreakpointMaps(

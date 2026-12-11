@@ -857,14 +857,28 @@ namespace ICSharpCode.Decompiler.IL
 		}
 
 		/// <summary>
-		/// Creates a deep clone of the ILInstruction.
+		/// Creates a deep clone of the ILInstruction keeping the original IL ranges.
 		/// </summary>
 		/// <remarks>
 		/// It is valid to clone nodes with stale positions (see remarks on <c>Parent</c>);
 		/// the result of such a clone will not contain any stale positions (nodes at
 		/// multiple positions will be cloned once per position).
 		/// </remarks>
+		/// <seealso cref="CloneWithILRange(ILInstruction)"/>
 		public abstract ILInstruction Clone();
+
+		/// <summary>
+		/// Creates a deep clone of the ILInstruction, taking IL ranges from some other instruction.
+		/// </summary>
+		/// <seealso cref="Clone()"/>
+		public ILInstruction CloneWithILRange(ILInstruction replaced)
+		{
+			var clone = Clone();
+			foreach (var inst in clone.Descendants)
+				inst.ILRange = default;
+			clone.ILRange = replaced.ILRange;
+			return clone;
+		}
 
 		/// <summary>
 		/// Creates a shallow clone of the ILInstruction.

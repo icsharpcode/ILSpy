@@ -165,6 +165,7 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 					{
 						// Replace branches to 'return blocks' with the return instruction
 						context.Step("Replace branch to return with return", branch);
+						// TODO: should use CloneWithILRange but that breaks some decompilation passes
 						branch.ReplaceWith(targetBlock.Instructions[0].Clone());
 					}
 					else if (branch.TargetContainer != branch.Ancestors.OfType<BlockContainer>().First() && targetBlock.IncomingEdgeCount == 1)

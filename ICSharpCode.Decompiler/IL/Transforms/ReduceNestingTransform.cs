@@ -195,7 +195,7 @@ namespace ICSharpCode.Decompiler.IL
 					return;
 
 				context.Step("Replace leave with keyword exit", ifInst.TrueInst);
-				var keywordExitClone = keywordExit.Clone();
+				var keywordExitClone = keywordExit.CloneWithILRange(block.Instructions.Last());
 				block.Instructions.Last().ReplaceWith(keywordExitClone);
 				context.EndStep(keywordExitClone);
 			}
@@ -236,7 +236,7 @@ namespace ICSharpCode.Decompiler.IL
 				{
 					Debug.Assert(ifInst.TrueInst is Leave);
 					context.Step("Replace leave with keyword exit", ifInst.TrueInst);
-					var exitClone = exitInst.Clone();
+					var exitClone = exitInst.CloneWithILRange(ifInst.TrueInst);
 					ifInst.TrueInst.ReplaceWith(exitClone);
 					context.EndStep(exitClone);
 				}
@@ -345,7 +345,7 @@ namespace ICSharpCode.Decompiler.IL
 			// replace all break; statements with the exitInst
 			var leaveInstructions = switchContainer.Descendants.Where(inst => inst.MatchLeave(switchContainer));
 			foreach (var leaveInst in leaveInstructions.ToArray())
-				leaveInst.ReplaceWith(exitInst.Clone());
+				leaveInst.ReplaceWith(exitInst.CloneWithILRange(leaveInst));
 
 			// replace the default section branch with a break;
 			defaultSection.Body.ReplaceWith(new Leave(switchContainer));

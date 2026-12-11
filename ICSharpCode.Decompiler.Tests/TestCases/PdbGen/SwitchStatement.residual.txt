@@ -1,5 +1,4 @@
 0x06000001 SwitchStatement.Classify
-  + decompiler only: (6,2)-(6,3)
   + decompiler only: (7,3)-(7,13)
   + decompiler only: hidden after (7,3)-(7,13)
   - compiler only: hidden at method start
