@@ -72,6 +72,44 @@ public sealed class PackageSidecarTests
 		Assert.That(pdb!.TryOpenStream()!.Length, Is.EqualTo(3));
 	}
 
+	[Test]
+	public void FolderTree_SplitsOnEitherSeparatorAndIgnoresALeadingOne()
+	{
+		var package = new LoadedPackage(LoadedPackage.PackageKind.Zip, new[] {
+			new TestEntry("lib/net8.0/Foo.dll", Array.Empty<byte>()),
+			new TestEntry(@"lib\net8.0\Bar.dll", Array.Empty<byte>()),
+			new TestEntry("/lib/Baz.dll", Array.Empty<byte>()),
+			new TestEntry("Root.dll", Array.Empty<byte>()),
+			new TestEntry("lib/", Array.Empty<byte>()),
+		});
+
+		Assert.That(package.RootFolder.Entries.Select(e => e.Name), Is.EqualTo(new[] { "Root.dll" }));
+		var lib = package.RootFolder.Folders.Single();
+		Assert.That(lib.Name, Is.EqualTo("lib"));
+		Assert.That(lib.Entries.Select(e => e.Name), Is.EqualTo(new[] { "Baz.dll" }));
+		var net8 = lib.Folders.Single();
+		Assert.That(net8.Name, Is.EqualTo("net8.0"));
+		Assert.That(net8.Parent, Is.SameAs(lib));
+		Assert.That(net8.Entries.Select(e => e.Name), Is.EqualTo(new[] { "Foo.dll", "Bar.dll" }));
+		Assert.That(net8.Entries[0].FullName, Is.EqualTo("lib/net8.0/Foo.dll"));
+	}
+
+	[Test]
+	public void FolderTree_AllocatesInProportionToTheEntryName()
+	{
+		// 200 folders with names of 5,000 characters: the full paths of those folders add up
+		// to 100 times the length of the entry name.
+		string name = string.Concat(Enumerable.Repeat(new string('a', 5000) + "/", 200)) + "Foo.dll";
+		var entries = new[] { new TestEntry(name, Array.Empty<byte>()) };
+
+		long before = GC.GetAllocatedBytesForCurrentThread();
+		var package = new LoadedPackage(LoadedPackage.PackageKind.Zip, entries);
+		long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+		Assert.That(package.RootFolder.Folders, Has.Count.EqualTo(1));
+		Assert.That(allocated, Is.LessThan(10L * sizeof(char) * name.Length));
+	}
+
 	sealed class TestEntry : PackageEntry
 	{
 		readonly byte[] data;

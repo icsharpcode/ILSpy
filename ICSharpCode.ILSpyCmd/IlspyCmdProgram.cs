@@ -21,8 +21,6 @@ using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.ComponentModel.DataAnnotations;
 using System.IO;
-using System.IO.Compression;
-using System.IO.MemoryMappedFiles;
 using System.Linq;
 using System.Globalization;
 using System.Reflection.Metadata;
@@ -35,6 +33,7 @@ using ICSharpCode.Decompiler.Util;
 using ICSharpCode.BamlDecompiler;
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.CSharp;
+using ICSharpCode.Decompiler.CSharp.OutputVisitor;
 using ICSharpCode.Decompiler.CSharp.ProjectDecompiler;
 using ICSharpCode.Decompiler.DebugInfo;
 using ICSharpCode.Decompiler.Documentation;
@@ -50,6 +49,8 @@ using McMaster.Extensions.CommandLineUtils;
 using McMaster.Extensions.CommandLineUtils.Abstractions;
 
 using Microsoft.Extensions.Hosting;
+
+using LoadedPackage = ICSharpCode.ILSpyX.LoadedPackage;
 
 namespace ICSharpCode.ILSpyCmd
 {
@@ -1375,68 +1376,58 @@ Examples:
 
 		int DumpPackageAssemblies(string packageFileName, string outputDirectory, CommandLineApplication app)
 		{
-			using (var memoryMappedPackage = MemoryMappedFile.CreateFromFile(packageFileName, FileMode.Open, null, 0, MemoryMappedFileAccess.Read))
+			var package = LoadedPackage.FromBundle(packageFileName);
+			if (package == null)
 			{
-				using (var packageView = memoryMappedPackage.CreateViewAccessor(0, 0, MemoryMappedFileAccess.Read))
+				app.Error.WriteLine($"Cannot dump assembiles for {packageFileName}, because it is not a single file bundle.");
+				return ProgramExitCodes.EX_DATAERR;
+			}
+
+			var fileNameCounts = new Dictionary<string, int>(Platform.FileNameComparer);
+			foreach (var entry in package.Entries)
+			{
+				// An entry name is chosen by whoever built the bundle, so it only reaches the
+				// terminal with its control and formatting characters escaped.
+				string entryName = TextWriterTokenWriter.ConvertString(entry.Name);
+
+				if (entry.Name.Replace('\\', '/').Contains("../", StringComparison.Ordinal) || Path.IsPathRooted(entry.Name))
 				{
-					if (!SingleFileBundle.IsBundle(packageView, out long bundleHeaderOffset))
-					{
-						app.Error.WriteLine($"Cannot dump assembiles for {packageFileName}, because it is not a single file bundle.");
-						return ProgramExitCodes.EX_DATAERR;
-					}
+					app.Error.WriteLine($"Skipping single-file entry '{entryName}' because it might refer to a location outside of the bundle output directory.");
+					continue;
+				}
 
-					var manifest = SingleFileBundle.ReadManifest(packageView, bundleHeaderOffset);
-					var fileNameCounts = new Dictionary<string, int>(Platform.FileNameComparer);
-					foreach (var entry in manifest.Entries)
-					{
-						Stream contents;
+				Stream contents;
+				try
+				{
+					contents = entry.TryOpenStream();
+				}
+				catch (InvalidDataException ex)
+				{
+					app.Error.WriteLine(TextWriterTokenWriter.ConvertString(ex.Message));
+					return ProgramExitCodes.EX_DATAERR;
+				}
 
-						if (entry.RelativePath.Replace('\\', '/').Contains("../", StringComparison.Ordinal) || Path.IsPathRooted(entry.RelativePath))
-						{
-							app.Error.WriteLine($"Skipping single-file entry '{entry.RelativePath}' because it might refer to a location outside of the bundle output directory.");
-							continue;
-						}
-
-						if (entry.CompressedSize == 0)
-						{
-							contents = new UnmanagedMemoryStream(packageView.SafeMemoryMappedViewHandle, entry.Offset, entry.Size);
-						}
-						else
-						{
-							Stream compressedStream = new UnmanagedMemoryStream(packageView.SafeMemoryMappedViewHandle, entry.Offset, entry.CompressedSize);
-							Stream decompressedStream = new MemoryStream((int)entry.Size);
-							using (var deflateStream = new DeflateStream(compressedStream, CompressionMode.Decompress))
-							{
-								deflateStream.CopyTo(decompressedStream);
-							}
-
-							if (decompressedStream.Length != entry.Size)
-							{
-								app.Error.WriteLine($"Corrupted single-file entry '{entry.RelativePath}'. Declared decompressed size '{entry.Size}' is not the same as actual decompressed size '{decompressedStream.Length}'.");
-								return ProgramExitCodes.EX_DATAERR;
-							}
-
-							decompressedStream.Seek(0, SeekOrigin.Begin);
-							contents = decompressedStream;
-						}
-
-						// A folder of entries under their own names can be a Git repository or a build root.
-						// Sanitizing is not injective, so a name already written gets a numeric suffix.
-						string fileName = PathUtilities.SanitizeProjectResourcePath(entry.RelativePath);
-						while (fileNameCounts.TryGetValue(fileName, out int index))
-						{
-							index++;
-							fileNameCounts[fileName] = index;
-							fileName = PathUtilities.AppendFileNameSuffix(fileName, index);
-						}
-						fileNameCounts.Add(fileName, 1);
-						string target = Path.Combine(outputDirectory, fileName);
-						Directory.CreateDirectory(Path.GetDirectoryName(target));
-						using (var fileStream = File.Create(target))
-						{
-							contents.CopyTo(fileStream);
-						}
-					}
+				// A folder of entries under their own names can be a Git repository or a build root.
+				// Sanitizing is not injective, so a name already written gets a numeric suffix.
+				string fileName = PathUtilities.SanitizeProjectResourcePath(entry.Name);
+				while (fileNameCounts.TryGetValue(fileName, out int index))
+				{
+					index++;
+					fileNameCounts[fileName] = index;
+					fileName = PathUtilities.AppendFileNameSuffix(fileName, index);
+				}
+				fileNameCounts.Add(fileName, 1);
+				// Either slash separates the components of an entry name, so writing the
+				// platform's separator in its place is not a change of name.
+				if (fileName != entry.Name.Replace('\\', '/').Replace('/', Path.DirectorySeparatorChar))
+				{
+					app.Out.WriteLine($"Writing single-file entry '{entryName}' as '{fileName}'.");
+				}
+				string target = Path.Combine(outputDirectory, fileName);
+				Directory.CreateDirectory(Path.GetDirectoryName(target));
+				using (var fileStream = File.Create(target))
+				{
+					contents.CopyTo(fileStream);
 				}
 			}
 

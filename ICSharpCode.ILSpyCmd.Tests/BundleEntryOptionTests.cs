@@ -18,6 +18,7 @@
 
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Text;
 using System.Threading.Tasks;
 
@@ -83,12 +84,14 @@ namespace ICSharpCode.ILSpyCmd.Tests
 		/// Writes a bundle containing two managed assemblies (both copies of this test assembly)
 		/// and, optionally, the runtime-config entry that identifies "Sample.dll" as the app.
 		/// Each of <paramref name="extraEntryNames"/> becomes an entry holding its own name as text.
+		/// <paramref name="compressedEntry"/> is stored deflated, and its manifest record declares
+		/// DeclaredSize as the decompressed size whatever the contents inflate to.
 		/// </summary>
 		static void WriteBundle(string path, bool withRuntimeConfig, string sampleEntryName = "Sample.dll",
-			string[] extraEntryNames = null)
+			string[] extraEntryNames = null, (string Name, byte[] Contents, long DeclaredSize)? compressedEntry = null)
 		{
 			byte[] assemblyBytes = File.ReadAllBytes(testAssemblyPath);
-			var entries = new List<(string Name, SingleFileBundle.FileType Type, long Offset, long Size)>();
+			var entries = new List<(string Name, SingleFileBundle.FileType Type, long Offset, long Size, long CompressedSize)>();
 
 			using var stream = File.Create(path);
 			using var writer = new BinaryWriter(stream, Encoding.UTF8, leaveOpen: true);
@@ -101,7 +104,7 @@ namespace ICSharpCode.ILSpyCmd.Tests
 			{
 				long offset = stream.Position;
 				writer.Write(contents);
-				entries.Add((name, type, offset, contents.Length));
+				entries.Add((name, type, offset, contents.Length, 0));
 			}
 
 			WriteEntry(sampleEntryName, SingleFileBundle.FileType.Assembly, assemblyBytes);
@@ -113,6 +116,13 @@ namespace ICSharpCode.ILSpyCmd.Tests
 			}
 			foreach (string name in extraEntryNames ?? [])
 				WriteEntry(name, SingleFileBundle.FileType.Unknown, Encoding.UTF8.GetBytes(name));
+			if (compressedEntry is var (compressedName, compressedContents, declaredSize))
+			{
+				long offset = stream.Position;
+				using (var deflateStream = new DeflateStream(stream, CompressionLevel.Optimal, leaveOpen: true))
+					deflateStream.Write(compressedContents);
+				entries.Add((compressedName, SingleFileBundle.FileType.Unknown, offset, declaredSize, stream.Position - offset));
+			}
 
 			long headerOffset = stream.Position;
 			writer.Write((uint)6);  // MajorVersion: entries carry a compressed size
@@ -128,7 +138,7 @@ namespace ICSharpCode.ILSpyCmd.Tests
 			{
 				writer.Write(entry.Offset);
 				writer.Write(entry.Size);
-				writer.Write(0L);   // CompressedSize: entries are stored uncompressed
+				writer.Write(entry.CompressedSize);
 				writer.Write((byte)entry.Type);
 				writer.Write(entry.Name);
 			}
@@ -284,6 +294,70 @@ namespace ICSharpCode.ILSpyCmd.Tests
 			}));
 			Assert.That(File.ReadAllText(Path.Combine(outputDir, "HEAD.bin")), Is.EqualTo("HEAD"));
 			Assert.That(File.ReadAllText(Path.Combine(outputDir, "HEAD_2.bin")), Is.EqualTo("HEAD.bin"));
+		}
+
+		[Test]
+		public async Task DumpPackageReportsEntriesWrittenUnderAnotherName()
+		{
+			// The second name carries the terminal escape sequence that clears the screen.
+			string renamedBundlePath = Path.Combine(tempDirectory, "RenamedApp.exe");
+			WriteBundle(renamedBundlePath, withRuntimeConfig: false,
+				extraEntryNames: ["My App.json", "a\u001b[2Jb.txt", "lib/Plain.txt"]);
+			string outputDir = Path.Combine(tempDirectory, Path.GetRandomFileName());
+
+			var result = await RunAsync(renamedBundlePath, "-d", "-o", outputDir);
+
+			Assert.That(result.ExitCode, Is.EqualTo(0), result.Error);
+			Assert.That(result.Output, Does.Contain("'My App.json' as 'My_App.json'"));
+			Assert.That(result.Output, Does.Contain("'a\\u001b[2Jb.txt' as "));
+			Assert.That(result.Output.Contains('\u001b'), Is.False, "an entry name must not reach the terminal unescaped");
+			Assert.That(result.Output, Does.Not.Contain("Sample.dll"), "an entry written under its own name is not reported");
+			Assert.That(result.Output, Does.Not.Contain("Plain.txt"), "a directory separator is not a rename");
+		}
+
+		[Test]
+		public async Task DumpPackageInflatesCompressedEntry()
+		{
+			string compressedBundlePath = Path.Combine(tempDirectory, "CompressedApp.exe");
+			byte[] contents = Encoding.UTF8.GetBytes("compressed contents");
+			WriteBundle(compressedBundlePath, withRuntimeConfig: false,
+				compressedEntry: ("Data.txt", contents, contents.Length));
+			string outputDir = Path.Combine(tempDirectory, Path.GetRandomFileName());
+
+			var result = await RunAsync(compressedBundlePath, "-d", "-o", outputDir);
+
+			Assert.That(result.ExitCode, Is.EqualTo(0), result.Error);
+			Assert.That(File.ReadAllBytes(Path.Combine(outputDir, "Data.txt")), Is.EqualTo(contents));
+		}
+
+		[Test]
+		public async Task DumpPackageStopsInflatingOneBytePastDeclaredSize()
+		{
+			string bombBundlePath = Path.Combine(tempDirectory, "BombApp.exe");
+			WriteBundle(bombBundlePath, withRuntimeConfig: false,
+				compressedEntry: ("Bomb.bin", new byte[16 * 1024 * 1024], 10));
+			string outputDir = Path.Combine(tempDirectory, Path.GetRandomFileName());
+
+			var result = await RunAsync(bombBundlePath, "-d", "-o", outputDir);
+
+			Assert.That(result.ExitCode, Is.EqualTo(ProgramExitCodes.EX_DATAERR));
+			Assert.That(result.Error, Does.Contain("actual decompressed size '11'"));
+			Assert.That(File.Exists(Path.Combine(outputDir, "Bomb.bin")), Is.False);
+		}
+
+		[Test]
+		public async Task DumpPackageRejectsDeclaredSizeThatFitsNoBuffer()
+		{
+			string oversizedBundlePath = Path.Combine(tempDirectory, "OversizedApp.exe");
+			WriteBundle(oversizedBundlePath, withRuntimeConfig: false,
+				compressedEntry: ("Oversized.bin", new byte[16], 3_000_000_000));
+			string outputDir = Path.Combine(tempDirectory, Path.GetRandomFileName());
+
+			var result = await RunAsync(oversizedBundlePath, "-d", "-o", outputDir);
+
+			Assert.That(result.ExitCode, Is.EqualTo(ProgramExitCodes.EX_DATAERR), result.Error);
+			Assert.That(result.Error, Does.Contain("Oversized.bin"));
+			Assert.That(File.Exists(Path.Combine(outputDir, "Oversized.bin")), Is.False);
 		}
 
 		[Test]

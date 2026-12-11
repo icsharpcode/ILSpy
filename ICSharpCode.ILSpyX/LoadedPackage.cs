@@ -77,52 +77,38 @@ namespace ICSharpCode.ILSpyX
 			// extract, and the folders are derived from the names of the files.
 			this.Entries = entries.Where(e => !e.Name.EndsWith('/') && !e.Name.EndsWith('\\')).ToArray();
 			var topLevelEntries = new List<PackageEntry>();
-			var folders = new Dictionary<string, PackageFolder>();
+			// Entry names are chosen by whoever built the package. Keying a folder by its parent
+			// and its own name, rather than by its full path, keeps the memory used linear in
+			// the length of the names however deep they nest.
+			var folders = new Dictionary<(PackageFolder Parent, string Name), PackageFolder>();
 			var rootFolder = new PackageFolder(this, null, "");
-			folders.Add("", rootFolder);
+			char[] separators = { '/', '\\' };
 			foreach (var entry in this.Entries)
 			{
-				var (dirname, filename) = SplitName(entry.Name);
-				if (!string.IsNullOrEmpty(filename))
+				string name = entry.Name;
+				int fileNameStart = name.LastIndexOfAny(separators) + 1;
+				if (fileNameStart == name.Length)
+					continue;
+				PackageFolder folder = rootFolder;
+				// A leading separator refers to the root folder, not to a folder without a name.
+				int start = fileNameStart > 0 && Array.IndexOf(separators, name[0]) >= 0 ? 1 : 0;
+				for (int depth = 0; start < fileNameStart; depth++)
 				{
-					GetFolder(dirname).Entries.Add(new FolderEntry(filename, entry));
+					// Past MaxFolderDepth folders, the rest of the path names a single folder.
+					int end = depth < MaxFolderDepth ? name.IndexOfAny(separators, start) : fileNameStart - 1;
+					string folderName = name.Substring(start, end - start);
+					if (!folders.TryGetValue((folder, folderName), out var subFolder))
+					{
+						subFolder = new PackageFolder(this, folder, folderName);
+						folder.Folders.Add(subFolder);
+						folders.Add((folder, folderName), subFolder);
+					}
+					folder = subFolder;
+					start = end + 1;
 				}
+				folder.Entries.Add(new FolderEntry(name.Substring(fileNameStart), entry));
 			}
 			this.RootFolder = rootFolder;
-
-			static (string, string) SplitName(string filename)
-			{
-				int pos = filename.LastIndexOfAny(new char[] { '/', '\\' });
-				if (pos == -1)
-					return ("", filename); // file in root
-				else
-					return (filename.Substring(0, pos), filename.Substring(pos + 1));
-			}
-
-			// Splits a folder path into its parent folder and its own name. A path deeper than
-			// MaxFolderDepth folders is split after that many, so the rest of it is the name.
-			static (string, string) SplitFolderName(string name)
-			{
-				int depth = 0;
-				for (int i = 0; i < name.Length; i++)
-				{
-					if ((name[i] == '/' || name[i] == '\\') && ++depth == MaxFolderDepth)
-						return (name.Substring(0, i), name.Substring(i + 1));
-				}
-				return SplitName(name);
-			}
-
-			PackageFolder GetFolder(string name)
-			{
-				if (folders.TryGetValue(name, out var result))
-					return result;
-				var (dirname, basename) = SplitFolderName(name);
-				PackageFolder parent = GetFolder(dirname);
-				result = new PackageFolder(this, parent, basename);
-				parent.Folders.Add(result);
-				folders.Add(name, result);
-				return result;
-			}
 		}
 
 		public static LoadedPackage FromZipFile(string file)
