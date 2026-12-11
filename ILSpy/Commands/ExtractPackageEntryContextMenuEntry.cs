@@ -118,12 +118,13 @@ namespace ICSharpCode.ILSpy.Commands
 				var fileNameCounts = new Dictionary<string, int>(Platform.FileNameComparer);
 				foreach (var (entry, fileName) in CollectAllFiles(nodes))
 				{
-					var actualFileName = PathUtilities.SanitizeRelativePath(fileName);
+					// A folder of entries under their own names can be a Git repository or a build root.
+					var actualFileName = PathUtilities.SanitizeProjectResourcePath(fileName);
 					while (fileNameCounts.TryGetValue(actualFileName, out var index))
 					{
 						index++;
 						fileNameCounts[actualFileName] = index;
-						actualFileName = Path.ChangeExtension(actualFileName, index + Path.GetExtension(actualFileName));
+						actualFileName = PathUtilities.AppendFileNameSuffix(actualFileName, index);
 					}
 					if (!fileNameCounts.ContainsKey(actualFileName))
 						fileNameCounts[actualFileName] = 1;

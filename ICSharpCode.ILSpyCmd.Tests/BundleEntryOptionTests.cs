@@ -82,8 +82,10 @@ namespace ICSharpCode.ILSpyCmd.Tests
 		/// <summary>
 		/// Writes a bundle containing two managed assemblies (both copies of this test assembly)
 		/// and, optionally, the runtime-config entry that identifies "Sample.dll" as the app.
+		/// Each of <paramref name="extraEntryNames"/> becomes an entry holding its own name as text.
 		/// </summary>
-		static void WriteBundle(string path, bool withRuntimeConfig, string sampleEntryName = "Sample.dll")
+		static void WriteBundle(string path, bool withRuntimeConfig, string sampleEntryName = "Sample.dll",
+			string[] extraEntryNames = null)
 		{
 			byte[] assemblyBytes = File.ReadAllBytes(testAssemblyPath);
 			var entries = new List<(string Name, SingleFileBundle.FileType Type, long Offset, long Size)>();
@@ -109,6 +111,8 @@ namespace ICSharpCode.ILSpyCmd.Tests
 				WriteEntry("Sample.runtimeconfig.json", SingleFileBundle.FileType.RuntimeConfigJson,
 					Encoding.UTF8.GetBytes("{ \"runtimeOptions\": { } }"));
 			}
+			foreach (string name in extraEntryNames ?? [])
+				WriteEntry(name, SingleFileBundle.FileType.Unknown, Encoding.UTF8.GetBytes(name));
 
 			long headerOffset = stream.Position;
 			writer.Write((uint)6);  // MajorVersion: entries carry a compressed size
@@ -253,6 +257,33 @@ namespace ICSharpCode.ILSpyCmd.Tests
 			Assert.That(result.ExitCode, Is.EqualTo(0), result.Error);
 			Assert.That(File.Exists(Path.Combine(outputDir, "Sample.dll")), Is.True);
 			Assert.That(File.Exists(Path.Combine(outputDir, "Helper.dll")), Is.True);
+		}
+
+		[Test]
+		public async Task DumpPackageMakesEntriesReadByToolsInert()
+		{
+			// Git takes a folder holding HEAD, "objects" and "refs" for a repository and runs the
+			// commands its "config" names; MSBuild imports Directory.Build.props from any parent folder.
+			// Making HEAD inert must not let it overwrite the entry that already has that name.
+			string toolInputBundlePath = Path.Combine(tempDirectory, "ToolInputApp.exe");
+			WriteBundle(toolInputBundlePath, withRuntimeConfig: false,
+				extraEntryNames: [".git/HEAD", ".git/config", "HEAD", "HEAD.bin", "Directory.Build.props"]);
+			string outputDir = Path.Combine(tempDirectory, Path.GetRandomFileName());
+
+			var result = await RunAsync(toolInputBundlePath, "-d", "-o", outputDir);
+
+			Assert.That(result.ExitCode, Is.EqualTo(0), result.Error);
+			Assert.That(Directory.GetFiles(outputDir, "*", SearchOption.AllDirectories), Is.EquivalentTo(new[] {
+				Path.Combine(outputDir, "Sample.dll"),
+				Path.Combine(outputDir, "Helper.dll"),
+				Path.Combine(outputDir, "git", "HEAD.bin"),
+				Path.Combine(outputDir, "git", "config"),
+				Path.Combine(outputDir, "HEAD.bin"),
+				Path.Combine(outputDir, "HEAD_2.bin"),
+				Path.Combine(outputDir, "Directory.Build.props.bin")
+			}));
+			Assert.That(File.ReadAllText(Path.Combine(outputDir, "HEAD.bin")), Is.EqualTo("HEAD"));
+			Assert.That(File.ReadAllText(Path.Combine(outputDir, "HEAD_2.bin")), Is.EqualTo("HEAD.bin"));
 		}
 
 		[Test]
