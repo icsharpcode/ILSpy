@@ -104,6 +104,26 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 			return Escape(b.ToString());
 		}
 
+		/// <summary>
+		/// Escapes the path of a referenced assembly for HintPath metadata, or returns null if the
+		/// path holds a character that is not valid in file names on every platform. The Csc task
+		/// appends HintPath to "/reference:", so what <see cref="EscapeItemMetadata"/> guards against
+		/// applies here as well, but the path names an existing file and replacing a character would
+		/// name a different one. Directory separators and the colon behind a drive letter are path
+		/// syntax and are kept.
+		/// </summary>
+		public static string? EscapeHintPath(string path)
+		{
+			for (int i = 0; i < path.Length; i++)
+			{
+				char c = path[i];
+				bool isPathSyntax = c is '/' or '\\' || (c == ':' && i == 1);
+				if (!isPathSyntax && !PathUtilities.IsValidFileNameCharacter(c))
+					return null;
+			}
+			return Escape(path);
+		}
+
 		public static string Unescape(string value)
 		{
 			if (value.IndexOf('%') < 0)

@@ -159,9 +159,10 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 						w.WriteStartElement("Reference");
 						w.WriteAttributeString("Include", MSBuildEscaping.EscapeAssemblyName(r.Name));
 						var asm = project.AssemblyResolver.Resolve(r);
-						if (asm != null && !project.AssemblyReferenceClassifier.IsGacAssembly(r))
+						if (asm != null && !project.AssemblyReferenceClassifier.IsGacAssembly(r)
+							&& MSBuildEscaping.EscapeHintPath(asm.FileName) is { } hintPath)
 						{
-							w.WriteElementString("HintPath", MSBuildEscaping.Escape(asm.FileName));
+							w.WriteElementString("HintPath", hintPath);
 						}
 						w.WriteEndElement();
 					}

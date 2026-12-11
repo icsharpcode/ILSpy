@@ -553,9 +553,10 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 			xml.WriteAttributeString("Include", MSBuildEscaping.EscapeAssemblyName(reference.Name));
 
 			var assembly = project.AssemblyResolver.Resolve(reference);
-			if (assembly != null && !project.AssemblyReferenceClassifier.IsGacAssembly(reference))
+			if (assembly != null && !project.AssemblyReferenceClassifier.IsGacAssembly(reference)
+				&& MSBuildEscaping.EscapeHintPath(FileUtility.GetRelativePath(project.TargetDirectory, assembly.FileName)) is { } hintPath)
 			{
-				xml.WriteElementString("HintPath", MSBuildEscaping.Escape(FileUtility.GetRelativePath(project.TargetDirectory, assembly.FileName)));
+				xml.WriteElementString("HintPath", hintPath);
 			}
 
 			xml.WriteEndElement();

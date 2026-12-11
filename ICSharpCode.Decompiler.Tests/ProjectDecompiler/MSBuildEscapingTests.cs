@@ -18,6 +18,8 @@
 
 using System;
 using System.IO;
+using System.Reflection.PortableExecutable;
+using System.Threading.Tasks;
 
 using ICSharpCode.Decompiler.CSharp;
 using ICSharpCode.Decompiler.CSharp.ProjectDecompiler;
@@ -88,6 +90,55 @@ public sealed class MSBuildEscapingTests
 		return MSBuildEscaping.EscapeItemMetadata(value);
 	}
 
+	/// <summary>
+	/// HintPath is item metadata as well: the Csc task appends it to "/reference:". It names a file
+	/// that exists, so an offending character cannot be replaced. A reference whose file name holds
+	/// a character that is not valid in file names on every platform is written without a HintPath.
+	/// </summary>
+	[TestCase(true)]
+	[TestCase(false)]
+	public void ReferencedFileNamesCannotSmuggleCompilerOptionsIntoHintPath(bool sdkStyleProject)
+	{
+		IProjectFileWriter writer = sdkStyleProject ? ProjectFileWriterSdkStyle.Default : ProjectFileWriterDefault.Instance;
+		string Export(string referencedFileName)
+		{
+			StringWriter output = new();
+			string path = Path.Combine(Environment.CurrentDirectory, "lib", referencedFileName);
+			using PEFile referenced = new(path, File.OpenRead("ICSharpCode.Decompiler.dll"), PEStreamOptions.PrefetchEntireImage);
+			ProjectInfo project = new() {
+				AssemblyResolver = new FixedResolver(referenced),
+				AssemblyReferenceClassifier = new NoGacClassifier()
+			};
+			writer.Write(output, project, Array.Empty<ProjectItemInfo>(), new PEFile("ICSharpCode.Decompiler.dll"));
+			return output.ToString();
+		}
+
+		string hostile = Export("x\n-analyzer:y.dll\n-nowarn:z.dll");
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(Export("Dep.dll"), Does.Contain("Dep.dll</HintPath>"));
+			Assert.That(hostile, Does.Contain("<Reference Include="));
+			Assert.That(hostile, Does.Not.Contain("HintPath"));
+			Assert.That(hostile, Does.Not.Contain("-analyzer:"));
+		}
+	}
+
+	/// <summary>
+	/// Directory separators and a drive letter are path syntax and stay; everything else has to be
+	/// a file name character on every platform.
+	/// </summary>
+	[TestCase("lib/Dep.dll", ExpectedResult = "lib/Dep.dll")]
+	[TestCase("C:\\Program Files\\Dep (x86)\\Dep.dll", ExpectedResult = "C:\\Program Files\\Dep %28x86%29\\Dep.dll")]
+	[TestCase("lib/x\n-analyzer:y.dll", ExpectedResult = null)]
+	[TestCase("lib/a\"b.dll", ExpectedResult = null)]
+	[TestCase("lib/a*.dll", ExpectedResult = null)]
+	[TestCase("lib/a:b.dll", ExpectedResult = null)]
+	[TestCase("lib/a<b>|.dll", ExpectedResult = null)]
+	public string HintPathKeepsOnlyFileNameCharacters(string path)
+	{
+		return MSBuildEscaping.EscapeHintPath(path);
+	}
+
 	[Test]
 	public void PathLikeAssemblyNamesBecomeSingleProjectName()
 	{
@@ -103,13 +154,28 @@ public sealed class MSBuildEscapingTests
 
 	sealed class ProjectInfo : IProjectInfoProvider
 	{
-		public IAssemblyResolver AssemblyResolver => new UniversalAssemblyResolver(null, false, null);
-		public IAssemblyReferenceClassifier AssemblyReferenceClassifier => new AssemblyReferenceClassifier();
+		public IAssemblyResolver AssemblyResolver { get; init; } = new UniversalAssemblyResolver(null, false, null);
+		public IAssemblyReferenceClassifier AssemblyReferenceClassifier { get; init; } = new AssemblyReferenceClassifier();
 		public IDecompilerTypeSystem TypeSystem => null;
 		public LanguageVersion LanguageVersion => LanguageVersion.CSharp1;
 		public bool CheckForOverflowUnderflow => false;
 		public Guid ProjectGuid { get; } = Guid.NewGuid();
 		public string TargetDirectory => Environment.CurrentDirectory;
 		public string StrongNameKeyFile => null;
+	}
+
+	/// <summary>Resolves every reference to the same module.</summary>
+	sealed class FixedResolver(MetadataFile file) : IAssemblyResolver
+	{
+		public MetadataFile Resolve(IAssemblyReference reference) => file;
+		public MetadataFile ResolveModule(MetadataFile mainModule, string moduleName) => null;
+		public Task<MetadataFile> ResolveAsync(IAssemblyReference reference) => Task.FromResult(file);
+		public Task<MetadataFile> ResolveModuleAsync(MetadataFile mainModule, string moduleName) => Task.FromResult<MetadataFile>(null);
+		public IDisposable BeginSnapshot() => null;
+	}
+
+	sealed class NoGacClassifier : AssemblyReferenceClassifier
+	{
+		public override bool IsGacAssembly(IAssemblyReference reference) => false;
 	}
 }
