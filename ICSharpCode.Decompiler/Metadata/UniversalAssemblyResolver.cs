@@ -653,7 +653,7 @@ namespace ICSharpCode.Decompiler.Metadata
 
 		internal static bool IsSimpleFileName(string name)
 		{
-			return name.IndexOfAny(invalidAssemblyNameCharacters) < 0;
+			return name.IndexOfAny(invalidAssemblyNameCharacters) < 0 && name != "." && name != "..";
 		}
 
 		string? SearchDirectory(IAssemblyReference name, string directory)
@@ -904,6 +904,12 @@ namespace ICSharpCode.Decompiler.Metadata
 		public static string? GetAssemblyInGac(IAssemblyReference reference)
 		{
 			if (reference.PublicKeyToken == null || reference.PublicKeyToken.Length == 0)
+				return null;
+
+			// Callers such as AssemblyReferenceClassifier.IsGacAssembly pass references straight from
+			// metadata. A name with separators would replace or leave the GAC directory during
+			// Path.Combine; a UNC name would make the probe connect to a remote share.
+			if (!IsSimpleFileName(reference.Name))
 				return null;
 
 			if (decompilerRuntime == DecompilerRuntime.Mono)

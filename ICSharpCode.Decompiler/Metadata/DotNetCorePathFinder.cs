@@ -250,7 +250,7 @@ namespace ICSharpCode.Decompiler.Metadata
 
 		public string TryResolveDotNetCoreShared(IAssemblyReference name, out string runtimePack)
 		{
-			if (dotnetBasePath == null)
+			if (dotnetBasePath == null || !UniversalAssemblyResolver.IsSimpleFileName(name.Name))
 			{
 				runtimePack = null;
 				return null;
