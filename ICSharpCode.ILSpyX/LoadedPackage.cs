@@ -73,7 +73,9 @@ namespace ICSharpCode.ILSpyX
 		public LoadedPackage(PackageKind kind, IEnumerable<PackageEntry> entries)
 		{
 			this.Kind = kind;
-			this.Entries = entries.ToArray();
+			// A directory entry, a name that ends in a separator, has no contents to show or to
+			// extract, and the folders are derived from the names of the files.
+			this.Entries = entries.Where(e => !e.Name.EndsWith('/') && !e.Name.EndsWith('\\')).ToArray();
 			var topLevelEntries = new List<PackageEntry>();
 			var folders = new Dictionary<string, PackageFolder>();
 			var rootFolder = new PackageFolder(this, null, "");

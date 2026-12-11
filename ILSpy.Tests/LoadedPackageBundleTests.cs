@@ -109,6 +109,22 @@ public class LoadedPackageBundleTests
 	}
 
 	[Test]
+	public void DirectoryEntries_AreNotPartOfThePackage()
+	{
+		var package = new LoadedPackage(LoadedPackage.PackageKind.Zip, new[]
+		{
+			new TestPackageEntry("lib/"),
+			new TestPackageEntry(@"lib\net8.0\"),
+			new TestPackageEntry(string.Join("/", Enumerable.Repeat("folder", 101)) + "/"),
+			new TestPackageEntry("lib/net8.0/Foo.dll")
+		});
+
+		Assert.That(package.Entries.Select(entry => entry.Name), Is.EqualTo(new[] { "lib/net8.0/Foo.dll" }));
+		Assert.That(package.RootFolder.Entries, Is.Empty);
+		Assert.That(package.RootFolder.Folders.Select(folder => folder.Name), Is.EqualTo(new[] { "lib" }));
+	}
+
+	[Test]
 	public void FoldersBelowMaximumFolderDepth_AreMergedIntoOneFolder()
 	{
 		string[] folderNames = Enumerable.Range(0, 150).Select(i => "folder" + i).ToArray();
