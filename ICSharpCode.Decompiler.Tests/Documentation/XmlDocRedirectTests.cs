@@ -17,9 +17,12 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Runtime.InteropServices;
 
 using ICSharpCode.Decompiler.Documentation;
+using ICSharpCode.Decompiler.Metadata;
 
 using NUnit.Framework;
 
@@ -77,6 +80,84 @@ public class XmlDocRedirectTests
 
 		Assert.That(provider.GetDocumentation("T:Example"), Is.Null);
 		Assert.That(openCount, Is.GreaterThanOrEqualTo(1));
+	}
+
+	[Test]
+	public void DoesNotOpenExistingRedirectTargetFromCallbackSidecar()
+	{
+		// The target exists and lies in the sidecar's own directory, so a redirect that was
+		// followed would be accepted and opened through the callback.
+		string tempDir = Path.Combine(Path.GetTempPath(), "XmlDocRedirect_" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(tempDir);
+		string sidecarPath = Path.Combine(tempDir, "Evil.xml");
+		File.WriteAllText(sidecarPath, "<doc redirect=\"Reference.xml\" />");
+		File.WriteAllText(Path.Combine(tempDir, "Reference.xml"), """
+			<doc>
+				<members>
+					<member name="T:Acme.Billing.LicenseServer">
+						<summary>Internal documentation marker.</summary>
+					</member>
+				</members>
+			</doc>
+			""");
+		try
+		{
+			var openedPaths = new List<string>();
+			var provider = new XmlDocumentationProvider(sidecarPath, path => {
+				openedPaths.Add(path);
+				return File.OpenRead(path);
+			});
+
+			Assert.That(provider.GetDocumentation("T:Acme.Billing.LicenseServer"), Is.Null);
+			Assert.That(openedPaths, Is.Not.Empty.And.All.EqualTo(sidecarPath));
+		}
+		finally
+		{
+			Directory.Delete(tempDir, recursive: true);
+		}
+	}
+
+	[Test]
+	public void LoadDocumentationIgnoresRedirectNextToAssemblyOutsideFrameworkDirectories()
+	{
+		string tempDir = Path.Combine(Path.GetTempPath(), "XmlDocRedirect_" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(tempDir);
+		File.WriteAllText(Path.Combine(tempDir, "Evil.xml"), "<doc redirect=\"Reference.xml\" />");
+		File.WriteAllText(Path.Combine(tempDir, "Reference.xml"), """
+			<doc>
+				<members>
+					<member name="T:Acme.Billing.LicenseServer">
+						<summary>Internal documentation marker.</summary>
+					</member>
+				</members>
+			</doc>
+			""");
+		try
+		{
+			using var module = new PEFile(Path.Combine(tempDir, "Evil.dll"),
+				File.OpenRead(typeof(XmlDocRedirectTests).Assembly.Location));
+
+			var provider = XmlDocLoader.LoadDocumentation(module);
+
+			Assert.That(provider, Is.Not.Null);
+			Assert.That(provider.GetDocumentation("T:Acme.Billing.LicenseServer"), Is.Null);
+		}
+		finally
+		{
+			Directory.Delete(tempDir, recursive: true);
+		}
+	}
+
+	[Test]
+	public void OnlyFilesInFrameworkDirectoriesAreFrameworkDocumentation()
+	{
+		// The .NET Framework 4.0 to 4.6.1 reference-assembly folders hold redirect stubs, so
+		// documentation found next to an assembly may redirect when that location is one of
+		// the framework directories.
+		string runtimeDirectory = RuntimeEnvironment.GetRuntimeDirectory();
+
+		Assert.That(XmlDocumentationProvider.IsInFrameworkDirectory(Path.Combine(runtimeDirectory, "System.Runtime.xml")), Is.True);
+		Assert.That(XmlDocumentationProvider.IsInFrameworkDirectory(Path.Combine(Path.GetTempPath(), "System.Runtime.xml")), Is.False);
 	}
 
 	[Test]

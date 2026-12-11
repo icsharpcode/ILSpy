@@ -216,18 +216,7 @@ namespace ICSharpCode.Decompiler.Documentation
 		static string GetRedirectionTarget(string xmlFileName, string target)
 		{
 			string programFilesDir = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
-			string referenceAssembliesDir = string.IsNullOrEmpty(programFilesDir)
-				? null
-				: Path.Combine(programFilesDir, "Reference Assemblies");
-
 			string corSysDir = System.Runtime.InteropServices.RuntimeEnvironment.GetRuntimeDirectory();
-			string windowsDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
-			string frameworkDir = string.IsNullOrEmpty(windowsDir)
-				? null
-				: Path.Combine(windowsDir, "Microsoft.NET", "Framework");
-			string framework64Dir = string.IsNullOrEmpty(windowsDir)
-				? null
-				: Path.Combine(windowsDir, "Microsoft.NET", "Framework64");
 
 			string fullXmlFileName = GetFullPathOrNull(xmlFileName);
 			if (fullXmlFileName == null)
@@ -259,16 +248,41 @@ namespace ICSharpCode.Decompiler.Documentation
 				return null;
 			}
 
-			if (!IsInDirectory(fileName, xmlFileDir)
-				&& !IsInDirectory(fileName, corSysDir)
-				&& !IsInDirectory(fileName, referenceAssembliesDir)
-				&& !IsInDirectory(fileName, frameworkDir)
-				&& !IsInDirectory(fileName, framework64Dir))
-			{
+			if (!IsInDirectory(fileName, xmlFileDir) && !IsInFrameworkDirectory(fileName))
 				return null;
-			}
 
 			return XmlDocLoader.LookupLocalizedXmlDoc(fileName);
+		}
+
+		/// <summary>
+		/// Gets whether the file lies in one of the directories that hold framework assemblies and
+		/// their documentation: the runtime directory, the .NET Framework directories and the
+		/// reference assemblies directory.
+		/// </summary>
+		internal static bool IsInFrameworkDirectory(string fileName)
+		{
+			string fullFileName = GetFullPathOrNull(fileName);
+			if (fullFileName == null)
+				return false;
+
+			string programFilesDir = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
+			string referenceAssembliesDir = string.IsNullOrEmpty(programFilesDir)
+				? null
+				: Path.Combine(programFilesDir, "Reference Assemblies");
+
+			string corSysDir = System.Runtime.InteropServices.RuntimeEnvironment.GetRuntimeDirectory();
+			string windowsDir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+			string frameworkDir = string.IsNullOrEmpty(windowsDir)
+				? null
+				: Path.Combine(windowsDir, "Microsoft.NET", "Framework");
+			string framework64Dir = string.IsNullOrEmpty(windowsDir)
+				? null
+				: Path.Combine(windowsDir, "Microsoft.NET", "Framework64");
+
+			return IsInDirectory(fullFileName, corSysDir)
+				|| IsInDirectory(fullFileName, referenceAssembliesDir)
+				|| IsInDirectory(fullFileName, frameworkDir)
+				|| IsInDirectory(fullFileName, framework64Dir);
 		}
 
 		static string GetFullPathOrNull(string path)

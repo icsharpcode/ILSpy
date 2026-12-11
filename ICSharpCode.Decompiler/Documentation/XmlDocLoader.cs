@@ -65,15 +65,17 @@ namespace ICSharpCode.Decompiler.Documentation
 				if (!cache.TryGetValue(module, out XmlDocumentationProvider xmlDoc))
 				{
 					string xmlDocFile = LookupLocalizedXmlDoc(module.FileName);
-					bool allowRedirection = false;
 					if (xmlDocFile == null)
 					{
 						xmlDocFile = FindXmlDocumentation(Path.GetFileName(module.FileName), module.GetRuntime());
-						allowRedirection = xmlDocFile != null;
 					}
 					if (xmlDocFile != null)
 					{
-						xmlDoc = new XmlDocumentationProvider(xmlDocFile, allowRedirection);
+						// Only the framework's own documentation may redirect; a file next to any
+						// other assembly must not name further files to probe and read. The file
+						// next to the assembly counts too when the assembly is a framework one: the
+						// .NET Framework 4.0 to 4.6.1 reference-assembly folders hold redirect stubs.
+						xmlDoc = new XmlDocumentationProvider(xmlDocFile, XmlDocumentationProvider.IsInFrameworkDirectory(xmlDocFile));
 					}
 					else
 					{
