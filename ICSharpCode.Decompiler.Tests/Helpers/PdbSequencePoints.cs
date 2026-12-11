@@ -25,6 +25,8 @@ using System.Reflection.Metadata.Ecma335;
 using System.Reflection.PortableExecutable;
 using System.Text;
 
+using ICSharpCode.Decompiler.Disassembler;
+
 namespace ICSharpCode.Decompiler.Tests.Helpers
 {
 	/// <summary>
@@ -104,6 +106,32 @@ namespace ICSharpCode.Decompiler.Tests.Helpers
 				names[MetadataTokens.GetRowNumber(handle)] = typeName + "." + md.GetString(method.Name);
 			}
 			return names;
+		}
+
+		/// <summary>
+		/// Returns the IL offsets of all instructions for each method-definition row.
+		/// </summary>
+		public static Dictionary<int, HashSet<int>> ReadInstructionOffsets(string peFileName)
+		{
+			using var peStream = File.OpenRead(peFileName);
+			using var peReader = new PEReader(peStream);
+			var md = peReader.GetMetadataReader();
+			var offsets = new Dictionary<int, HashSet<int>>();
+			foreach (var handle in md.MethodDefinitions)
+			{
+				int rva = md.GetMethodDefinition(handle).RelativeVirtualAddress;
+				if (rva == 0)
+					continue;
+				var il = peReader.GetMethodBody(rva).GetILReader();
+				var methodOffsets = new HashSet<int>();
+				while (il.RemainingBytes > 0)
+				{
+					methodOffsets.Add(il.Offset);
+					il.SkipOperand(il.DecodeOpCode());
+				}
+				offsets[MetadataTokens.GetRowNumber(handle)] = methodOffsets;
+			}
+			return offsets;
 		}
 
 		/// <summary>
@@ -214,17 +242,26 @@ namespace ICSharpCode.Decompiler.Tests.Helpers
 		/// Checks that the decompiler's own PDB is structurally well-formed, independent of any
 		/// oracle: within each method the sequence points' IL offsets must be strictly increasing,
 		/// i.e. no duplicate or overlapping sequence points (a duplicate is exactly the failure
-		/// that aborts <c>PortablePdbWriter</c> in debug builds). Returns the offending methods, or
-		/// an empty string when well-formed.
+		/// that aborts <c>PortablePdbWriter</c> in debug builds), and line up with the offsets of
+		/// the actual instructions in the method (i.e. not point into the middle of an instruction).
+		/// Returns the offending methods, or an empty string when well-formed.
 		/// </summary>
 		public static string CheckWellFormed(
 			Dictionary<int, List<RawSequencePoint>> pdb,
-			Dictionary<int, string> methodNames)
+			Dictionary<int, string> methodNames,
+			Dictionary<int, HashSet<int>> instructionOffsets)
 		{
 			var report = new StringBuilder();
 			foreach (int row in pdb.Keys.OrderBy(r => r))
 			{
 				var list = pdb[row];
+				var validOffsets = instructionOffsets[row];
+				var invalidPoints = list.Where(sp => !validOffsets.Contains(sp.Offset)).ToList();
+				if (invalidPoints.Count > 0)
+				{
+					methodNames.TryGetValue(row, out var name);
+					report.Append($"0x{0x06000000 | row:x8} {name}: IL offset(s) {string.Join(", ", invalidPoints.Select(sp => $"0x{sp.Offset:x}"))} not at the start of an instruction").Append('\n');
+				}
 				for (int i = 1; i < list.Count; i++)
 				{
 					if (list[i].Offset <= list[i - 1].Offset)
