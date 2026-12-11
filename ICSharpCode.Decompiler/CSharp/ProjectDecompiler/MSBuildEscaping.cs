@@ -122,20 +122,19 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 		}
 
 		/// <summary>
-		/// Escapes the path of a referenced assembly for HintPath metadata, or returns null if the
-		/// path holds a character that is not valid in file names on every platform. The Csc task
-		/// appends HintPath to "/reference:", so what <see cref="EscapeItemMetadata"/> guards against
-		/// applies here as well, but the path names an existing file and replacing a character would
-		/// name a different one. Directory separators and the colon behind a drive letter are path
-		/// syntax and are kept.
+		/// Escapes the path of a referenced assembly for HintPath metadata, or returns null if no
+		/// HintPath can be written for it. The Csc task appends HintPath to "/reference:", so what
+		/// <see cref="EscapeItemMetadata"/> guards against applies here as well, but the path names
+		/// an existing file and changing a character would name a different one. A line break ends
+		/// the argument. .NET Framework, which MSBuild runs on inside Visual Studio, throws on a
+		/// path that holds a double quote, an angle bracket, a vertical bar or a control character,
+		/// and that fails the build where a missing file only leaves the reference unresolved.
 		/// </summary>
 		public static string? EscapeHintPath(string path)
 		{
-			for (int i = 0; i < path.Length; i++)
+			foreach (char c in path)
 			{
-				char c = path[i];
-				bool isPathSyntax = c is '/' or '\\' || (c == ':' && i == 1);
-				if (!isPathSyntax && !PathUtilities.IsValidFileNameCharacter(c))
+				if (c is '"' or '<' or '>' or '|' || char.IsControl(c))
 					return null;
 			}
 			return Escape(path);

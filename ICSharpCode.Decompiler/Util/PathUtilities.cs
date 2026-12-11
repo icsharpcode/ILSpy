@@ -317,14 +317,6 @@ namespace ICSharpCode.Decompiler.Util
 			return IsWindows || c < 0x80 ? 1 : c < 0x800 ? 2 : 3;
 		}
 
-		/// <summary>Determines whether a character can appear in a file name on every platform.</summary>
-		/// <param name="c">The character to check.</param>
-		internal static bool IsValidFileNameCharacter(char c)
-		{
-			// Windows has the narrowest set: no control characters and none of its path or shell syntax.
-			return !char.IsControl(c) && c is not ('"' or '<' or '>' or '|' or ':' or '*' or '?' or '/' or '\\');
-		}
-
 		/// <summary>Determines whether a character is permitted within a sanitized component.</summary>
 		/// <param name="c">The character to check.</param>
 		static bool IsAllowed(char c)

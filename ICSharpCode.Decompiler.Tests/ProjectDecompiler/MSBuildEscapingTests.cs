@@ -98,7 +98,7 @@ public sealed class MSBuildEscapingTests
 	/// <summary>
 	/// HintPath is item metadata as well: the Csc task appends it to "/reference:". It names a file
 	/// that exists, so an offending character cannot be replaced. A reference whose file name holds
-	/// a character that is not valid in file names on every platform is written without a HintPath.
+	/// a line break is written without a HintPath.
 	/// </summary>
 	[TestCase(true)]
 	[TestCase(false)]
@@ -129,17 +129,20 @@ public sealed class MSBuildEscapingTests
 	}
 
 	/// <summary>
-	/// Directory separators and a drive letter are path syntax and stay; everything else has to be
-	/// a file name character on every platform.
+	/// A path keeps its HintPath unless it holds a line break, which ends the "/reference:"
+	/// argument, or a character that makes .NET Framework MSBuild throw instead of leaving the
+	/// reference unresolved. A colon, an asterisk and a question mark are ordinary in Unix names.
 	/// </summary>
 	[TestCase("lib/Dep.dll", ExpectedResult = "lib/Dep.dll")]
 	[TestCase("C:\\Program Files\\Dep (x86)\\Dep.dll", ExpectedResult = "C:\\Program Files\\Dep %28x86%29\\Dep.dll")]
-	[TestCase("lib/x\n-analyzer:y.dll", ExpectedResult = null)]
+	[TestCase("Builds 12:11/Dep.dll", ExpectedResult = "Builds 12:11/Dep.dll")]
+	[TestCase("lib/a*b?.dll", ExpectedResult = "lib/a%2Ab%3F.dll")]
+	[TestCase("lib/x\n-analyzer.dll", ExpectedResult = null)]
 	[TestCase("lib/a\"b.dll", ExpectedResult = null)]
-	[TestCase("lib/a*.dll", ExpectedResult = null)]
-	[TestCase("lib/a:b.dll", ExpectedResult = null)]
-	[TestCase("lib/a<b>|.dll", ExpectedResult = null)]
-	public string HintPathKeepsOnlyFileNameCharacters(string path)
+	[TestCase("lib/a<b.dll", ExpectedResult = null)]
+	[TestCase("lib/a>b.dll", ExpectedResult = null)]
+	[TestCase("lib/a|b.dll", ExpectedResult = null)]
+	public string HintPathIsOmittedForWhatBuildsCannotTake(string path)
 	{
 		return MSBuildEscaping.EscapeHintPath(path);
 	}
