@@ -198,6 +198,15 @@ namespace ICSharpCode.Decompiler.Tests
 			Assert.That(new AssemblyReferenceClassifier().IsGacAssembly(reference), Is.False);
 		}
 
+		// The GAC lookup uses the reference name as a directory segment of its own, where the
+		// relative directory names leave the GAC folder without containing a separator.
+		[TestCase(".")]
+		[TestCase("..")]
+		public void RelativeDirectoryNamesAreNotSimpleFileNames(string name)
+		{
+			Assert.That(UniversalAssemblyResolver.IsSimpleFileName(name), Is.False);
+		}
+
 		[Test]
 		public void PathLikeAssemblyReferenceNamesAreNotProbedInTheSharedFramework()
 		{

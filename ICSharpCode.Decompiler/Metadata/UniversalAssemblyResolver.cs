@@ -653,7 +653,7 @@ namespace ICSharpCode.Decompiler.Metadata
 
 		internal static bool IsSimpleFileName(string name)
 		{
-			return name.IndexOfAny(invalidAssemblyNameCharacters) < 0;
+			return name.IndexOfAny(invalidAssemblyNameCharacters) < 0 && name != "." && name != "..";
 		}
 
 		string? SearchDirectory(IAssemblyReference name, string directory)
