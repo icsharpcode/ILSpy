@@ -77,12 +77,17 @@ public sealed class MSBuildEscapingTests
 	}
 
 	/// <summary>
-	/// Only what MSBuild cannot quote for a tool command line is replaced; a backslash inside a
-	/// name is ordinary and stays.
+	/// Only what MSBuild cannot quote for a tool command line is replaced: a trailing backslash
+	/// and line breaks. A double quote stays, and a run of n backslashes before one is written as
+	/// 2n-1, which MSBuild's quoting turns into the 2n+1 the compiler reads back as n. A backslash
+	/// anywhere else is ordinary and stays.
 	/// </summary>
-	[TestCase("a \"b\\", ExpectedResult = "a _b_")]
+	[TestCase("a \"b\\", ExpectedResult = "a \"b_")]
 	[TestCase("x\\\\", ExpectedResult = "x\\_")]
-	[TestCase("a\r\n/analyzer:x.dll\t", ExpectedResult = "a__/analyzer:x.dll_")]
+	[TestCase("a\\\"b", ExpectedResult = "a\\\"b")]
+	[TestCase("a\\\\\"b", ExpectedResult = "a\\\\\\\"b")]
+	[TestCase("a\\\\\\\"b\\c", ExpectedResult = "a\\\\\\\\\\\"b\\c")]
+	[TestCase("a\r\n/analyzer:x.dll\t", ExpectedResult = "a__/analyzer:x.dll%09")]
 	[TestCase("", ExpectedResult = "")]
 	[TestCase("Images\\logo 100%.png", ExpectedResult = "Images\\logo 100%25.png")]
 	public string ItemMetadataLosesWhatToolCommandLinesCannotQuote(string value)

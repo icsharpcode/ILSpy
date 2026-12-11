@@ -82,26 +82,43 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 		}
 
 		/// <summary>
-		/// Cleans and escapes the value of item metadata. Build tasks pass metadata on to tool
-		/// command lines: the Csc task appends LogicalName to "/resource:". MSBuild quotes such a
-		/// value, but not correctly for all of them: a double quote behind backslashes, a trailing
-		/// backslash (on Unix, ToolTask rewrites the backslash MSBuild doubled into a slash) and line
-		/// breaks in a response file end the argument early, and the rest of the value becomes
+		/// Escapes the value of item metadata. Build tasks pass metadata on to tool command lines:
+		/// the Csc task appends LogicalName to "/resource:". MSBuild quotes such a value, but not
+		/// correctly for all of them, and the rest of a value that ends its argument early becomes
 		/// compiler options of the decompiled assembly's choosing, "/analyzer:" among them. No
 		/// project file escape helps, as MSBuild resolves them before the task sees the value, so
-		/// double quotes, control characters and a trailing backslash become '_'. A resource whose
-		/// name contains them cannot be passed to the compiler under that name at all.
+		/// the value itself changes, and only where the quoting fails:
+		/// <list type="bullet">
+		/// <item>The compiler reads 2n+1 backslashes before a double quote as n backslashes and a
+		/// literal quote, and 2n as n backslashes and the end of the argument. MSBuild writes n+2
+		/// for a run of n, which is right for a single backslash only, so a run of n is written as
+		/// 2n-1. The double quote itself stays.</item>
+		/// <item>A trailing backslash becomes '_'. On Unix, ToolTask turns every backslash MSBuild
+		/// writes there into a slash, except the last, which then escapes the closing quote.</item>
+		/// <item>A line break becomes '_'. The compiler splits a response file into lines before
+		/// it looks at quotes.</item>
+		/// </list>
+		/// Other characters below U+0020 are escaped, because most of them are not valid in XML.
 		/// </summary>
 		public static string EscapeItemMetadata(string? value)
 		{
-			if (string.IsNullOrEmpty(value))
-				return string.Empty;
-			StringBuilder b = new StringBuilder(value!.Length);
-			foreach (char c in value)
-				b.Append(c == '"' || char.IsControl(c) ? '_' : c);
-			if (b[b.Length - 1] == '\\')
-				b[b.Length - 1] = '_';
-			return Escape(b.ToString());
+			string escaped = Escape(value);
+			StringBuilder b = new StringBuilder(escaped.Length + 8);
+			int backslashes = 0;
+			for (int i = 0; i < escaped.Length; i++)
+			{
+				char c = escaped[i];
+				if (c == '"' && backslashes > 0)
+					b.Append('\\', backslashes - 1);
+				backslashes = c == '\\' ? backslashes + 1 : 0;
+				if (c is '\r' or '\n' || (c == '\\' && i == escaped.Length - 1))
+					b.Append('_');
+				else if (c < ' ')
+					b.Append('%').Append(((int)c).ToString("X2", CultureInfo.InvariantCulture));
+				else
+					b.Append(c);
+			}
+			return b.ToString();
 		}
 
 		/// <summary>

@@ -381,13 +381,14 @@ public sealed class WholeProjectDecompilerTests
 
 	/// <summary>
 	/// The Csc task appends LogicalName to the compiler's "/resource:" switch. MSBuild quotes the
-	/// value there, but not correctly for every value: a double quote behind backslashes, a
-	/// trailing backslash (on Unix, ToolTask turns the backslash MSBuild doubled into a slash) and
-	/// line breaks in a response file all end the argument early, and the rest of the name is read
-	/// as compiler options such as "/analyzer:", which loads a DLL the export has just written.
-	/// What MSBuild hands the task, the unescaped metadata, must therefore hold none of them, in
-	/// both project formats, for manifest resources and for entries of .resources containers;
-	/// ordinary names must come back unchanged so the rebuilt assembly keeps its resource names.
+	/// value there, but not correctly for every value: an even run of backslashes before a double
+	/// quote, a trailing backslash (on Unix, ToolTask turns the backslash MSBuild doubled into a
+	/// slash) and line breaks in a response file all end the argument early, and the rest of the
+	/// name is read as compiler options such as "/analyzer:", which loads a DLL the export has
+	/// just written. What MSBuild hands the task, the unescaped metadata, must therefore hold none
+	/// of them, in both project formats, for manifest resources and for entries of .resources
+	/// containers. Every other name, double quotes and control characters included, must come
+	/// back unchanged so the rebuilt assembly keeps its resource names.
 	/// </summary>
 	[TestCase(true)]
 	[TestCase(false)]
@@ -400,7 +401,17 @@ public sealed class WholeProjectDecompilerTests
 			"a\\\\\" /analyzer:analyzer.dll /nowarn:\\\\\"b",
 			"a x\n/analyzer:analyzer.dll\r\n/nowarn:",
 		};
-		string[] ordinary = { "Test.Properties.Resources.resources", "Images\\logo 100%.png", "my folder/a,b.txt" };
+		string[] harmless = {
+			"a \"b_",
+			" /analyzer:analyzer.dll /nowarn:q_",
+			"public /analyzer:analyzer.dll /nowarn:x\\_",
+			"a\\\\\\\" /analyzer:analyzer.dll /nowarn:\\\\\\\"b",
+			"a x_/analyzer:analyzer.dll__/nowarn:",
+		};
+		string[] ordinary = {
+			"Test.Properties.Resources.resources", "Images\\logo 100%.png", "my folder/a,b.txt",
+			"say \"hi\".txt", "one\\\"backslash", "tab\there\u0001"
+		};
 
 		string targetDirectory = Path.Combine(Environment.CurrentDirectory, Path.GetRandomFileName());
 		Directory.CreateDirectory(targetDirectory);
@@ -426,11 +437,9 @@ public sealed class WholeProjectDecompilerTests
 
 			using (Assert.EnterMultipleScope())
 			{
-				Assert.That(logicalNames, Has.Count.EqualTo(2 * (hostile.Length + ordinary.Length)));
-				Assert.That(logicalNames, Has.None.Contains("\""));
 				Assert.That(logicalNames, Has.None.EndsWith("\\"));
-				Assert.That(logicalNames, Has.None.Matches<string>(name => name.Any(char.IsControl)));
-				Assert.That(logicalNames.Where(ordinary.Contains), Is.EquivalentTo(ordinary.Concat(ordinary)));
+				Assert.That(logicalNames, Has.None.Matches<string>(name => name.Contains('\r') || name.Contains('\n')));
+				Assert.That(logicalNames, Is.EquivalentTo(harmless.Concat(harmless).Concat(ordinary).Concat(ordinary)));
 			}
 		}
 		finally
