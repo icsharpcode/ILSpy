@@ -45,7 +45,6 @@ csharp_new_line_before_catch = true
 csharp_new_line_before_finally = true
 csharp_new_line_before_members_in_object_initializers = false
 csharp_new_line_before_members_in_anonymous_types = false
-csharp_new_line_within_query_expression_clauses = false
 
 # Indentation preferences
 csharp_indent_block_contents = true
