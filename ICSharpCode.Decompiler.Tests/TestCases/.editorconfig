@@ -6,3 +6,7 @@ csharp_prefer_braces = false
 csharp_style_expression_bodied_properties = false
 csharp_style_expression_bodied_accessors = false
 csharp_style_expression_bodied_indexers = false
+
+# Fixtures the formatter cannot lay out the way the decompiler prints them, or that do not parse.
+[{PdbGen/*,ILPretty/EmptyBodies,ILPretty/TruncatedAccessorBody,ILPretty/WeirdEnums,Pretty/Generics,Pretty/TupleTests,Pretty/WideGenericType,VBPretty/Issue2192,VBPretty/Issue3659,VBPretty/VBAnonymousTypes,VBPretty/VBDelegateCache,VBPretty/VBOnError,Correctness/LINQRaytracer}.cs]
+dotnet_diagnostic.IDE0055.severity = none
