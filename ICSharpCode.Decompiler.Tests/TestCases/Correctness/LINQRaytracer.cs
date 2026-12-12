@@ -55,6 +55,7 @@ namespace RayTracer
 
 		internal void Render(Scene scene)
 		{
+#pragma warning disable format
 			var pixelsQuery =
 				from y in Enumerable.Range(0, screenHeight)
 				let recenterY = -(y - (screenHeight / 2.0)) / (2.0 * screenHeight)
@@ -115,12 +116,14 @@ namespace RayTracer
 						 ).DefaultIfEmpty(Color.Background).First())
 					   let traceRay = Y(computeTraceRay)
 					   select new { X = x, Y = y, Color = traceRay(new TraceRayArgs(ray, scene, 0)) };
+#pragma warning restore format
 
 			foreach (var row in pixelsQuery)
 				foreach (var pixel in row)
 					setPixel(pixel.X, pixel.Y, pixel.Color);
 		}
 
+#pragma warning disable format
 		internal readonly Scene DefaultScene =
 			new Scene() {
 				Things = new SceneObject[] {
@@ -158,6 +161,7 @@ namespace RayTracer
 								}},
 				Camera = Camera.Create(Vector.Make(3, 2, 4), Vector.Make(-1, .5, 0))
 			};
+#pragma warning restore format
 	}
 
 	static class Surfaces

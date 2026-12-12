@@ -1,3 +1,4 @@
+#pragma warning disable format
 internal class EmptyBodies
 {
 	public static void RetVoid()

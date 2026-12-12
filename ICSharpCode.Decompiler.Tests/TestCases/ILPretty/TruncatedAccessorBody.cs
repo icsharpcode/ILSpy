@@ -1,3 +1,4 @@
+#pragma warning disable format
 using System.Runtime.CompilerServices;
 public interface ICancellable
 {
