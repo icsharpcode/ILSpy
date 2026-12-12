@@ -19,11 +19,10 @@
 using System.Composition;
 
 using ICSharpCode.Decompiler.TypeSystem;
-using ICSharpCode.ILSpy.Properties;
-
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.Docking;
 using ICSharpCode.ILSpy.Metadata;
+using ICSharpCode.ILSpy.Properties;
 
 namespace ICSharpCode.ILSpy.Commands
 {

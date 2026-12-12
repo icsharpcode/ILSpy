@@ -21,17 +21,15 @@ using System.Linq;
 using System.Threading.Tasks;
 
 using Avalonia.Controls;
-
 using Avalonia.Headless.NUnit;
 
 using AwesomeAssertions;
-
-using ICSharpCode.ILSpy.Properties;
 
 using ICSharpCode.ILSpy;
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.Commands;
 using ICSharpCode.ILSpy.Docking;
+using ICSharpCode.ILSpy.Properties;
 using ICSharpCode.ILSpy.ViewModels;
 
 using NUnit.Framework;

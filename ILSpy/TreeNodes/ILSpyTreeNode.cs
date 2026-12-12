@@ -24,12 +24,11 @@ using System.Reflection.Metadata.Ecma335;
 
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.TypeSystem;
-using ICSharpCode.ILSpyX.Abstractions;
-using ICSharpCode.ILSpyX.TreeView;
-
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.Languages;
 using ICSharpCode.ILSpy.ViewModels;
+using ICSharpCode.ILSpyX.Abstractions;
+using ICSharpCode.ILSpyX.TreeView;
 
 namespace ICSharpCode.ILSpy.TreeNodes
 {
@@ -77,8 +76,7 @@ namespace ICSharpCode.ILSpy.TreeNodes
 		/// the right specialised node (image / xml / .resources / …) before falling back to the
 		/// generic node.
 		/// </summary>
-		protected static ICollection<IResourceNodeFactory> ResourceNodeFactories { get; }
-			= AppComposition.Current.GetExports<IResourceNodeFactory>().ToArray();
+		protected static ICollection<IResourceNodeFactory> ResourceNodeFactories { get; } = AppComposition.Current.GetExports<IResourceNodeFactory>().ToArray();
 
 		public Language Language => LanguageService.CurrentLanguage;
 

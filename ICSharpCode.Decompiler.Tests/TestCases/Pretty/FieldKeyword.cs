@@ -266,6 +266,7 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 		public int ViaLocalFunction {
 			get {
 				return Twice();
+
 				int Twice()
 				{
 					return field * 2;

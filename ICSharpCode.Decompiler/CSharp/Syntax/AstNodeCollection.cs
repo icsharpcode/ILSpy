@@ -108,15 +108,13 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 				list[i].childIndex = baseIndex + i;
 		}
 
-		public int Count {
-			get { return list?.Count ?? 0; }
-		}
+		public int Count => list?.Count ?? 0;
 
 		private protected override int NodeCount => list?.Count ?? 0;
 		private protected override INode NodeAt(int index) => list![index];
 
 		public T this[int index] {
-			get { return list![index]; }
+			get => list![index];
 			set {
 				T old = list![index];
 				if (old == value)
@@ -297,9 +295,13 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		public T? FirstOrNull(Func<T, bool>? predicate = null)
 		{
 			if (list != null)
+			{
 				foreach (T item in list)
+				{
 					if (predicate == null || predicate(item))
 						return item;
+				}
+			}
 			return null;
 		}
 
@@ -311,15 +313,17 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		{
 			T? result = null;
 			if (list != null)
+			{
 				foreach (T item in list)
+				{
 					if (predicate == null || predicate(item))
 						result = item;
+				}
+			}
 			return result;
 		}
 
-		bool ICollection<T>.IsReadOnly {
-			get { return false; }
-		}
+		bool ICollection<T>.IsReadOnly => false;
 
 		// Returned by value, so a foreach over a concrete collection allocates nothing; only enumeration
 		// through the IEnumerable<T> interface (e.g. LINQ) boxes it.
@@ -427,6 +431,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		}
 
 		#region Equals and GetHashCode implementation
+
 		public override int GetHashCode()
 		{
 			return parent.GetHashCode() ^ kind.GetHashCode();
@@ -436,6 +441,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		{
 			return obj is AstNodeCollection<T> other && this.parent == other.parent && this.kind == other.kind;
 		}
+
 		#endregion
 
 		internal bool DoMatch(AstNodeCollection<T> other, Match match)

@@ -21,12 +21,12 @@ using System.Linq;
 using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 
+using Avalonia.Headless.NUnit;
+
 using ICSharpCode.Decompiler.Metadata;
 using ICSharpCode.ILSpy.Metadata;
 using ICSharpCode.ILSpy.Metadata.CorTables;
 using ICSharpCode.ILSpy.ViewModels;
-
-using Avalonia.Headless.NUnit;
 
 using NUnit.Framework;
 

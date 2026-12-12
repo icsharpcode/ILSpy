@@ -33,10 +33,6 @@ using Avalonia.VisualTree;
 using AwesomeAssertions;
 
 using ICSharpCode.Decompiler.TypeSystem;
-using ICSharpCode.ILSpy.Properties;
-using ICSharpCode.ILSpyX;
-using ICSharpCode.ILSpyX.TreeView;
-
 using ICSharpCode.ILSpy;
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.AssemblyTree;
@@ -44,9 +40,12 @@ using ICSharpCode.ILSpy.Commands;
 using ICSharpCode.ILSpy.Docking;
 using ICSharpCode.ILSpy.Metadata;
 using ICSharpCode.ILSpy.Metadata.CorTables;
+using ICSharpCode.ILSpy.Properties;
 using ICSharpCode.ILSpy.Search;
 using ICSharpCode.ILSpy.TreeNodes;
 using ICSharpCode.ILSpy.ViewModels;
+using ICSharpCode.ILSpyX;
+using ICSharpCode.ILSpyX.TreeView;
 
 using NUnit.Framework;
 

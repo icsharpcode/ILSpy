@@ -23,14 +23,14 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Ugly
 		{
 			throw new NotImplementedException();
 		}
-		
+
 		public void Test1()
 		{
 			int field1 = 42;
 			string field2 = "Hello World!";
 			Console.WriteLine("{0} {1}", field1, field2);
 		}
-		
+
 		public void Test2()
 		{
 			DisplayClass displayClass = new DisplayClass {
@@ -90,7 +90,7 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Ugly
 			}
 			Console.WriteLine("{0} {1}", field2 + field1, field3);
 		}
-		
+
 		public void Issue1898(int i)
 		{
 			DisplayClass displayClass = new DisplayClass {

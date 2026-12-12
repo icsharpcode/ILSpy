@@ -19,10 +19,9 @@
 using System;
 using System.Linq;
 
-using ICSharpCode.ILSpyX.TreeView;
-
 using ICSharpCode.ILSpy.AssemblyTree;
 using ICSharpCode.ILSpy.TreeNodes;
+using ICSharpCode.ILSpyX.TreeView;
 
 namespace ICSharpCode.ILSpy.Tests;
 

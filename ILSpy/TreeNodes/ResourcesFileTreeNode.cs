@@ -26,12 +26,11 @@ using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.CSharp.ProjectDecompiler;
 using ICSharpCode.Decompiler.Metadata;
 using ICSharpCode.Decompiler.Util;
-using ICSharpCode.ILSpyX.Abstractions;
-
 using ICSharpCode.ILSpy.Commands;
 using ICSharpCode.ILSpy.Controls;
 using ICSharpCode.ILSpy.Languages;
 using ICSharpCode.ILSpy.TextView;
+using ICSharpCode.ILSpyX.Abstractions;
 
 namespace ICSharpCode.ILSpy.TreeNodes
 {

@@ -18,10 +18,9 @@
 
 using System.Composition;
 
-using ICSharpCode.ILSpy.Properties;
-
 using ICSharpCode.ILSpy.Docking;
 using ICSharpCode.ILSpy.Languages;
+using ICSharpCode.ILSpy.Properties;
 
 namespace ICSharpCode.ILSpy.Commands
 {

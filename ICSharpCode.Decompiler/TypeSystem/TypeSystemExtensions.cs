@@ -1,14 +1,14 @@
 // Copyright (c) 2010-2013 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -37,6 +37,7 @@ namespace ICSharpCode.Decompiler.TypeSystem
 	public static class TypeSystemExtensions
 	{
 		#region GetAllBaseTypes
+
 		/// <summary>
 		/// Gets all base types.
 		/// </summary>
@@ -97,9 +98,11 @@ namespace ICSharpCode.Decompiler.TypeSystem
 			collector.CollectBaseTypes(type);
 			return collector;
 		}
+
 		#endregion
 
 		#region GetAllBaseTypeDefinitions
+
 		/// <summary>
 		/// Gets all base type definitions.
 		/// The output is ordered so that base types occur before derived types.
@@ -142,9 +145,11 @@ namespace ICSharpCode.Decompiler.TypeSystem
 				return false;
 			return IsDerivedFrom(type, type.Compilation.FindType(baseType).GetDefinition());
 		}
+
 		#endregion
 
 		#region GetDeclaringTypeDefinitionsOrThis
+
 		/// <summary>
 		/// Returns all declaring type definitions of this type definition.
 		/// The output is ordered so that inner types occur before outer types.
@@ -162,9 +167,11 @@ namespace ICSharpCode.Decompiler.TypeSystem
 				definition = definition.DeclaringTypeDefinition;
 			}
 		}
+
 		#endregion
 
 		#region IsOpen / IsUnbound / IsUnmanagedType / IsKnownType
+
 		sealed class TypeClassificationVisitor : TypeVisitor
 		{
 			internal bool isOpen;
@@ -437,9 +444,11 @@ namespace ICSharpCode.Decompiler.TypeSystem
 		{
 			return typeName == knownType.GetTypeName();
 		}
+
 		#endregion
 
 		#region GetDelegateInvokeMethod
+
 		/// <summary>
 		/// Gets the invoke method for a delegate type.
 		/// </summary>
@@ -455,6 +464,7 @@ namespace ICSharpCode.Decompiler.TypeSystem
 			else
 				return null;
 		}
+
 		#endregion
 
 		public static IType SkipModifiers(this IType ty)
@@ -490,6 +500,7 @@ namespace ICSharpCode.Decompiler.TypeSystem
 		}
 
 		#region GetType/Member
+
 		/// <summary>
 		/// Gets all type definitions in the compilation.
 		/// This may include types from referenced assemblies that are not accessible in the main assembly.
@@ -507,9 +518,11 @@ namespace ICSharpCode.Decompiler.TypeSystem
 		{
 			return compilation.Modules.SelectMany(a => a.TopLevelTypeDefinitions);
 		}
+
 		#endregion
 
 		#region IAssembly.GetTypeDefinition()
+
 		/// <summary>
 		/// Retrieves the specified type in this compilation.
 		/// Returns an <see cref="UnknownType"/> if the type cannot be found in this compilation.
@@ -567,9 +580,11 @@ namespace ICSharpCode.Decompiler.TypeSystem
 			}
 			return null;
 		}
+
 		#endregion
 
 		#region IEntity.GetAttribute
+
 		/// <summary>
 		/// Gets whether the entity has an attribute of the specified attribute type.
 		/// </summary>
@@ -662,9 +677,11 @@ namespace ICSharpCode.Decompiler.TypeSystem
 				return entity.GetAttributes();
 			}
 		}
+
 		#endregion
 
 		#region IParameter.GetAttribute
+
 		/// <summary>
 		/// Gets whether the parameter has an attribute of the specified attribute type.
 		/// </summary>
@@ -687,9 +704,11 @@ namespace ICSharpCode.Decompiler.TypeSystem
 		{
 			return parameter.GetAttributes().FirstOrDefault(a => a.AttributeType.IsKnownType(attributeType));
 		}
+
 		#endregion
 
 		#region Lifetime annotations
+
 		internal static bool IsRefLikeOrAllowsRefLikeType(this IType type)
 		{
 			return type.IsByRefLike
@@ -746,9 +765,11 @@ namespace ICSharpCode.Decompiler.TypeSystem
 
 			return ScopedKind.ScopedRef;
 		}
+
 		#endregion
 
 		#region IParameter.IsDefaultValueAssignmentAllowed
+
 		/// <summary>
 		/// Checks if the parameter is allowed to be assigned a default value.
 		/// </summary>
@@ -788,9 +809,11 @@ namespace ICSharpCode.Decompiler.TypeSystem
 				return parameter.IsOptional && parameter.HasConstantValueInSignature && parameter.ReferenceKind is ReferenceKind.None or ReferenceKind.In or ReferenceKind.RefReadOnly;
 			}
 		}
+
 		#endregion
 
 		#region IAssembly.GetTypeDefinition(string,string,int)
+
 		/// <summary>
 		/// Gets the type definition for a top-level type.
 		/// </summary>
@@ -801,9 +824,11 @@ namespace ICSharpCode.Decompiler.TypeSystem
 				throw new ArgumentNullException("assembly");
 			return module.GetTypeDefinition(new TopLevelTypeName(namespaceName, name, typeParameterCount));
 		}
+
 		#endregion
 
 		#region ResolveResult
+
 		public static ISymbol GetSymbol(this ResolveResult rr)
 		{
 			switch (rr)
@@ -826,6 +851,7 @@ namespace ICSharpCode.Decompiler.TypeSystem
 
 			return null;
 		}
+
 		#endregion
 
 		public static IType GetElementTypeFromIEnumerable(this IType collectionType, ICompilation compilation, bool allowIEnumerator, out bool? isGeneric)

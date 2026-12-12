@@ -32,16 +32,12 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 using Dock.Model.Controls;
-
-using ICSharpCode.Decompiler;
 using Dock.Model.Core;
 using Dock.Model.Core.Events;
 
+using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.Metadata;
 using ICSharpCode.Decompiler.TypeSystem;
-using ICSharpCode.ILSpyX;
-using ICSharpCode.ILSpyX.TreeView;
-
 using ICSharpCode.ILSpy.AssemblyTree;
 using ICSharpCode.ILSpy.Commands;
 using ICSharpCode.ILSpy.Languages;
@@ -50,6 +46,8 @@ using ICSharpCode.ILSpy.Navigation;
 using ICSharpCode.ILSpy.TextView;
 using ICSharpCode.ILSpy.TreeNodes;
 using ICSharpCode.ILSpy.ViewModels;
+using ICSharpCode.ILSpyX;
+using ICSharpCode.ILSpyX.TreeView;
 
 namespace ICSharpCode.ILSpy.Docking
 {
@@ -234,8 +232,7 @@ namespace ICSharpCode.ILSpy.Docking
 			// Close orphaned carve-out tabs when their assembly is removed. The persistent
 			// MainTab slot is left alone — its content will swap to whatever the user selects
 			// next via the assembly tree.
-			ICSharpCode.ILSpy.Util.MessageBus<ICSharpCode.ILSpy.Util.CurrentAssemblyListChangedEventArgs>.Subscribers
-				+= OnAssemblyListChanged;
+			ICSharpCode.ILSpy.Util.MessageBus<ICSharpCode.ILSpy.Util.CurrentAssemblyListChangedEventArgs>.Subscribers += OnAssemblyListChanged;
 			ICSharpCode.ILSpy.AppEnv.AppLog.Mark("DockWorkspace ctor exited");
 		}
 
@@ -425,8 +422,10 @@ namespace ICSharpCode.ILSpy.Docking
 			if (root is IDock dock && dock.VisibleDockables is { } kids)
 			{
 				foreach (var k in kids)
+				{
 					foreach (var d in FlattenDocumentDocks(k))
 						yield return d;
+				}
 			}
 		}
 

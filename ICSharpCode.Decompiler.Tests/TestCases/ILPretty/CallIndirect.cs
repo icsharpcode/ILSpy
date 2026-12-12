@@ -1,4 +1,5 @@
 using System;
+
 internal class CallIndirect
 {
 	private unsafe void Test(IntPtr f)

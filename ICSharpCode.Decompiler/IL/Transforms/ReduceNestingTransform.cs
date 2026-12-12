@@ -1,14 +1,14 @@
 // Copyright (c) 2018 Siegfried Pammer
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -137,7 +137,7 @@ namespace ICSharpCode.Decompiler.IL
 						// blocks can only exit containers via leave instructions, not fallthrough, so the only relevant context is `continueTarget`
 						VisitContainers(inst, continueTarget);
 
-						// reducing nesting inside Try/Using/Lock etc, may make the endpoint unreachable. 
+						// reducing nesting inside Try/Using/Lock etc, may make the endpoint unreachable.
 						// This should only happen by replacing a Leave with the exit instruction we're about to delete, but I can't see a good way to assert this
 						// This would be better placed in ReduceNesting, but it's more difficult to find the affected instructions/blocks there than here
 						if (i == block.Instructions.Count - 2 && inst.HasFlag(InstructionFlags.EndPointUnreachable))
@@ -311,8 +311,10 @@ namespace ICSharpCode.Decompiler.IL
 			// tally stats for heuristic from each case block
 			int maxStatements = 0, maxDepth = 0;
 			foreach (var section in switchInst.Sections)
+			{
 				if (section != defaultSection && section.Body.MatchBranch(out var caseBlock) && caseBlock.Parent == switchContainer)
 					UpdateStats(caseBlock, ref maxStatements, ref maxDepth);
+			}
 
 			if (!ShouldReduceNesting(defaultBlock, maxStatements, maxDepth))
 				return false;

@@ -1,14 +1,14 @@
 // Copyright (c) 2016 Daniel Grunwald
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -50,13 +50,9 @@ namespace ICSharpCode.Decompiler.TypeSystem
 
 		public IMethod BaseMethod => baseMethod;
 
-		public int RegularParameterCount {
-			get { return baseMethod.Parameters.Count - 1; }
-		}
+		public int RegularParameterCount => baseMethod.Parameters.Count - 1;
 
-		public IReadOnlyList<IParameter> Parameters {
-			get { return parameters; }
-		}
+		public IReadOnlyList<IParameter> Parameters => parameters;
 
 		public override bool Equals(object obj)
 		{
@@ -110,6 +106,7 @@ namespace ICSharpCode.Decompiler.TypeSystem
 		}
 
 		#region IMethod implementation
+
 		public IMethod Specialize(TypeParameterSubstitution substitution)
 		{
 			return new VarArgInstanceMethod(
@@ -126,47 +123,29 @@ namespace ICSharpCode.Decompiler.TypeSystem
 		bool IMethod.ThisIsRefReadOnly => baseMethod.ThisIsRefReadOnly;
 		bool IMethod.IsInitOnly => baseMethod.IsInitOnly;
 
-		public IReadOnlyList<ITypeParameter> TypeParameters {
-			get { return baseMethod.TypeParameters; }
-		}
+		public IReadOnlyList<ITypeParameter> TypeParameters => baseMethod.TypeParameters;
 
-		public IReadOnlyList<IType> TypeArguments {
-			get { return baseMethod.TypeArguments; }
-		}
+		public IReadOnlyList<IType> TypeArguments => baseMethod.TypeArguments;
 
 		public System.Reflection.Metadata.EntityHandle MetadataToken => baseMethod.MetadataToken;
 
-		public bool IsExtensionMethod {
-			get { return baseMethod.IsExtensionMethod; }
-		}
+		public bool IsExtensionMethod => baseMethod.IsExtensionMethod;
 
-		bool IMethod.IsLocalFunction {
-			get { return baseMethod.IsLocalFunction; }
-		}
+		bool IMethod.IsLocalFunction => baseMethod.IsLocalFunction;
 
-		public bool IsConstructor {
-			get { return baseMethod.IsConstructor; }
-		}
+		public bool IsConstructor => baseMethod.IsConstructor;
 
-		public bool IsDestructor {
-			get { return baseMethod.IsDestructor; }
-		}
+		public bool IsDestructor => baseMethod.IsDestructor;
 
-		public bool IsOperator {
-			get { return baseMethod.IsOperator; }
-		}
+		public bool IsOperator => baseMethod.IsOperator;
 
-		public bool HasBody {
-			get { return baseMethod.HasBody; }
-		}
+		public bool HasBody => baseMethod.HasBody;
 
 		public bool IsAccessor => baseMethod.IsAccessor;
 		public IMember AccessorOwner => baseMethod.AccessorOwner;
 		public MethodSemanticsAttributes AccessorKind => baseMethod.AccessorKind;
 
-		public IMethod ReducedFrom {
-			get { return baseMethod.ReducedFrom; }
-		}
+		public IMethod ReducedFrom => baseMethod.ReducedFrom;
 
 		#endregion
 
@@ -177,109 +156,67 @@ namespace ICSharpCode.Decompiler.TypeSystem
 			return Specialize(substitution);
 		}
 
-		public IMember MemberDefinition {
-			get { return baseMethod.MemberDefinition; }
-		}
+		public IMember MemberDefinition => baseMethod.MemberDefinition;
 
-		public IType ReturnType {
-			get { return baseMethod.ReturnType; }
-		}
+		public IType ReturnType => baseMethod.ReturnType;
 
-		public IEnumerable<IMember> ExplicitlyImplementedInterfaceMembers {
-			get { return baseMethod.ExplicitlyImplementedInterfaceMembers; }
-		}
+		public IEnumerable<IMember> ExplicitlyImplementedInterfaceMembers => baseMethod.ExplicitlyImplementedInterfaceMembers;
 
-		public bool IsExplicitInterfaceImplementation {
-			get { return baseMethod.IsExplicitInterfaceImplementation; }
-		}
+		public bool IsExplicitInterfaceImplementation => baseMethod.IsExplicitInterfaceImplementation;
 
-		public bool IsVirtual {
-			get { return baseMethod.IsVirtual; }
-		}
+		public bool IsVirtual => baseMethod.IsVirtual;
 
-		public bool IsOverride {
-			get { return baseMethod.IsOverride; }
-		}
+		public bool IsOverride => baseMethod.IsOverride;
 
-		public bool IsOverridable {
-			get { return baseMethod.IsOverridable; }
-		}
+		public bool IsOverridable => baseMethod.IsOverridable;
 
-		public TypeParameterSubstitution Substitution {
-			get { return baseMethod.Substitution; }
-		}
+		public TypeParameterSubstitution Substitution => baseMethod.Substitution;
 
 		#endregion
 
 		#region ISymbol implementation
 
-		public SymbolKind SymbolKind {
-			get { return baseMethod.SymbolKind; }
-		}
+		public SymbolKind SymbolKind => baseMethod.SymbolKind;
 
-		public string Name {
-			get { return baseMethod.Name; }
-		}
+		public string Name => baseMethod.Name;
 
 		#endregion
 
 		#region IEntity implementation
 
-		public ITypeDefinition DeclaringTypeDefinition {
-			get { return baseMethod.DeclaringTypeDefinition; }
-		}
+		public ITypeDefinition DeclaringTypeDefinition => baseMethod.DeclaringTypeDefinition;
 
-		public IType DeclaringType {
-			get { return baseMethod.DeclaringType; }
-		}
+		public IType DeclaringType => baseMethod.DeclaringType;
 
-		public IModule ParentModule {
-			get { return baseMethod.ParentModule; }
-		}
+		public IModule ParentModule => baseMethod.ParentModule;
 
-		public bool IsStatic {
-			get { return baseMethod.IsStatic; }
-		}
+		public bool IsStatic => baseMethod.IsStatic;
 
-		public bool IsAbstract {
-			get { return baseMethod.IsAbstract; }
-		}
+		public bool IsAbstract => baseMethod.IsAbstract;
 
-		public bool IsSealed {
-			get { return baseMethod.IsSealed; }
-		}
+		public bool IsSealed => baseMethod.IsSealed;
 
 		#endregion
 
 		#region IHasAccessibility implementation
 
-		public Accessibility Accessibility {
-			get { return baseMethod.Accessibility; }
-		}
+		public Accessibility Accessibility => baseMethod.Accessibility;
 
 		#endregion
 
 		#region INamedElement implementation
 
-		public string FullName {
-			get { return baseMethod.FullName; }
-		}
+		public string FullName => baseMethod.FullName;
 
-		public string ReflectionName {
-			get { return baseMethod.ReflectionName; }
-		}
+		public string ReflectionName => baseMethod.ReflectionName;
 
-		public string Namespace {
-			get { return baseMethod.Namespace; }
-		}
+		public string Namespace => baseMethod.Namespace;
 
 		#endregion
 
 		#region ICompilationProvider implementation
 
-		public ICompilation Compilation {
-			get { return baseMethod.Compilation; }
-		}
+		public ICompilation Compilation => baseMethod.Compilation;
 
 		#endregion
 	}

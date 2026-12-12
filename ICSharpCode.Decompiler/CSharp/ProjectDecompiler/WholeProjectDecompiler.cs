@@ -1,14 +1,14 @@
 // Copyright (c) 2016 Daniel Grunwald
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -52,6 +52,7 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 	public class WholeProjectDecompiler : IProjectInfoProvider
 	{
 		#region Settings
+
 		/// <summary>
 		/// Gets the setting this instance uses for decompiling.
 		/// </summary>
@@ -67,7 +68,7 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 		/// starts) because the emitted code could not compile under it.
 		/// </summary>
 		public LanguageVersion LanguageVersion {
-			get { return languageVersion ?? Settings.GetMinimumRequiredVersion(); }
+			get => languageVersion ?? Settings.GetMinimumRequiredVersion();
 			set {
 				ValidateLanguageVersion(value);
 				languageVersion = value;
@@ -119,6 +120,7 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 		public int MaxDegreeOfParallelism { get; set; } = Environment.ProcessorCount;
 
 		public IProgress<DecompilationProgress>? ProgressIndicator { get; set; }
+
 		#endregion
 
 		public WholeProjectDecompiler(IAssemblyResolver assemblyResolver)
@@ -292,6 +294,7 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 		}
 
 		#region WriteCodeFilesInProject
+
 		protected virtual bool IncludeTypeWhenDecompilingProject(MetadataFile module, TypeDefinitionHandle type)
 		{
 			var metadata = module.Metadata;
@@ -509,9 +512,11 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 					});
 			}
 		}
+
 		#endregion
 
 		#region WriteResourceFilesInProject
+
 		protected virtual IEnumerable<ProjectItemInfo> WriteResourceFilesInProject(MetadataFile module)
 		{
 			foreach (var r in module.Resources.Where(r => r.ResourceType == ResourceType.Embedded))
@@ -760,9 +765,11 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 			// Flattening joins segments with dots, so only the final name shows what build tools see.
 			return PathUtilities.MakeInertForBuildTools(fileName);
 		}
+
 		#endregion
 
 		#region WriteMiscellaneousFilesInProject
+
 		protected virtual IEnumerable<ProjectItemInfo> WriteMiscellaneousFilesInProject(PEFile module)
 		{
 			var resources = module.Reader.ReadWin32Resources();
@@ -949,6 +956,7 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 			}
 			return sb.ToString();
 		}
+
 		#endregion
 
 		/// <summary>Sanitizes a single filename.</summary>

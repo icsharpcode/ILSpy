@@ -6,7 +6,6 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.ILPretty
 		{
 			if (!arg && arg)
 			{
-
 			}
 		}
 	}

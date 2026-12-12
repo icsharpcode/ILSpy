@@ -19,11 +19,10 @@
 using System.Linq;
 
 using ICSharpCode.Decompiler.TypeSystem;
+using ICSharpCode.ILSpy.Languages;
 using ICSharpCode.ILSpyX;
 using ICSharpCode.ILSpyX.Analyzers;
 using ICSharpCode.ILSpyX.Analyzers.Builtin;
-
-using ICSharpCode.ILSpy.Languages;
 
 using NUnit.Framework;
 

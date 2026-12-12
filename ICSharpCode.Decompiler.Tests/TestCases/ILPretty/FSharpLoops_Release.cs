@@ -28,6 +28,7 @@ using Microsoft.FSharp.Core.CompilerServices;
 [assembly: AssemblyCulture("")]
 [assembly: ComVisible(false)]
 [assembly: Guid("e0674ff5-5e8f-4d4e-a88f-e447192454c7")]
+
 [CompilationMapping(SourceConstructFlags.Module)]
 public static class Program
 {
@@ -169,6 +170,7 @@ namespace _003CStartupCode_0024ConsoleApplication1_003E
 	internal static class _0024AssemblyInfo
 	{
 	}
+
 	internal static class _0024Program
 	{
 	}

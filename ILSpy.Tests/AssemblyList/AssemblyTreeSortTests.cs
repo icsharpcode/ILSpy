@@ -91,9 +91,11 @@ public class AssemblyTreeSortTests
 			foreach (var a in list.GetAssemblies().Where(a => a.FileName.Contains("SortTest")).ToArray())
 				list.Unload(a);
 			foreach (var p in temp)
+			{
 				try
 				{ File.Delete(p); }
 				catch { /* best-effort */ }
+			}
 		}
 	}
 

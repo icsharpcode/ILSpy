@@ -245,6 +245,7 @@ namespace ICSharpCode.ILSpy.Metadata
 
 			bool popupOpen = false;
 			bool focusInside = false;
+
 			void Update()
 			{
 				bool active = !string.IsNullOrWhiteSpace(filter.Text)
@@ -281,6 +282,7 @@ namespace ICSharpCode.ILSpy.Metadata
 					filterIcon.Stroke = null;
 				}
 			}
+
 			if (textBox != null)
 			{
 				// Focus tracking: clicking the funnel calls textBox.Focus(), so we need to

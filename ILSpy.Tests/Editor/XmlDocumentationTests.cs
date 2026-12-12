@@ -16,18 +16,17 @@
 // OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
+using System.IO;
+using System.Reflection.Metadata;
+using System.Reflection.PortableExecutable;
+
 using AwesomeAssertions;
 
 using ICSharpCode.Decompiler.Documentation;
 using ICSharpCode.Decompiler.Metadata;
-
 using ICSharpCode.ILSpyX;
 
 using NUnit.Framework;
-
-using System.IO;
-using System.Reflection.Metadata;
-using System.Reflection.PortableExecutable;
 
 namespace ICSharpCode.ILSpy.Tests.TextView;
 

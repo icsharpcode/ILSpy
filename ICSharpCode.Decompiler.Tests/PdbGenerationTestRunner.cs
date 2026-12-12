@@ -568,8 +568,7 @@ namespace ICSharpCode.Decompiler.Tests
 					continue;
 				var method = pe.GetMethodDefinition((MethodDefinitionHandle)cdi.Parent);
 				var declaringType = pe.GetTypeDefinition(method.GetDeclaringType());
-				offsets[$"{pe.GetString(declaringType.Name)}.{pe.GetString(method.Name)}"]
-					= pdb.GetBlobReader(cdi.Value).ReadUInt32();
+				offsets[$"{pe.GetString(declaringType.Name)}.{pe.GetString(method.Name)}"] = pdb.GetBlobReader(cdi.Value).ReadUInt32();
 			}
 			return offsets;
 		}

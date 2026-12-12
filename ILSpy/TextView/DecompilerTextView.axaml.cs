@@ -1690,8 +1690,10 @@ namespace ICSharpCode.ILSpy.TextView
 					int mappedStart = Math.Max(sectionStart, mapping.SourceOffset);
 					int mappedEnd = Math.Min(sectionEnd, mapping.SourceOffset + mapping.Length);
 					if (mappedEnd > mappedStart)
+					{
 						model.ApplyHighlighting(mapping.OutputOffset + mappedStart - mapping.SourceOffset,
 							mappedEnd - mappedStart, section.Color);
+					}
 				}
 			}
 			return new RichText(foldedText.Text, model);

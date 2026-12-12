@@ -173,8 +173,10 @@ namespace ICSharpCode.ILSpy.Views.Filters
 		static int FindGroupContaining(IReadOnlyList<Control> groups, Control element)
 		{
 			for (int i = 0; i < groups.Count; i++)
+			{
 				if (groups[i] == element || groups[i].GetVisualDescendants().Contains(element))
 					return i;
+			}
 			return -1;
 		}
 
@@ -190,8 +192,10 @@ namespace ICSharpCode.ILSpy.Views.Filters
 		static IEnumerable<Control> ChipsInDocumentOrder(IEnumerable<Control> groups)
 		{
 			foreach (var group in groups)
+			{
 				foreach (var chip in ChipsIn(group))
 					yield return chip;
+			}
 		}
 
 		void OnStateChanged(object? sender, PropertyChangedEventArgs e) => RefreshSummary();

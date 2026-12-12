@@ -24,7 +24,6 @@ using System.Reflection.PortableExecutable;
 using System.Text;
 
 using ICSharpCode.Decompiler.Metadata;
-
 using ICSharpCode.ILSpyX.PdbProvider;
 
 using NUnit.Framework;

@@ -146,8 +146,10 @@ namespace ICSharpCode.ILSpy.Controls.TreeView
 				// a genuinely off-screen one still gets centred (Back navigation, go-to-definition).
 				var visibleBefore = new HashSet<SharpTreeNode>(ReferenceEqualityComparer.Instance);
 				foreach (var node in modelSelection)
+				{
 					if (tree.IsNodeFullyVisible(node))
 						visibleBefore.Add(node);
+				}
 
 				tree.SelectedItems!.Clear();
 				SharpTreeNode? primary = null;

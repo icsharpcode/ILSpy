@@ -37,7 +37,6 @@ using AvaloniaEdit.Highlighting;
 using ICSharpCode.Decompiler.Documentation;
 using ICSharpCode.Decompiler.Output;
 using ICSharpCode.Decompiler.TypeSystem;
-
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.Util;
 

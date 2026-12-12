@@ -297,8 +297,10 @@ namespace ICSharpCode.ILSpy.Views
 			if (!string.IsNullOrEmpty(info?.Format))
 			{
 				if (value is Enum enumValue)
+				{
 					value = System.Convert.ChangeType(enumValue, enumValue.GetTypeCode(),
 						System.Globalization.CultureInfo.InvariantCulture);
+				}
 				if (value is IFormattable f)
 					return f.ToString(info.Format, System.Globalization.CultureInfo.InvariantCulture);
 			}

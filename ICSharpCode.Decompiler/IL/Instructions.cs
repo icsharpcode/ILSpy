@@ -1,14 +1,14 @@
 // Copyright (c) 2014-2020 Daniel Grunwald
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -295,11 +295,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return InstructionFlags.None;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.None;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.None;
 	}
 }
 namespace ICSharpCode.Decompiler.IL
@@ -315,7 +311,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction argument = null!;
 		public ILInstruction Argument {
 			[DebuggerStepThrough]
-			get { return this.argument; }
+			get => this.argument;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.argument, value, 0);
@@ -366,11 +362,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return argument.Flags | InstructionFlags.None;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.None;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.None;
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{
 			WriteILRange(output, options);
@@ -395,7 +387,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction left = null!;
 		public ILInstruction Left {
 			[DebuggerStepThrough]
-			get { return this.left; }
+			get => this.left;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.left, value, 0);
@@ -405,7 +397,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction right = null!;
 		public ILInstruction Right {
 			[DebuggerStepThrough]
-			get { return this.right; }
+			get => this.right;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.right, value, 1);
@@ -464,11 +456,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return left.Flags | right.Flags | InstructionFlags.None;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.None;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.None;
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{
 			WriteILRange(output, options);
@@ -528,11 +516,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return Arguments.Aggregate(InstructionFlags.None, (f, arg) => f | arg.Flags) | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.MayThrow | InstructionFlags.SideEffect;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.MayThrow | InstructionFlags.SideEffect;
 	}
 }
 namespace ICSharpCode.Decompiler.IL.Patterns
@@ -556,7 +540,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction target = null!;
 		public ILInstruction Target {
 			[DebuggerStepThrough]
-			get { return this.target; }
+			get => this.target;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.target, value, 0);
@@ -566,7 +550,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction value = null!;
 		public ILInstruction Value {
 			[DebuggerStepThrough]
-			get { return this.value; }
+			get => this.value;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.value, value, 1);
@@ -625,11 +609,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return target.Flags | value.Flags;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.None;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.None;
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{
 			WriteILRange(output, options);
@@ -655,11 +635,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return InstructionFlags.MayThrow | InstructionFlags.SideEffect;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.MayThrow | InstructionFlags.SideEffect;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.MayThrow | InstructionFlags.SideEffect;
 	}
 }
 namespace ICSharpCode.Decompiler.IL
@@ -675,11 +651,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return InstructionFlags.MayThrow | InstructionFlags.SideEffect | InstructionFlags.EndPointUnreachable;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.MayThrow | InstructionFlags.SideEffect | InstructionFlags.EndPointUnreachable;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.MayThrow | InstructionFlags.SideEffect | InstructionFlags.EndPointUnreachable;
 		public override void AcceptVisitor(ILVisitor visitor)
 		{
 			visitor.VisitInvalidBranch(this);
@@ -712,11 +684,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return InstructionFlags.MayThrow | InstructionFlags.SideEffect;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.MayThrow | InstructionFlags.SideEffect;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.MayThrow | InstructionFlags.SideEffect;
 		public override void AcceptVisitor(ILVisitor visitor)
 		{
 			visitor.VisitInvalidExpression(this);
@@ -774,7 +742,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction body = null!;
 		public ILInstruction Body {
 			[DebuggerStepThrough]
-			get { return this.body; }
+			get => this.body;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.body, value, 0);
@@ -913,7 +881,7 @@ namespace ICSharpCode.Decompiler.IL
 		public override IType InferType(ICompilation compilation) => compilation.FindType(KnownTypeCode.Void);
 		ILVariable variable;
 		public ILVariable Variable {
-			get { return variable; }
+			get => variable;
 			set {
 				DebugAssert(value != null);
 				if (IsConnected)
@@ -927,8 +895,8 @@ namespace ICSharpCode.Decompiler.IL
 		public int IndexInStoreInstructionList { get; set; } = -1;
 
 		int IInstructionWithVariableOperand.IndexInVariableInstructionMapping {
-			get { return ((IStoreInstruction)this).IndexInStoreInstructionList; }
-			set { ((IStoreInstruction)this).IndexInStoreInstructionList = value; }
+			get => ((IStoreInstruction)this).IndexInStoreInstructionList;
+			set => ((IStoreInstruction)this).IndexInStoreInstructionList = value;
 		}
 
 		protected override void Connected()
@@ -947,7 +915,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction init = null!;
 		public ILInstruction Init {
 			[DebuggerStepThrough]
-			get { return this.init; }
+			get => this.init;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.init, value, 0);
@@ -957,7 +925,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction body = null!;
 		public ILInstruction Body {
 			[DebuggerStepThrough]
-			get { return this.body; }
+			get => this.body;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.body, value, 1);
@@ -1016,11 +984,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return InstructionFlags.MayWriteLocals | init.Flags | body.Flags;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.MayWriteLocals;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.MayWriteLocals;
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{
 			WriteILRange(output, options);
@@ -1092,7 +1056,7 @@ namespace ICSharpCode.Decompiler.IL
 		IType type;
 		/// <summary>Returns the type operand.</summary>
 		public IType Type {
-			get { return type; }
+			get => type;
 			set { type = value; InvalidateFlags(); }
 		}
 		public override StackType ResultType => (this.type).GetStackType();
@@ -1126,11 +1090,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return base.ComputeFlags() | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return base.DirectFlags | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
-			}
-		}
+		public override InstructionFlags DirectFlags => base.DirectFlags | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
 		public override void AcceptVisitor(ILVisitor visitor)
 		{
 			visitor.VisitUserDefinedCompoundAssign(this);
@@ -1161,11 +1121,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return base.ComputeFlags() | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return base.DirectFlags | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
-			}
-		}
+		public override InstructionFlags DirectFlags => base.DirectFlags | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
 		public override void AcceptVisitor(ILVisitor visitor)
 		{
 			visitor.VisitDynamicCompoundAssign(this);
@@ -1250,11 +1206,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return InstructionFlags.EndPointUnreachable | InstructionFlags.MayBranch;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.EndPointUnreachable | InstructionFlags.MayBranch;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.EndPointUnreachable | InstructionFlags.MayBranch;
 		public override void AcceptVisitor(ILVisitor visitor)
 		{
 			visitor.VisitBranch(this);
@@ -1283,7 +1235,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction value = null!;
 		public ILInstruction Value {
 			[DebuggerStepThrough]
-			get { return this.value; }
+			get => this.value;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.value, value, 0);
@@ -1360,7 +1312,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction condition = null!;
 		public ILInstruction Condition {
 			[DebuggerStepThrough]
-			get { return this.condition; }
+			get => this.condition;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.condition, value, 0);
@@ -1370,7 +1322,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction trueInst = null!;
 		public ILInstruction TrueInst {
 			[DebuggerStepThrough]
-			get { return this.trueInst; }
+			get => this.trueInst;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.trueInst, value, 1);
@@ -1380,7 +1332,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction falseInst = null!;
 		public ILInstruction FalseInst {
 			[DebuggerStepThrough]
-			get { return this.falseInst; }
+			get => this.falseInst;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.falseInst, value, 2);
@@ -1471,7 +1423,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction valueInst = null!;
 		public ILInstruction ValueInst {
 			[DebuggerStepThrough]
-			get { return this.valueInst; }
+			get => this.valueInst;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.valueInst, value, 0);
@@ -1481,7 +1433,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction fallbackInst = null!;
 		public ILInstruction FallbackInst {
 			[DebuggerStepThrough]
-			get { return this.fallbackInst; }
+			get => this.fallbackInst;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.fallbackInst, value, 1);
@@ -1589,7 +1541,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction body = null!;
 		public ILInstruction Body {
 			[DebuggerStepThrough]
-			get { return this.body; }
+			get => this.body;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.body, value, 0);
@@ -1697,7 +1649,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction filter = null!;
 		public ILInstruction Filter {
 			[DebuggerStepThrough]
-			get { return this.filter; }
+			get => this.filter;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.filter, value, 0);
@@ -1707,7 +1659,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction body = null!;
 		public ILInstruction Body {
 			[DebuggerStepThrough]
-			get { return this.body; }
+			get => this.body;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.body, value, 1);
@@ -1764,7 +1716,7 @@ namespace ICSharpCode.Decompiler.IL
 		}
 		ILVariable variable;
 		public ILVariable Variable {
-			get { return variable; }
+			get => variable;
 			set {
 				DebugAssert(value != null);
 				if (IsConnected)
@@ -1778,8 +1730,8 @@ namespace ICSharpCode.Decompiler.IL
 		public int IndexInStoreInstructionList { get; set; } = -1;
 
 		int IInstructionWithVariableOperand.IndexInVariableInstructionMapping {
-			get { return ((IStoreInstruction)this).IndexInStoreInstructionList; }
-			set { ((IStoreInstruction)this).IndexInStoreInstructionList = value; }
+			get => ((IStoreInstruction)this).IndexInStoreInstructionList;
+			set => ((IStoreInstruction)this).IndexInStoreInstructionList = value;
 		}
 
 		protected override void Connected()
@@ -1879,7 +1831,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction onExpression = null!;
 		public ILInstruction OnExpression {
 			[DebuggerStepThrough]
-			get { return this.onExpression; }
+			get => this.onExpression;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.onExpression, value, 0);
@@ -1889,7 +1841,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction body = null!;
 		public ILInstruction Body {
 			[DebuggerStepThrough]
-			get { return this.body; }
+			get => this.body;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.body, value, 1);
@@ -1950,11 +1902,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return onExpression.Flags | body.Flags | InstructionFlags.ControlFlow | InstructionFlags.SideEffect;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.ControlFlow | InstructionFlags.SideEffect;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.ControlFlow | InstructionFlags.SideEffect;
 		public override void AcceptVisitor(ILVisitor visitor)
 		{
 			visitor.VisitLockInstruction(this);
@@ -1992,7 +1940,7 @@ namespace ICSharpCode.Decompiler.IL
 		}
 		ILVariable variable;
 		public ILVariable Variable {
-			get { return variable; }
+			get => variable;
 			set {
 				DebugAssert(value != null);
 				if (IsConnected)
@@ -2006,8 +1954,8 @@ namespace ICSharpCode.Decompiler.IL
 		public int IndexInStoreInstructionList { get; set; } = -1;
 
 		int IInstructionWithVariableOperand.IndexInVariableInstructionMapping {
-			get { return ((IStoreInstruction)this).IndexInStoreInstructionList; }
-			set { ((IStoreInstruction)this).IndexInStoreInstructionList = value; }
+			get => ((IStoreInstruction)this).IndexInStoreInstructionList;
+			set => ((IStoreInstruction)this).IndexInStoreInstructionList = value;
 		}
 
 		protected override void Connected()
@@ -2026,7 +1974,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction resourceExpression = null!;
 		public ILInstruction ResourceExpression {
 			[DebuggerStepThrough]
-			get { return this.resourceExpression; }
+			get => this.resourceExpression;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.resourceExpression, value, 0);
@@ -2036,7 +1984,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction body = null!;
 		public ILInstruction Body {
 			[DebuggerStepThrough]
-			get { return this.body; }
+			get => this.body;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.body, value, 1);
@@ -2097,11 +2045,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return InstructionFlags.MayWriteLocals | resourceExpression.Flags | body.Flags | InstructionFlags.ControlFlow | InstructionFlags.SideEffect;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.MayWriteLocals | InstructionFlags.ControlFlow | InstructionFlags.SideEffect;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.MayWriteLocals | InstructionFlags.ControlFlow | InstructionFlags.SideEffect;
 		public override void AcceptVisitor(ILVisitor visitor)
 		{
 			visitor.VisitUsingInstruction(this);
@@ -2142,11 +2086,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return InstructionFlags.SideEffect;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.SideEffect;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.SideEffect;
 		public override void AcceptVisitor(ILVisitor visitor)
 		{
 			visitor.VisitDebugBreak(this);
@@ -2276,11 +2216,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return base.ComputeFlags() | InstructionFlags.MayThrow;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return base.DirectFlags | InstructionFlags.MayThrow;
-			}
-		}
+		public override InstructionFlags DirectFlags => base.DirectFlags | InstructionFlags.MayThrow;
 		public override void AcceptVisitor(ILVisitor visitor)
 		{
 			visitor.VisitCkfinite(this);
@@ -2336,7 +2272,7 @@ namespace ICSharpCode.Decompiler.IL
 		}
 		ILVariable variable;
 		public ILVariable Variable {
-			get { return variable; }
+			get => variable;
 			set {
 				DebugAssert(value != null);
 				if (IsConnected)
@@ -2350,8 +2286,8 @@ namespace ICSharpCode.Decompiler.IL
 		public int IndexInLoadInstructionList { get; set; } = -1;
 
 		int IInstructionWithVariableOperand.IndexInVariableInstructionMapping {
-			get { return ((ILoadInstruction)this).IndexInLoadInstructionList; }
-			set { ((ILoadInstruction)this).IndexInLoadInstructionList = value; }
+			get => ((ILoadInstruction)this).IndexInLoadInstructionList;
+			set => ((ILoadInstruction)this).IndexInLoadInstructionList = value;
 		}
 
 		protected override void Connected()
@@ -2372,11 +2308,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return InstructionFlags.MayReadLocals;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.MayReadLocals;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.MayReadLocals;
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{
 			WriteILRange(output, options);
@@ -2422,7 +2354,7 @@ namespace ICSharpCode.Decompiler.IL
 		public override IType InferType(ICompilation compilation) => new ByReferenceType(variable.Type);
 		ILVariable variable;
 		public ILVariable Variable {
-			get { return variable; }
+			get => variable;
 			set {
 				DebugAssert(value != null);
 				if (IsConnected)
@@ -2436,8 +2368,8 @@ namespace ICSharpCode.Decompiler.IL
 		public int IndexInAddressInstructionList { get; set; } = -1;
 
 		int IInstructionWithVariableOperand.IndexInVariableInstructionMapping {
-			get { return ((IAddressInstruction)this).IndexInAddressInstructionList; }
-			set { ((IAddressInstruction)this).IndexInAddressInstructionList = value; }
+			get => ((IAddressInstruction)this).IndexInAddressInstructionList;
+			set => ((IAddressInstruction)this).IndexInAddressInstructionList = value;
 		}
 
 		protected override void Connected()
@@ -2497,7 +2429,7 @@ namespace ICSharpCode.Decompiler.IL
 		}
 		ILVariable variable;
 		public ILVariable Variable {
-			get { return variable; }
+			get => variable;
 			set {
 				DebugAssert(value != null);
 				if (IsConnected)
@@ -2511,8 +2443,8 @@ namespace ICSharpCode.Decompiler.IL
 		public int IndexInStoreInstructionList { get; set; } = -1;
 
 		int IInstructionWithVariableOperand.IndexInVariableInstructionMapping {
-			get { return ((IStoreInstruction)this).IndexInStoreInstructionList; }
-			set { ((IStoreInstruction)this).IndexInStoreInstructionList = value; }
+			get => ((IStoreInstruction)this).IndexInStoreInstructionList;
+			set => ((IStoreInstruction)this).IndexInStoreInstructionList = value;
 		}
 
 		protected override void Connected()
@@ -2531,7 +2463,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction value = null!;
 		public ILInstruction Value {
 			[DebuggerStepThrough]
-			get { return this.value; }
+			get => this.value;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.value, value, 0);
@@ -2584,11 +2516,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return InstructionFlags.MayWriteLocals | value.Flags;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.MayWriteLocals;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.MayWriteLocals;
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{
 			WriteILRange(output, options);
@@ -2632,7 +2560,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction value = null!;
 		public ILInstruction Value {
 			[DebuggerStepThrough]
-			get { return this.value; }
+			get => this.value;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.value, value, 0);
@@ -2684,18 +2612,14 @@ namespace ICSharpCode.Decompiler.IL
 		IType type;
 		/// <summary>Returns the type operand.</summary>
 		public IType Type {
-			get { return type; }
+			get => type;
 			set { type = value; InvalidateFlags(); }
 		}
 		protected override InstructionFlags ComputeFlags()
 		{
 			return value.Flags;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.None;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.None;
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{
 			WriteILRange(output, options);
@@ -2797,11 +2721,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return base.ComputeFlags() | InstructionFlags.MayUnwrapNull;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return base.DirectFlags | InstructionFlags.MayUnwrapNull;
-			}
-		}
+		public override InstructionFlags DirectFlags => base.DirectFlags | InstructionFlags.MayUnwrapNull;
 		public override void AcceptVisitor(ILVisitor visitor)
 		{
 			visitor.VisitNullableUnwrap(this);
@@ -2834,7 +2754,7 @@ namespace ICSharpCode.Decompiler.IL
 		IType type;
 		/// <summary>Returns the type operand.</summary>
 		public IType Type {
-			get { return type; }
+			get => type;
 			set { type = value; InvalidateFlags(); }
 		}
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
@@ -3222,11 +3142,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return base.ComputeFlags() | InstructionFlags.MayThrow;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return base.DirectFlags | InstructionFlags.MayThrow;
-			}
-		}
+		public override InstructionFlags DirectFlags => base.DirectFlags | InstructionFlags.MayThrow;
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{
 			WriteILRange(output, options);
@@ -3272,7 +3188,7 @@ namespace ICSharpCode.Decompiler.IL
 		IType type;
 		/// <summary>Returns the type operand.</summary>
 		public IType Type {
-			get { return type; }
+			get => type;
 			set { type = value; InvalidateFlags(); }
 		}
 		readonly IMethod method;
@@ -3284,11 +3200,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return base.ComputeFlags() | InstructionFlags.MayThrow;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return base.DirectFlags | InstructionFlags.MayThrow;
-			}
-		}
+		public override InstructionFlags DirectFlags => base.DirectFlags | InstructionFlags.MayThrow;
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{
 			WriteILRange(output, options);
@@ -3335,7 +3247,7 @@ namespace ICSharpCode.Decompiler.IL
 		IType type;
 		/// <summary>Returns the type operand.</summary>
 		public IType Type {
-			get { return type; }
+			get => type;
 			set { type = value; InvalidateFlags(); }
 		}
 		public override StackType ResultType => StackType.VT;
@@ -3377,7 +3289,7 @@ namespace ICSharpCode.Decompiler.IL
 		}
 		readonly IMember member;
 		/// <summary>Returns the token operand.</summary>
-		public IMember Member { get { return member; } }
+		public IMember Member => member;
 		public override StackType ResultType => StackType.VT;
 		public override IType InferType(ICompilation compilation) => compilation.FindType(member is IField ? KnownTypeCode.RuntimeFieldHandle : KnownTypeCode.RuntimeMethodHandle);
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
@@ -3420,11 +3332,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return base.ComputeFlags() | InstructionFlags.MayThrow;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return base.DirectFlags | InstructionFlags.MayThrow;
-			}
-		}
+		public override InstructionFlags DirectFlags => base.DirectFlags | InstructionFlags.MayThrow;
 		public override void AcceptVisitor(ILVisitor visitor)
 		{
 			visitor.VisitLocAlloc(this);
@@ -3456,7 +3364,7 @@ namespace ICSharpCode.Decompiler.IL
 		IType type;
 		/// <summary>Returns the type operand.</summary>
 		public IType Type {
-			get { return type; }
+			get => type;
 			set { type = value; InvalidateFlags(); }
 		}
 		public override StackType ResultType => StackType.VT;
@@ -3465,11 +3373,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return base.ComputeFlags() | InstructionFlags.MayThrow;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return base.DirectFlags | InstructionFlags.MayThrow;
-			}
-		}
+		public override InstructionFlags DirectFlags => base.DirectFlags | InstructionFlags.MayThrow;
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{
 			WriteILRange(output, options);
@@ -3514,7 +3418,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction destAddress = null!;
 		public ILInstruction DestAddress {
 			[DebuggerStepThrough]
-			get { return this.destAddress; }
+			get => this.destAddress;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.destAddress, value, 0);
@@ -3524,7 +3428,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction sourceAddress = null!;
 		public ILInstruction SourceAddress {
 			[DebuggerStepThrough]
-			get { return this.sourceAddress; }
+			get => this.sourceAddress;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.sourceAddress, value, 1);
@@ -3534,7 +3438,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction size = null!;
 		public ILInstruction Size {
 			[DebuggerStepThrough]
-			get { return this.size; }
+			get => this.size;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.size, value, 2);
@@ -3607,11 +3511,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return destAddress.Flags | sourceAddress.Flags | size.Flags | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.MayThrow | InstructionFlags.SideEffect;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.MayThrow | InstructionFlags.SideEffect;
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{
 			WriteILRange(output, options);
@@ -3669,7 +3569,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction address = null!;
 		public ILInstruction Address {
 			[DebuggerStepThrough]
-			get { return this.address; }
+			get => this.address;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.address, value, 0);
@@ -3679,7 +3579,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction value = null!;
 		public ILInstruction Value {
 			[DebuggerStepThrough]
-			get { return this.value; }
+			get => this.value;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.value, value, 1);
@@ -3689,7 +3589,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction size = null!;
 		public ILInstruction Size {
 			[DebuggerStepThrough]
-			get { return this.size; }
+			get => this.size;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.size, value, 2);
@@ -3762,11 +3662,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return address.Flags | value.Flags | size.Flags | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.MayThrow | InstructionFlags.SideEffect;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.MayThrow | InstructionFlags.SideEffect;
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{
 			WriteILRange(output, options);
@@ -3823,7 +3719,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction target = null!;
 		public ILInstruction Target {
 			[DebuggerStepThrough]
-			get { return this.target; }
+			get => this.target;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.target, value, 0);
@@ -3873,18 +3769,14 @@ namespace ICSharpCode.Decompiler.IL
 		public bool DelayExceptions; // NullReferenceException/IndexOutOfBoundsException only occurs when the reference is dereferenced
 		readonly IField @field;
 		/// <summary>Returns the field operand.</summary>
-		public IField Field { get { return @field; } }
+		public IField Field => @field;
 		public override StackType ResultType => target.ResultType.IsIntegerType() ? StackType.I : StackType.Ref;
 		public override IType InferType(ICompilation compilation) => target.ResultType.IsIntegerType() ? new PointerType(field.Type) : new ByReferenceType(field.Type);
 		protected override InstructionFlags ComputeFlags()
 		{
 			return target.Flags | (DelayExceptions ? InstructionFlags.None : InstructionFlags.MayThrow);
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return (DelayExceptions ? InstructionFlags.None : InstructionFlags.MayThrow);
-			}
-		}
+		public override InstructionFlags DirectFlags => (DelayExceptions ? InstructionFlags.None : InstructionFlags.MayThrow);
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{
 			WriteILRange(output, options);
@@ -3929,7 +3821,7 @@ namespace ICSharpCode.Decompiler.IL
 		public override IType InferType(ICompilation compilation) => new ByReferenceType(field.Type);
 		readonly IField @field;
 		/// <summary>Returns the field operand.</summary>
-		public IField Field { get { return @field; } }
+		public IField Field => @field;
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{
 			WriteILRange(output, options);
@@ -3968,7 +3860,7 @@ namespace ICSharpCode.Decompiler.IL
 		IType type;
 		/// <summary>Returns the type operand.</summary>
 		public IType Type {
-			get { return type; }
+			get => type;
 			set { type = value; InvalidateFlags(); }
 		}
 		public override StackType ResultType => (this.type).GetStackType();
@@ -3977,11 +3869,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return base.ComputeFlags() | InstructionFlags.MayThrow;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return base.DirectFlags | InstructionFlags.MayThrow;
-			}
-		}
+		public override InstructionFlags DirectFlags => base.DirectFlags | InstructionFlags.MayThrow;
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{
 			WriteILRange(output, options);
@@ -4023,7 +3911,7 @@ namespace ICSharpCode.Decompiler.IL
 		IType type;
 		/// <summary>Returns the type operand.</summary>
 		public IType Type {
-			get { return type; }
+			get => type;
 			set { type = value; InvalidateFlags(); }
 		}
 		public override StackType ResultType => StackType.Obj;
@@ -4071,7 +3959,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction target = null!;
 		public ILInstruction Target {
 			[DebuggerStepThrough]
-			get { return this.target; }
+			get => this.target;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.target, value, 0);
@@ -4121,7 +4009,7 @@ namespace ICSharpCode.Decompiler.IL
 		IType type;
 		/// <summary>Returns the type operand.</summary>
 		public IType Type {
-			get { return type; }
+			get => type;
 			set { type = value; InvalidateFlags(); }
 		}
 		/// <summary>Gets/Sets whether the memory access is volatile.</summary>
@@ -4134,11 +4022,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return target.Flags | InstructionFlags.SideEffect | InstructionFlags.MayThrow;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.SideEffect | InstructionFlags.MayThrow;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.SideEffect | InstructionFlags.MayThrow;
 		void OriginalWriteTo(ITextOutput output, ILAstWritingOptions options)
 		{
 			WriteILRange(output, options);
@@ -4191,7 +4075,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction target = null!;
 		public ILInstruction Target {
 			[DebuggerStepThrough]
-			get { return this.target; }
+			get => this.target;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.target, value, 0);
@@ -4241,7 +4125,7 @@ namespace ICSharpCode.Decompiler.IL
 		IType type;
 		/// <summary>Returns the type operand.</summary>
 		public IType Type {
-			get { return type; }
+			get => type;
 			set { type = value; InvalidateFlags(); }
 		}
 		public override StackType ResultType => StackType.Ref;
@@ -4250,11 +4134,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return target.Flags | InstructionFlags.SideEffect | InstructionFlags.MayThrow;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.SideEffect | InstructionFlags.MayThrow;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.SideEffect | InstructionFlags.MayThrow;
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{
 			WriteILRange(output, options);
@@ -4305,7 +4185,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction target = null!;
 		public ILInstruction Target {
 			[DebuggerStepThrough]
-			get { return this.target; }
+			get => this.target;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.target, value, 0);
@@ -4315,7 +4195,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction value = null!;
 		public ILInstruction Value {
 			[DebuggerStepThrough]
-			get { return this.value; }
+			get => this.value;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.value, value, 1);
@@ -4373,7 +4253,7 @@ namespace ICSharpCode.Decompiler.IL
 		IType type;
 		/// <summary>Returns the type operand.</summary>
 		public IType Type {
-			get { return type; }
+			get => type;
 			set { type = value; InvalidateFlags(); }
 		}
 		/// <summary>Gets/Sets whether the memory access is volatile.</summary>
@@ -4386,11 +4266,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return target.Flags | value.Flags | InstructionFlags.SideEffect | InstructionFlags.MayThrow;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.SideEffect | InstructionFlags.MayThrow;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.SideEffect | InstructionFlags.MayThrow;
 		void OriginalWriteTo(ITextOutput output, ILAstWritingOptions options)
 		{
 			WriteILRange(output, options);
@@ -4445,7 +4321,7 @@ namespace ICSharpCode.Decompiler.IL
 		IType type;
 		/// <summary>Returns the type operand.</summary>
 		public IType Type {
-			get { return type; }
+			get => type;
 			set { type = value; InvalidateFlags(); }
 		}
 		public override StackType ResultType => StackType.Obj;
@@ -4491,7 +4367,7 @@ namespace ICSharpCode.Decompiler.IL
 		IType type;
 		/// <summary>Returns the type operand.</summary>
 		public IType Type {
-			get { return type; }
+			get => type;
 			set { type = value; InvalidateFlags(); }
 		}
 		public override StackType ResultType => StackType.Ref;
@@ -4500,11 +4376,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return base.ComputeFlags() | InstructionFlags.MayThrow;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return base.DirectFlags | InstructionFlags.MayThrow;
-			}
-		}
+		public override InstructionFlags DirectFlags => base.DirectFlags | InstructionFlags.MayThrow;
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{
 			WriteILRange(output, options);
@@ -4546,7 +4418,7 @@ namespace ICSharpCode.Decompiler.IL
 		IType type;
 		/// <summary>Returns the type operand.</summary>
 		public IType Type {
-			get { return type; }
+			get => type;
 			set { type = value; InvalidateFlags(); }
 		}
 		public override StackType ResultType => (this.type).GetStackType();
@@ -4555,11 +4427,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return base.ComputeFlags() | InstructionFlags.SideEffect | InstructionFlags.MayThrow;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return base.DirectFlags | InstructionFlags.SideEffect | InstructionFlags.MayThrow;
-			}
-		}
+		public override InstructionFlags DirectFlags => base.DirectFlags | InstructionFlags.SideEffect | InstructionFlags.MayThrow;
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{
 			WriteILRange(output, options);
@@ -4627,7 +4495,7 @@ namespace ICSharpCode.Decompiler.IL
 		IType type;
 		/// <summary>Returns the type operand.</summary>
 		public IType Type {
-			get { return type; }
+			get => type;
 			set { type = value; InvalidateFlags(); }
 		}
 		public static readonly SlotInfo IndicesSlot = new SlotInfo("Indices", canInlineInto: true);
@@ -4674,11 +4542,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return Indices.Aggregate(InstructionFlags.None, (f, arg) => f | arg.Flags) | InstructionFlags.MayThrow;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.MayThrow;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.MayThrow;
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{
 			WriteILRange(output, options);
@@ -4728,7 +4592,7 @@ namespace ICSharpCode.Decompiler.IL
 		IType type;
 		/// <summary>Returns the type operand.</summary>
 		public IType Type {
-			get { return type; }
+			get => type;
 			set { type = value; InvalidateFlags(); }
 		}
 		public override StackType ResultType => (this.type).GetStackType();
@@ -4773,11 +4637,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return base.ComputeFlags() | InstructionFlags.MayThrow | InstructionFlags.EndPointUnreachable;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return base.DirectFlags | InstructionFlags.MayThrow | InstructionFlags.EndPointUnreachable;
-			}
-		}
+		public override InstructionFlags DirectFlags => base.DirectFlags | InstructionFlags.MayThrow | InstructionFlags.EndPointUnreachable;
 		public override void AcceptVisitor(ILVisitor visitor)
 		{
 			visitor.VisitThrow(this);
@@ -4811,11 +4671,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return InstructionFlags.MayThrow | InstructionFlags.EndPointUnreachable;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.MayThrow | InstructionFlags.EndPointUnreachable;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.MayThrow | InstructionFlags.EndPointUnreachable;
 		public override void AcceptVisitor(ILVisitor visitor)
 		{
 			visitor.VisitRethrow(this);
@@ -4847,7 +4703,7 @@ namespace ICSharpCode.Decompiler.IL
 		IType type;
 		/// <summary>Returns the type operand.</summary>
 		public IType Type {
-			get { return type; }
+			get => type;
 			set { type = value; InvalidateFlags(); }
 		}
 		public override StackType ResultType => StackType.I4;
@@ -4887,7 +4743,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction array = null!;
 		public ILInstruction Array {
 			[DebuggerStepThrough]
-			get { return this.array; }
+			get => this.array;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.array, value, 0);
@@ -4938,11 +4794,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return array.Flags | InstructionFlags.MayThrow;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.MayThrow;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.MayThrow;
 		public override void AcceptVisitor(ILVisitor visitor)
 		{
 			visitor.VisitLdLen(this);
@@ -4982,14 +4834,14 @@ namespace ICSharpCode.Decompiler.IL
 		IType type;
 		/// <summary>Returns the type operand.</summary>
 		public IType Type {
-			get { return type; }
+			get => type;
 			set { type = value; InvalidateFlags(); }
 		}
 		public static readonly SlotInfo ArraySlot = new SlotInfo("Array", canInlineInto: true);
 		ILInstruction array = null!;
 		public ILInstruction Array {
 			[DebuggerStepThrough]
-			get { return this.array; }
+			get => this.array;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.array, value, 0);
@@ -5051,11 +4903,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return array.Flags | Indices.Aggregate(InstructionFlags.None, (f, arg) => f | arg.Flags) | (DelayExceptions ? InstructionFlags.None : InstructionFlags.MayThrow);
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return (DelayExceptions ? InstructionFlags.None : InstructionFlags.MayThrow);
-			}
-		}
+		public override InstructionFlags DirectFlags => (DelayExceptions ? InstructionFlags.None : InstructionFlags.MayThrow);
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{
 			WriteILRange(output, options);
@@ -5111,14 +4959,14 @@ namespace ICSharpCode.Decompiler.IL
 		IType type;
 		/// <summary>Returns the type operand.</summary>
 		public IType Type {
-			get { return type; }
+			get => type;
 			set { type = value; InvalidateFlags(); }
 		}
 		public static readonly SlotInfo ArraySlot = new SlotInfo("Array", canInlineInto: true);
 		ILInstruction array = null!;
 		public ILInstruction Array {
 			[DebuggerStepThrough]
-			get { return this.array; }
+			get => this.array;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.array, value, 0);
@@ -5178,11 +5026,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return array.Flags | Indices.Aggregate(InstructionFlags.None, (f, arg) => f | arg.Flags) | InstructionFlags.MayThrow;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.MayThrow;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.MayThrow;
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{
 			WriteILRange(output, options);
@@ -5238,7 +5082,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction argument = null!;
 		public ILInstruction Argument {
 			[DebuggerStepThrough]
-			get { return this.argument; }
+			get => this.argument;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.argument, value, 0);
@@ -5288,7 +5132,7 @@ namespace ICSharpCode.Decompiler.IL
 		IType type;
 		/// <summary>Returns the type operand.</summary>
 		public IType Type {
-			get { return type; }
+			get => type;
 			set { type = value; InvalidateFlags(); }
 		}
 		public override StackType ResultType => StackType.Ref;
@@ -5300,11 +5144,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return argument.Flags;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.None;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.None;
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{
 			WriteILRange(output, options);
@@ -5353,7 +5193,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction argument = null!;
 		public ILInstruction Argument {
 			[DebuggerStepThrough]
-			get { return this.argument; }
+			get => this.argument;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.argument, value, 0);
@@ -5406,11 +5246,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return argument.Flags;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.None;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.None;
 		public override void AcceptVisitor(ILVisitor visitor)
 		{
 			visitor.VisitStringToInt(this);
@@ -5443,7 +5279,7 @@ namespace ICSharpCode.Decompiler.IL
 		IType type;
 		/// <summary>Returns the type operand.</summary>
 		public IType Type {
-			get { return type; }
+			get => type;
 			set { type = value; InvalidateFlags(); }
 		}
 		public override StackType ResultType => (this.type).GetStackType();
@@ -5452,11 +5288,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return base.ComputeFlags() | InstructionFlags.MayThrow;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return base.DirectFlags | InstructionFlags.MayThrow;
-			}
-		}
+		public override InstructionFlags DirectFlags => base.DirectFlags | InstructionFlags.MayThrow;
 		public override void AcceptVisitor(ILVisitor visitor)
 		{
 			visitor.VisitExpressionTreeCast(this);
@@ -5496,7 +5328,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction left = null!;
 		public ILInstruction Left {
 			[DebuggerStepThrough]
-			get { return this.left; }
+			get => this.left;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.left, value, 0);
@@ -5506,7 +5338,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction right = null!;
 		public ILInstruction Right {
 			[DebuggerStepThrough]
-			get { return this.right; }
+			get => this.right;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.right, value, 1);
@@ -5604,7 +5436,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction left = null!;
 		public ILInstruction Left {
 			[DebuggerStepThrough]
-			get { return this.left; }
+			get => this.left;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.left, value, 0);
@@ -5614,7 +5446,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction right = null!;
 		public ILInstruction Right {
 			[DebuggerStepThrough]
-			get { return this.right; }
+			get => this.right;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.right, value, 1);
@@ -5697,7 +5529,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction left = null!;
 		public ILInstruction Left {
 			[DebuggerStepThrough]
-			get { return this.left; }
+			get => this.left;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.left, value, 0);
@@ -5707,7 +5539,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction right = null!;
 		public ILInstruction Right {
 			[DebuggerStepThrough]
-			get { return this.right; }
+			get => this.right;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.right, value, 1);
@@ -5766,11 +5598,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return base.ComputeFlags() | InstructionFlags.MayThrow | InstructionFlags.SideEffect | left.Flags | right.Flags;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return base.DirectFlags | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
-			}
-		}
+		public override InstructionFlags DirectFlags => base.DirectFlags | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
 		public override void AcceptVisitor(ILVisitor visitor)
 		{
 			visitor.VisitDynamicBinaryOperatorInstruction(this);
@@ -5799,7 +5627,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction operand = null!;
 		public ILInstruction Operand {
 			[DebuggerStepThrough]
-			get { return this.operand; }
+			get => this.operand;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.operand, value, 0);
@@ -5850,11 +5678,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return base.ComputeFlags() | InstructionFlags.MayThrow | InstructionFlags.SideEffect | operand.Flags;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return base.DirectFlags | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
-			}
-		}
+		public override InstructionFlags DirectFlags => base.DirectFlags | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
 		public override void AcceptVisitor(ILVisitor visitor)
 		{
 			visitor.VisitDynamicUnaryOperatorInstruction(this);
@@ -5882,14 +5706,14 @@ namespace ICSharpCode.Decompiler.IL
 		IType type;
 		/// <summary>Returns the type operand.</summary>
 		public IType Type {
-			get { return type; }
+			get => type;
 			set { type = value; InvalidateFlags(); }
 		}
 		public static readonly SlotInfo ArgumentSlot = new SlotInfo("Argument", canInlineInto: true);
 		ILInstruction argument = null!;
 		public ILInstruction Argument {
 			[DebuggerStepThrough]
-			get { return this.argument; }
+			get => this.argument;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.argument, value, 0);
@@ -5940,11 +5764,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return base.ComputeFlags() | InstructionFlags.MayThrow | InstructionFlags.SideEffect | argument.Flags;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return base.DirectFlags | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
-			}
-		}
+		public override InstructionFlags DirectFlags => base.DirectFlags | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
 		public override void AcceptVisitor(ILVisitor visitor)
 		{
 			visitor.VisitDynamicConvertInstruction(this);
@@ -5978,7 +5798,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction target = null!;
 		public ILInstruction Target {
 			[DebuggerStepThrough]
-			get { return this.target; }
+			get => this.target;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.target, value, 0);
@@ -6029,11 +5849,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return base.ComputeFlags() | InstructionFlags.MayThrow | InstructionFlags.SideEffect | target.Flags;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return base.DirectFlags | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
-			}
-		}
+		public override InstructionFlags DirectFlags => base.DirectFlags | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
 		public override void AcceptVisitor(ILVisitor visitor)
 		{
 			visitor.VisitDynamicGetMemberInstruction(this);
@@ -6067,7 +5883,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction target = null!;
 		public ILInstruction Target {
 			[DebuggerStepThrough]
-			get { return this.target; }
+			get => this.target;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.target, value, 0);
@@ -6077,7 +5893,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction value = null!;
 		public ILInstruction Value {
 			[DebuggerStepThrough]
-			get { return this.value; }
+			get => this.value;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.value, value, 1);
@@ -6136,11 +5952,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return base.ComputeFlags() | InstructionFlags.MayThrow | InstructionFlags.SideEffect | target.Flags | value.Flags;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return base.DirectFlags | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
-			}
-		}
+		public override InstructionFlags DirectFlags => base.DirectFlags | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
 		public override void AcceptVisitor(ILVisitor visitor)
 		{
 			visitor.VisitDynamicSetMemberInstruction(this);
@@ -6212,11 +6024,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return base.ComputeFlags() | InstructionFlags.MayThrow | InstructionFlags.SideEffect | Arguments.Aggregate(InstructionFlags.None, (f, arg) => f | arg.Flags);
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return base.DirectFlags | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
-			}
-		}
+		public override InstructionFlags DirectFlags => base.DirectFlags | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
 		public override void AcceptVisitor(ILVisitor visitor)
 		{
 			visitor.VisitDynamicGetIndexInstruction(this);
@@ -6283,11 +6091,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return base.ComputeFlags() | InstructionFlags.MayThrow | InstructionFlags.SideEffect | Arguments.Aggregate(InstructionFlags.None, (f, arg) => f | arg.Flags);
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return base.DirectFlags | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
-			}
-		}
+		public override InstructionFlags DirectFlags => base.DirectFlags | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
 		public override void AcceptVisitor(ILVisitor visitor)
 		{
 			visitor.VisitDynamicSetIndexInstruction(this);
@@ -6354,11 +6158,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return base.ComputeFlags() | InstructionFlags.MayThrow | InstructionFlags.SideEffect | Arguments.Aggregate(InstructionFlags.None, (f, arg) => f | arg.Flags);
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return base.DirectFlags | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
-			}
-		}
+		public override InstructionFlags DirectFlags => base.DirectFlags | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
 		public override void AcceptVisitor(ILVisitor visitor)
 		{
 			visitor.VisitDynamicInvokeMemberInstruction(this);
@@ -6425,11 +6225,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return base.ComputeFlags() | InstructionFlags.MayThrow | InstructionFlags.SideEffect | Arguments.Aggregate(InstructionFlags.None, (f, arg) => f | arg.Flags);
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return base.DirectFlags | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
-			}
-		}
+		public override InstructionFlags DirectFlags => base.DirectFlags | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
 		public override void AcceptVisitor(ILVisitor visitor)
 		{
 			visitor.VisitDynamicInvokeConstructorInstruction(this);
@@ -6496,11 +6292,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return base.ComputeFlags() | InstructionFlags.MayThrow | InstructionFlags.SideEffect | Arguments.Aggregate(InstructionFlags.None, (f, arg) => f | arg.Flags);
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return base.DirectFlags | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
-			}
-		}
+		public override InstructionFlags DirectFlags => base.DirectFlags | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
 		public override void AcceptVisitor(ILVisitor visitor)
 		{
 			visitor.VisitDynamicInvokeInstruction(this);
@@ -6529,7 +6321,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction argument = null!;
 		public ILInstruction Argument {
 			[DebuggerStepThrough]
-			get { return this.argument; }
+			get => this.argument;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.argument, value, 0);
@@ -6580,11 +6372,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return base.ComputeFlags() | InstructionFlags.MayThrow | InstructionFlags.SideEffect | argument.Flags;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return base.DirectFlags | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
-			}
-		}
+		public override InstructionFlags DirectFlags => base.DirectFlags | InstructionFlags.MayThrow | InstructionFlags.SideEffect;
 		public override void AcceptVisitor(ILVisitor visitor)
 		{
 			visitor.VisitDynamicIsEventInstruction(this);
@@ -6624,7 +6412,7 @@ namespace ICSharpCode.Decompiler.IL
 		}
 		ILVariable variable;
 		public ILVariable Variable {
-			get { return variable; }
+			get => variable;
 			set {
 				DebugAssert(value != null);
 				if (IsConnected)
@@ -6638,8 +6426,8 @@ namespace ICSharpCode.Decompiler.IL
 		public int IndexInStoreInstructionList { get; set; } = -1;
 
 		int IInstructionWithVariableOperand.IndexInVariableInstructionMapping {
-			get { return ((IStoreInstruction)this).IndexInStoreInstructionList; }
-			set { ((IStoreInstruction)this).IndexInStoreInstructionList = value; }
+			get => ((IStoreInstruction)this).IndexInStoreInstructionList;
+			set => ((IStoreInstruction)this).IndexInStoreInstructionList = value;
 		}
 
 		protected override void Connected()
@@ -6665,7 +6453,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction testedOperand = null!;
 		public ILInstruction TestedOperand {
 			[DebuggerStepThrough]
-			get { return this.testedOperand; }
+			get => this.testedOperand;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.testedOperand, value, 0);
@@ -6723,11 +6511,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return InstructionFlags.MayWriteLocals | testedOperand.Flags | SubPatterns.Aggregate(InstructionFlags.None, (f, arg) => f | arg.Flags) | InstructionFlags.SideEffect | InstructionFlags.MayThrow | InstructionFlags.ControlFlow;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.MayWriteLocals | InstructionFlags.SideEffect | InstructionFlags.MayThrow | InstructionFlags.ControlFlow;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.MayWriteLocals | InstructionFlags.SideEffect | InstructionFlags.MayThrow | InstructionFlags.ControlFlow;
 		public override void AcceptVisitor(ILVisitor visitor)
 		{
 			visitor.VisitMatchInstruction(this);
@@ -6766,7 +6550,7 @@ namespace ICSharpCode.Decompiler.IL
 		IType type;
 		/// <summary>Returns the type operand.</summary>
 		public IType Type {
-			get { return type; }
+			get => type;
 			set { type = value; InvalidateFlags(); }
 		}
 		public override StackType ResultType => StackType.VT;
@@ -6841,7 +6625,7 @@ namespace ICSharpCode.Decompiler.IL
 		IType type;
 		/// <summary>Returns the type operand.</summary>
 		public IType Type {
-			get { return type; }
+			get => type;
 			set { type = value; InvalidateFlags(); }
 		}
 		public override StackType ResultType => StackType.Ref;
@@ -6850,11 +6634,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return base.ComputeFlags() | InstructionFlags.MayThrow;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return base.DirectFlags | InstructionFlags.MayThrow;
-			}
-		}
+		public override InstructionFlags DirectFlags => base.DirectFlags | InstructionFlags.MayThrow;
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{
 			WriteILRange(output, options);
@@ -6897,7 +6677,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction value = null!;
 		public ILInstruction Value {
 			[DebuggerStepThrough]
-			get { return this.value; }
+			get => this.value;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.value, value, 0);
@@ -6950,11 +6730,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return InstructionFlags.MayBranch | InstructionFlags.SideEffect | value.Flags;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.MayBranch | InstructionFlags.SideEffect;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.MayBranch | InstructionFlags.SideEffect;
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{
 			WriteILRange(output, options);
@@ -6995,7 +6771,7 @@ namespace ICSharpCode.Decompiler.IL
 		ILInstruction value = null!;
 		public ILInstruction Value {
 			[DebuggerStepThrough]
-			get { return this.value; }
+			get => this.value;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.value, value, 0);
@@ -7048,11 +6824,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return InstructionFlags.SideEffect | value.Flags;
 		}
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.SideEffect;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.SideEffect;
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{
 			WriteILRange(output, options);
@@ -9242,4 +9014,3 @@ namespace ICSharpCode.Decompiler.IL
 		}
 	}
 }
-

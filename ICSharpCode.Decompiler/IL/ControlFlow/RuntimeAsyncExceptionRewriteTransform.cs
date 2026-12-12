@@ -788,8 +788,10 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 				return false;
 			// Every K we recorded must have a case in the switch.
 			foreach (var info in handlerInfos)
+			{
 				if (!caseBlocks.ContainsKey(info.k))
 					return false;
+			}
 
 			context.StepStartGroup("Rewrite runtime-async multi-handler try-catch", tryCatch);
 			var cfg = new ControlFlowGraph(container, context.CancellationToken);

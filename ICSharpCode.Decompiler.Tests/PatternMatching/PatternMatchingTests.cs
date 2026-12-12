@@ -48,6 +48,7 @@ namespace ICSharpCode.Decompiler.Tests.PatternMatching
 		}
 
 		#region single node
+
 		[Test]
 		public void IdenticalExpressions_Match()
 		{
@@ -83,9 +84,11 @@ namespace ICSharpCode.Decompiler.Tests.PatternMatching
 			Assert.That(m.Success, Is.True);
 			Assert.That(m.Get("id").Single(), Is.SameAs(target));
 		}
+
 		#endregion
 
 		#region Choice
+
 		[Test]
 		public void Choice_MatchesAnyAlternative()
 		{
@@ -113,9 +116,11 @@ namespace ICSharpCode.Decompiler.Tests.PatternMatching
 			Assert.That(m.Get("g").Count(), Is.EqualTo(1));
 			Assert.That(((IdentifierExpression)m.Get("g").Single()).Identifier, Is.EqualTo("z"));
 		}
+
 		#endregion
 
 		#region back-references
+
 		[Test]
 		public void Backreference_MatchesEqualNode()
 		{
@@ -157,9 +162,11 @@ namespace ICSharpCode.Decompiler.Tests.PatternMatching
 			Assert.That(pattern.IsMatch(new BinaryOperatorExpression(
 				new IdentifierExpression("i"), BinaryOperatorType.Add, rightWithTypeArgs)), Is.False);
 		}
+
 		#endregion
 
 		#region collections
+
 		[Test]
 		public void EmptyCollections_Match()
 		{
@@ -236,9 +243,11 @@ namespace ICSharpCode.Decompiler.Tests.PatternMatching
 			Assert.That(pattern.IsMatch(Block(Stmt("a"), Stmt("b"), Stmt("c"))), Is.False);
 			Assert.That(pattern.IsMatch(Block(Stmt("a"))), Is.False);
 		}
+
 		#endregion
 
 		#region nesting
+
 		[Test]
 		public void NestedPattern_MatchesAndCaptures()
 		{
@@ -261,6 +270,7 @@ namespace ICSharpCode.Decompiler.Tests.PatternMatching
 			Assert.That(((IdentifierExpression)m.Get("b").Single()).Identifier, Is.EqualTo("y"));
 			Assert.That(((IdentifierExpression)m.Get("c").Single()).Identifier, Is.EqualTo("z"));
 		}
+
 		#endregion
 	}
 }

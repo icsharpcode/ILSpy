@@ -24,11 +24,10 @@ using ICSharpCode.BamlDecompiler;
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.CSharp.ProjectDecompiler;
 using ICSharpCode.Decompiler.Metadata;
-using ICSharpCode.ILSpyX;
-using ICSharpCode.ILSpyX.Abstractions;
-
 using ICSharpCode.ILSpy.Languages;
 using ICSharpCode.ILSpy.TreeNodes;
+using ICSharpCode.ILSpyX;
+using ICSharpCode.ILSpyX.Abstractions;
 
 using IResourceFileHandler = ICSharpCode.ILSpy.Languages.IResourceFileHandler;
 using ResourceFileHandlerContext = ICSharpCode.ILSpy.Languages.ResourceFileHandlerContext;

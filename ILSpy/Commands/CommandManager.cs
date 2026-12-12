@@ -122,8 +122,10 @@ namespace ICSharpCode.ILSpy.Commands
 			if (dead != null)
 			{
 				lock (gate)
+				{
 					foreach (var h in dead)
 						handlers.Remove(h);
+				}
 			}
 		}
 

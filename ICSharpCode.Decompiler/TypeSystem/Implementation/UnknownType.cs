@@ -1,14 +1,14 @@
 // Copyright (c) 2010-2013 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -67,30 +67,20 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 			}
 		}
 
-		public override TypeKind Kind {
-			get { return TypeKind.Unknown; }
-		}
+		public override TypeKind Kind => TypeKind.Unknown;
 
 		public override ITypeDefinitionOrUnknown GetDefinitionOrUnknown()
 		{
 			return this;
 		}
 
-		public override string Name {
-			get { return fullTypeName.Name; }
-		}
+		public override string Name => fullTypeName.Name;
 
-		public override string Namespace {
-			get { return fullTypeName.TopLevelTypeName.Namespace; }
-		}
+		public override string Namespace => fullTypeName.TopLevelTypeName.Namespace;
 
-		public override string ReflectionName {
-			get { return namespaceKnown ? fullTypeName.ReflectionName : "?"; }
-		}
+		public override string ReflectionName => namespaceKnown ? fullTypeName.ReflectionName : "?";
 
-		public override string FullName {
-			get { return namespaceKnown ? fullTypeName.FullName : "?"; }
-		}
+		public override string FullName => namespaceKnown ? fullTypeName.FullName : "?";
 
 		public FullTypeName FullTypeName => fullTypeName;
 
@@ -98,9 +88,7 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 		public override IReadOnlyList<ITypeParameter> TypeParameters => DummyTypeParameter.GetClassTypeParameterList(TypeParameterCount);
 		public override IReadOnlyList<IType> TypeArguments => TypeParameters;
 
-		public override bool? IsReferenceType {
-			get { return isReferenceType; }
-		}
+		public override bool? IsReferenceType => isReferenceType;
 
 		public override IType ChangeNullability(Nullability nullability)
 		{

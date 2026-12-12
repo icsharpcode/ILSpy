@@ -27,7 +27,6 @@ using AwesomeAssertions;
 
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.Metadata;
-
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.Languages;
 using ICSharpCode.ILSpy.TextView;

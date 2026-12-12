@@ -21,10 +21,9 @@ using System;
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.Output;
 using ICSharpCode.Decompiler.TypeSystem;
-using ICSharpCode.ILSpyX;
-
 using ICSharpCode.ILSpy;
 using ICSharpCode.ILSpy.Languages;
+using ICSharpCode.ILSpyX;
 
 namespace ICSharpCode.ILSpy.TreeNodes
 {
@@ -51,16 +50,22 @@ namespace ICSharpCode.ILSpy.TreeNodes
 			// EnumValue: declaring type is an enum and the return type is the enum itself --
 			// this excludes the synthesised int32 'value__' backing field.
 			if (field.DeclaringType.Kind == TypeKind.Enum && field.ReturnType.Kind == TypeKind.Enum)
+			{
 				return Images.GetIcon(Images.EnumValue,
 					Images.GetOverlay(field.Accessibility));
+			}
 
 			if (field.IsConst)
+			{
 				return Images.GetIcon(Images.Literal,
 					Images.GetOverlay(field.Accessibility));
+			}
 
 			if (field.IsReadOnly)
+			{
 				return Images.GetIcon(Images.FieldReadOnly,
 					Images.GetOverlay(field.Accessibility), field.IsStatic);
+			}
 
 			return Images.GetIcon(Images.Field,
 				Images.GetOverlay(field.Accessibility), field.IsStatic);

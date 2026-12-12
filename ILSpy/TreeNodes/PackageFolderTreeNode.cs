@@ -21,10 +21,9 @@ using System.Collections.Generic;
 using System.Linq;
 
 using ICSharpCode.Decompiler;
+using ICSharpCode.ILSpy.Languages;
 using ICSharpCode.ILSpyX;
 using ICSharpCode.ILSpyX.TreeView;
-
-using ICSharpCode.ILSpy.Languages;
 
 namespace ICSharpCode.ILSpy.TreeNodes
 {

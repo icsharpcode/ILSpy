@@ -22,9 +22,8 @@ using System.Linq;
 
 using AwesomeAssertions;
 
-using ICSharpCode.Decompiler.Util;
 using ICSharpCode.Decompiler.CSharp.ProjectDecompiler;
-
+using ICSharpCode.Decompiler.Util;
 using ICSharpCode.ILSpy.Commands;
 
 using NUnit.Framework;

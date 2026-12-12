@@ -105,6 +105,7 @@ public sealed class MSBuildEscapingTests
 	public void ReferencedFileNamesCannotSmuggleCompilerOptionsIntoHintPath(bool sdkStyleProject)
 	{
 		IProjectFileWriter writer = sdkStyleProject ? ProjectFileWriterSdkStyle.Default : ProjectFileWriterDefault.Instance;
+
 		string Export(string referencedFileName)
 		{
 			StringWriter output = new();

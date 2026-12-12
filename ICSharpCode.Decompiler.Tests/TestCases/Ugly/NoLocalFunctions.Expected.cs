@@ -29,7 +29,7 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Ugly
 
 			internal int _003CSimpleCaptureWithRef_003Eg__F_007C0()
 			{
-					return 42 + x;
+				return 42 + x;
 			}
 		}
 

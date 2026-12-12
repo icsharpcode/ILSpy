@@ -21,7 +21,6 @@ using System.Linq;
 
 using ICSharpCode.Decompiler.TypeSystem;
 using ICSharpCode.ILSpy.Properties;
-
 using ICSharpCode.ILSpy.TreeNodes;
 
 namespace ICSharpCode.ILSpy.Search
@@ -51,8 +50,10 @@ namespace ICSharpCode.ILSpy.Search
 		public void Execute(TextViewContext context)
 		{
 			if (Namespace(context) is { Length: > 0 } ns)
+			{
 				searchPane.SearchTerm = ScopeSearchToAssemblyContextMenuEntry.MergeScopePrefix(
 					searchPane.SearchTerm, "innamespace", ns);
+			}
 		}
 
 		// The namespace to scope to: a selected NamespaceTreeNode in the tree, or the namespace of the

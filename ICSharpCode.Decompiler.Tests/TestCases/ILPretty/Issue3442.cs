@@ -12,6 +12,7 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.ILPretty.Issue3442
 			this.M<T>();
 		}
 	}
+
 	public interface Interface
 	{
 		void M<T>() where T : Interface;

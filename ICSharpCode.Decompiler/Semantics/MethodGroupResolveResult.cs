@@ -1,14 +1,14 @@
 // Copyright (c) 2010-2013 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -53,9 +53,7 @@ namespace ICSharpCode.Decompiler.Semantics
 		///  <c>new MethodListWithDeclaringType(Base) { Derived.M() }</c>,
 		///  <c>new MethodListWithDeclaringType(Derived) { Derived.M(int) }</c>
 		/// </remarks>
-		public IType DeclaringType {
-			get { return declaringType; }
-		}
+		public IType DeclaringType => declaringType;
 
 		public MethodListWithDeclaringType(IType declaringType)
 		{
@@ -98,47 +96,35 @@ namespace ICSharpCode.Decompiler.Semantics
 		/// <summary>
 		/// Gets the resolve result for the target object.
 		/// </summary>
-		public ResolveResult TargetResult {
-			get { return targetResult; }
-		}
+		public ResolveResult TargetResult => targetResult;
 
 		/// <summary>
 		/// Gets the type of the reference to the target object.
 		/// </summary>
-		public IType TargetType {
-			get { return targetResult != null ? targetResult.Type : SpecialType.UnknownType; }
-		}
+		public IType TargetType => targetResult != null ? targetResult.Type : SpecialType.UnknownType;
 
 		/// <summary>
 		/// Gets the name of the methods in this group.
 		/// </summary>
-		public string MethodName {
-			get { return methodName; }
-		}
+		public string MethodName => methodName;
 
 		/// <summary>
 		/// Gets the methods that were found.
 		/// This list does not include extension methods.
 		/// </summary>
-		public IEnumerable<IMethod> Methods {
-			get { return methodLists.SelectMany(m => m.Cast<IMethod>()); }
-		}
+		public IEnumerable<IMethod> Methods => methodLists.SelectMany(m => m.Cast<IMethod>());
 
 		/// <summary>
 		/// Gets the methods that were found, grouped by their declaring type.
 		/// This list does not include extension methods.
 		/// Base types come first in the list.
 		/// </summary>
-		public IEnumerable<MethodListWithDeclaringType> MethodsGroupedByDeclaringType {
-			get { return methodLists; }
-		}
+		public IEnumerable<MethodListWithDeclaringType> MethodsGroupedByDeclaringType => methodLists;
 
 		/// <summary>
 		/// Gets the type arguments that were explicitly provided.
 		/// </summary>
-		public IReadOnlyList<IType> TypeArguments {
-			get { return typeArguments; }
-		}
+		public IReadOnlyList<IType> TypeArguments => typeArguments;
 
 		/// <summary>
 		/// List of extension methods, used to avoid re-calculating it in ResolveInvocation() when it was already

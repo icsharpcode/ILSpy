@@ -1,14 +1,14 @@
 // Copyright (c) 2010-2013 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -63,6 +63,7 @@ namespace ICSharpCode.Decompiler.Tests.Output
 		const ConversionFlags ILSpyMainTreeViewMemberFlags = ILSpyMainTreeViewTypeFlags | ShowParameterList | ShowReturnType | ShowParameterModifiers;
 
 		#region ITypeDefinition tests
+
 		[TestCase(None, "Dictionary")]
 		[TestCase(ShowDefinitionKeyword, "class Dictionary")]
 		[TestCase(ShowAccessibility, "public Dictionary")]
@@ -203,9 +204,11 @@ namespace ICSharpCode.Decompiler.Tests.Output
 			ambience.ConversionFlags = flags;
 			Assert.That(ambience.ConvertSymbol(typeDef), Is.EqualTo(expectedOutput));
 		}
+
 		#endregion
 
 		#region Delegate tests
+
 		[TestCase(None, "Func")]
 		[TestCase(ShowTypeParameterList, "Func<T,TResult>")]
 		[TestCase(ShowTypeParameterList | ShowTypeParameterVarianceModifier, "Func<in T,out TResult>")]
@@ -221,9 +224,11 @@ namespace ICSharpCode.Decompiler.Tests.Output
 			ambience.ConversionFlags = flags;
 			Assert.That(ambience.ConvertSymbol(func), Is.EqualTo(expectedOutput));
 		}
+
 		#endregion
 
 		#region IField tests
+
 		[TestCase(All & ~PlaceReturnTypeAfterParameterList, "private int ICSharpCode.Decompiler.Tests.Output.CSharpAmbienceTests.Program.test;")]
 		[TestCase(ILSpyMainTreeViewMemberFlags, "test : int")]
 		[TestCase(ConversionFlags.All & ~(ConversionFlags.ShowDeclaringType | ConversionFlags.ShowModifiers | ConversionFlags.ShowAccessibility | ConversionFlags.PlaceReturnTypeAfterParameterList), "int test;")]
@@ -244,9 +249,11 @@ namespace ICSharpCode.Decompiler.Tests.Output
 
 			Assert.That(ambience.ConvertSymbol(field), Is.EqualTo(expectedOutput));
 		}
+
 		#endregion
 
 		#region IEvent tests
+
 		[Test]
 		public void EventWithDeclaringType()
 		{
@@ -266,9 +273,11 @@ namespace ICSharpCode.Decompiler.Tests.Output
 
 			Assert.That(result, Is.EqualTo("public event EventHandler SomeEvent;"));
 		}
+
 		#endregion
 
 		#region Property tests
+
 		[TestCase(StandardConversionFlags, "public int Test { get; set; }")]
 		[TestCase(ILSpyMainTreeViewMemberFlags, "Test : int")]
 		public void AutomaticProperty(ConversionFlags flags, string expectedOutput)
@@ -298,9 +307,11 @@ namespace ICSharpCode.Decompiler.Tests.Output
 
 			Assert.That(ambience.ConvertSymbol(prop), Is.EqualTo(expectedOutput));
 		}
+
 		#endregion
 
 		#region IMethod tests
+
 		[TestCase(StandardConversionFlags, "public Program(int x);")]
 		[TestCase(ILSpyMainTreeViewMemberFlags, "Program(int)")]
 		public void ConstructorTests(ConversionFlags flags, string expectedOutput)
@@ -321,9 +332,11 @@ namespace ICSharpCode.Decompiler.Tests.Output
 
 			Assert.That(ambience.ConvertSymbol(dtor), Is.EqualTo(expectedOutput));
 		}
+
 		#endregion
 
 		#region Dynamic (synthesized member) tests
+
 		[Test]
 		public void DynamicType()
 		{
@@ -393,16 +406,23 @@ namespace ICSharpCode.Decompiler.Tests.Output
 			ambience.ConversionFlags = ConversionFlags.All & ~(ConversionFlags.ShowBody | ConversionFlags.PlaceReturnTypeAfterParameterList);
 			Assert.That(ambience.ConvertSymbol(property), Is.EqualTo("public int dynamic.Data(int index)"));
 		}
+
 		#endregion
 
 		#region Test types
+
 #pragma warning disable 169, 67
 
 		class Test { }
+
 		static class StaticClass { }
+
 		sealed class SealedClass { }
+
 		ref struct RefStruct { }
+
 		readonly struct ReadonlyStruct { }
+
 		readonly ref struct ReadonlyRefStruct { }
 
 		interface Interface
@@ -417,17 +437,9 @@ namespace ICSharpCode.Decompiler.Tests.Output
 
 			public int Test { get; set; }
 
-			public int this[int index] {
-				get {
-					return index;
-				}
-			}
+			public int this[int index] => index;
 
-			int Interface.this[int index] {
-				get {
-					return index;
-				}
-			}
+			int Interface.this[int index] => index;
 
 			public event EventHandler ProgramChanged;
 
@@ -453,12 +465,10 @@ namespace ICSharpCode.Decompiler.Tests.Output
 
 			public Program(int x)
 			{
-
 			}
 
 			~Program()
 			{
-
 			}
 
 			public static void Main(string[] args)
@@ -471,9 +481,9 @@ namespace ICSharpCode.Decompiler.Tests.Output
 
 			public static void InParameter(in int a)
 			{
-
 			}
 		}
+
 		#endregion
 	}
 }

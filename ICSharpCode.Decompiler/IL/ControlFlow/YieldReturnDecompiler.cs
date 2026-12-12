@@ -1,14 +1,14 @@
 // Copyright (c) 2011 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -118,6 +118,7 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 		HashSet<ILVariable> cachedStateVars;
 
 		#region Run() method
+
 		public void Run(ILFunction function, ILTransformContext context)
 		{
 			if (!context.Settings.YieldReturn)
@@ -257,9 +258,11 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 			// and inlining because TranslateFieldsToLocalAccess() might have opened up new inlining opportunities.
 			function.RunTransforms(CSharpDecompiler.EarlyILTransforms(), context);
 		}
+
 		#endregion
 
 		#region Match the enumerator creation pattern
+
 		bool MatchEnumeratorCreationPattern(ILFunction function)
 		{
 			Block body = SingleBlock(function.Body);
@@ -453,9 +456,11 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 			}
 			return false;
 		}
+
 		#endregion
 
 		#region Figure out what the 'state' field is (analysis of .ctor())
+
 		/// <summary>
 		/// Looks at the enumerator's ctor and figures out which of the fields holds the state.
 		/// </summary>
@@ -506,9 +511,11 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 				});
 			return il;
 		}
+
 		#endregion
 
 		#region Figure out what the 'current' field is (analysis of get_Current())
+
 		/// <summary>
 		/// Looks at the enumerator's get_Current method and figures out which of the fields holds the current value.
 		/// </summary>
@@ -547,9 +554,11 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 			if (currentField == null)
 				throw new SymbolicAnalysisFailedException("Could not find currentField");
 		}
+
 		#endregion
 
 		#region Figure out the mapping of IEnumerable fields to IEnumerator fields  (analysis of GetEnumerator())
+
 		void ResolveIEnumerableIEnumeratorFieldMapping()
 		{
 			MethodDefinitionHandle getEnumeratorMethod = metadata.GetTypeDefinition(enumeratorType).GetMethods().FirstOrDefault(
@@ -580,9 +589,11 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 				}
 			}
 		}
+
 		#endregion
 
 		#region Construction of the exception table (analysis of Dispose())
+
 		// We construct the exception table by analyzing the enumerator's Dispose() method.
 
 		void ConstructExceptionTable()
@@ -644,9 +655,11 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 				});
 			}
 		}
+
 		#endregion
 
 		#region Analyze MoveNext() and generate new body
+
 		BlockContainer AnalyzeMoveNext(ILFunction function)
 		{
 			context.StepStartGroup("AnalyzeMoveNext");
@@ -880,7 +893,7 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 								// (this allows us to consider each block individually for try-finally reconstruction)
 								newBlock = SplitBlock(newBlock, oldInst);
 								// We keep the state-changing instruction around (as first instruction of the new block)
-								// for reconstructing the try-finallys. 
+								// for reconstructing the try-finallys.
 							}
 							else
 							{
@@ -953,12 +966,12 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 					//  	if (ldfld $disposing(ldloc this)) br IL_007c
 					//  	br targetBlock
 					//  }
-					//  
+					//
 					//  Block targetBlock (incoming: 1) {
 					//  	stfld $PC(ldloc this, ldc.i4 1)
 					//  	br setSkipFinallyBodies
 					//  }
-					//  
+					//
 					//  Block setSkipFinallyBodies (incoming: 2) {
 					//  	stloc skipFinallyBodies(ldc.i4 1)
 					//  	br returnBlock
@@ -1142,9 +1155,11 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 				throw new SymbolicAnalysisFailedException(message);
 			}
 		}
+
 		#endregion
 
 		#region TranslateFieldsToLocalAccess
+
 		/// <summary>
 		/// Translates all field accesses in `function` to local variable accesses.
 		/// </summary>
@@ -1204,9 +1219,11 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 				}
 			}
 		}
+
 		#endregion
 
 		#region DecompileFinallyBlocks
+
 		void DecompileFinallyBlocks()
 		{
 			foreach (var method in finallyMethodToStateRange.Keys)
@@ -1228,6 +1245,7 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 				decompiledFinallyMethods.Add(method, (newState, function));
 			}
 		}
+
 		#endregion
 
 		#region Reconstruct try-finally blocks
@@ -1399,6 +1417,7 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 			}
 			return null;
 		}
+
 		#endregion
 
 		#region Cleanup finally blocks

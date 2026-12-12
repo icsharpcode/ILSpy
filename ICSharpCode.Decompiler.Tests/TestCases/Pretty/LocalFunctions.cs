@@ -1,14 +1,14 @@
 // Copyright (c) AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -50,11 +50,13 @@ namespace LocalFunctions
 					OnResults(items);
 				});
 			});
+
 			void OnResults(T[] items)
 			{
 				itemList.Add(items[0]);
 				SetItems();
 			}
+
 			void SetItems()
 			{
 				lock (_lock)
@@ -84,6 +86,7 @@ namespace LocalFunctions
 				{
 					int i2 = 0;
 					i2 += NonStaticMethod<object>(0);
+
 #if CS90
 					[My]
 					[return: My]
@@ -95,6 +98,7 @@ namespace LocalFunctions
 						t2 = default;
 						int l = 0;
 						return NonStaticMethod3<T1>() + NonStaticMethod3<T2>() + z.GetHashCode();
+
 						int NonStaticMethod3<T4>()
 						{
 							return i2 + l + NonStaticMethod<T4>(0) + StaticMethod<decimal>();
@@ -102,10 +106,12 @@ namespace LocalFunctions
 					}
 				}
 				return MixedLocalFunction<T1>() + MixedLocalFunction<T2>() + StaticMethod<decimal>() + StaticMethod<int>() + NonStaticMethod2() + StaticMethod4<object>(null) + StaticMethod5<T1>();
+
 				int NonStaticMethod2()
 				{
 					return GetHashCode();
 				}
+
 #if CS80
 				static int StaticMethod<T3>() where T3 : struct
 #else
@@ -114,6 +120,7 @@ namespace LocalFunctions
 				{
 					return typeof(T1).Name.Length + typeof(T2).Name.Length + typeof(T3).Name.Length + StaticMethod<float>() + StaticMethod2<T3, DayOfWeek>() + StaticMethod3<T2, T3, DayOfWeek>();
 				}
+
 #if CS80
 				static int StaticMethod2<T3, T4>() where T3 : struct where T4 : Enum
 #else
@@ -122,6 +129,7 @@ namespace LocalFunctions
 				{
 					return typeof(T1).Name.Length + typeof(T2).Name.Length + typeof(T3).Name.Length + typeof(T4).Name.Length + StaticMethod<float>() + StaticMethod2<T3, DayOfWeek>();
 				}
+
 #pragma warning disable CS8387
 #if CS80
 				static int StaticMethod3<T2, T3, T4>() where T2 : IConvertible where T3 : struct where T4 : Enum
@@ -132,6 +140,7 @@ namespace LocalFunctions
 				{
 					return typeof(T2).Name.Length;
 				}
+
 #if CS80
 				static int StaticMethod4<T>(T dd)
 #else
@@ -140,6 +149,7 @@ namespace LocalFunctions
 				{
 					return 0;
 				}
+
 #if CS80
 				static int StaticMethod5<T3>()
 #else
@@ -148,6 +158,7 @@ namespace LocalFunctions
 				{
 					int k = 0;
 					return k + NonStaticMethod4<T1>();
+
 					int NonStaticMethod4<T4>()
 					{
 						return k;
@@ -164,11 +175,13 @@ namespace LocalFunctions
 				{
 					int i2 = 0;
 					i2 += StaticInvokeAsFunc(NonStaticMethod<object>);
+
 					int NonStaticMethod<T3>()
 					{
 						t2 = default;
 						int l = 0;
 						return StaticInvokeAsFunc(NonStaticMethod3<T1>) + StaticInvokeAsFunc(NonStaticMethod3<T2>) + z.GetHashCode();
+
 						int NonStaticMethod3<T4>()
 						{
 							return i2 + l + StaticInvokeAsFunc(NonStaticMethod<T4>) + StaticInvokeAsFunc(StaticMethod<decimal>);
@@ -177,10 +190,12 @@ namespace LocalFunctions
 				}
 				Console.WriteLine(t2);
 				return StaticInvokeAsFunc(MixedLocalFunction2Delegate<T1>) + StaticInvokeAsFunc(MixedLocalFunction2Delegate<T2>) + StaticInvokeAsFunc(StaticMethod<decimal>) + StaticInvokeAsFunc(StaticMethod<int>) + StaticInvokeAsFunc(NonStaticMethod2) + StaticInvokeAsFunc(StaticMethod4<T1>) + new Func<object, int>(StaticMethod5<object>)(null) + StaticInvokeAsFunc2<object>(StaticMethod5<object>) + new Func<Func<object, int>, int>(StaticInvokeAsFunc2<object>)(StaticMethod5<object>);
+
 				int NonStaticMethod2()
 				{
 					return GetHashCode();
 				}
+
 #if CS80
 				static int StaticInvokeAsFunc(Func<int> func)
 #else
@@ -189,6 +204,7 @@ namespace LocalFunctions
 				{
 					return func();
 				}
+
 #if CS80
 				static int StaticInvokeAsFunc2<T>(Func<T, int> func)
 #else
@@ -197,6 +213,7 @@ namespace LocalFunctions
 				{
 					return func(default);
 				}
+
 #if CS80
 				static int StaticMethod<T3>() where T3 : struct
 #else
@@ -205,6 +222,7 @@ namespace LocalFunctions
 				{
 					return typeof(T1).Name.Length + typeof(T2).Name.Length + typeof(T3).Name.Length + StaticInvokeAsFunc(StaticMethod<float>) + StaticInvokeAsFunc(StaticMethod2<T3, DayOfWeek>) + StaticInvokeAsFunc(StaticMethod3<T2, T3, DayOfWeek>);
 				}
+
 #if CS80
 				static int StaticMethod2<T3, T4>() where T3 : struct where T4 : Enum
 #else
@@ -213,6 +231,7 @@ namespace LocalFunctions
 				{
 					return typeof(T1).Name.Length + typeof(T2).Name.Length + typeof(T3).Name.Length + typeof(T4).Name.Length + StaticInvokeAsFunc(StaticMethod<float>) + StaticInvokeAsFunc(StaticMethod2<T3, DayOfWeek>);
 				}
+
 #pragma warning disable CS8387
 #if CS80
 				static int StaticMethod3<T2, T3, T4>() where T2 : IConvertible where T3 : struct where T4 : Enum
@@ -223,6 +242,7 @@ namespace LocalFunctions
 				{
 					return typeof(T2).Name.Length;
 				}
+
 #if CS80
 				static int StaticMethod4<T3>()
 #else
@@ -231,11 +251,13 @@ namespace LocalFunctions
 				{
 					int k = 0;
 					return k + StaticInvokeAsFunc(NonStaticMethod4<T1>);
+
 					int NonStaticMethod4<T4>()
 					{
 						return k;
 					}
 				}
+
 #if CS80
 				static int StaticMethod5<T>(T dd)
 #else
@@ -251,12 +273,14 @@ namespace LocalFunctions
 #pragma warning disable CS0219
 				T2 t2 = default;
 				Method<int>();
+
 				void Method<T3>()
 				{
 					t2 = default;
 					T2 t2x = t2;
 					T3 t3 = default;
 					Method2();
+
 					void Method2()
 					{
 						t2 = default;
@@ -271,6 +295,7 @@ namespace LocalFunctions
 			{
 				ZZ<T2>(null);
 				ZZ3<object>(null);
+
 #if CS80
 				static void Nop<T>(T data)
 #else
@@ -278,6 +303,7 @@ namespace LocalFunctions
 #endif
 				{
 				}
+
 #if CS80
 				static void ZZ<T3>(T3 t3) where T3 : T2
 #else
@@ -287,11 +313,13 @@ namespace LocalFunctions
 					Nop<List<T2>>(t3);
 					ZZ2<T3>(t3);
 					ZZ4();
+
 					void ZZ4()
 					{
 						Nop<List<T2>>(t3);
 					}
 				}
+
 #if CS80
 				static void ZZ2<T3>(T3 t3)
 #else
@@ -300,6 +328,7 @@ namespace LocalFunctions
 				{
 					Nop<List<T2>>((List<T2>)(object)t3);
 				}
+
 #if CS80
 				static void ZZ3<T3>(T3 t3)
 #else
@@ -448,6 +477,7 @@ namespace LocalFunctions
 			{
 				LocalWrite();
 			}
+
 			void LocalWrite()
 			{
 				Console.WriteLine("Hello " + i + "/" + length);
@@ -491,6 +521,7 @@ namespace LocalFunctions
 			{
 				LocalWrite();
 			}
+
 			void LocalWrite()
 			{
 				Console.WriteLine("Hello " + i + "/" + field);
@@ -518,6 +549,7 @@ namespace LocalFunctions
 			{
 				string arg = arg2;
 				LocalWrite();
+
 				void LocalWrite()
 				{
 					Console.WriteLine("Hello " + arg);
@@ -542,7 +574,6 @@ namespace LocalFunctions
 
 		private void Name()
 		{
-
 		}
 
 		private void LocalFunctionHidingMethod()
@@ -557,7 +588,6 @@ namespace LocalFunctions
 			void Name()
 #endif
 			{
-
 			}
 		}
 
@@ -787,6 +817,7 @@ namespace LocalFunctions
 		public int NestedCapture2()
 		{
 			return Method();
+
 #if CS80
 			static int Method()
 #else
@@ -795,11 +826,13 @@ namespace LocalFunctions
 			{
 				int t0 = 0;
 				return ZZZ();
+
 				int ZZZ()
 				{
 					t0 = 0;
 					int t2 = t0;
 					return new Func<int>(ZZZ3)();
+
 					int ZZZ3()
 					{
 						t0 = 0;
@@ -807,11 +840,13 @@ namespace LocalFunctions
 						return ZZZ2();
 					}
 				}
+
 				int ZZZ2()
 				{
 					t0 = 0;
 					int t3 = t0;
 					return new Func<int>(ZZZ4)();
+
 					int ZZZ4()
 					{
 						t0 = 0;
@@ -825,6 +860,7 @@ namespace LocalFunctions
 		public int Issue1798_NestedCapture2()
 		{
 			return Method();
+
 #if CS80
 			static int Method()
 #else
@@ -833,6 +869,7 @@ namespace LocalFunctions
 			{
 				int t0 = 0;
 				return ZZZ();
+
 				int ZZZ()
 				{
 					t0 = 0;
@@ -843,6 +880,7 @@ namespace LocalFunctions
 						return ZZZ2();
 					}))();
 				}
+
 				int ZZZ2()
 				{
 					t0 = 0;
@@ -868,6 +906,7 @@ namespace LocalFunctions
 		public int Issue1798_NestedCapture2b()
 		{
 			return Method();
+
 #if CS80
 			static int Method()
 #else
@@ -876,6 +915,7 @@ namespace LocalFunctions
 			{
 				int t0 = 0;
 				return ZZZ() + ZZZ2();
+
 				int ZZZ()
 				{
 					t0 = 0;
@@ -886,6 +926,7 @@ namespace LocalFunctions
 						return ZZZ2();
 					}))();
 				}
+
 				int ZZZ2()
 				{
 					t0 = 0;
@@ -929,6 +970,7 @@ namespace LocalFunctions
 				int inner = 2;
 				Local(3);
 				Console.WriteLine(inner);
+
 				void Local(int d)
 				{
 					inner += d;
@@ -946,11 +988,13 @@ namespace LocalFunctions
 		public void Issue3008_DisplayClassForwardedThroughLocalFunction(int start)
 		{
 			Run();
+
 			void Run()
 			{
 				int captured = start;
 				A();
 				Console.WriteLine(captured);
+
 				void A()
 				{
 					captured++;
@@ -959,6 +1003,7 @@ namespace LocalFunctions
 						B();
 					}
 				}
+
 				void B()
 				{
 					captured += 2;
@@ -970,18 +1015,22 @@ namespace LocalFunctions
 		public int LocalFunctionsInOrdinalOrder(int x)
 		{
 			return Beta() + Zed() + _gamma() + alpha();
+
 			int Beta()
 			{
 				return x + 1;
 			}
+
 			int Zed()
 			{
 				return x + 2;
 			}
+
 			int _gamma()
 			{
 				return x + 3;
 			}
+
 			int alpha()
 			{
 				return x + 4;

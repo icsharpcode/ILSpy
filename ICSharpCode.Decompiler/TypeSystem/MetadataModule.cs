@@ -1,14 +1,14 @@
 // Copyright (c) 2018 Daniel Grunwald
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -160,6 +160,7 @@ namespace ICSharpCode.Decompiler.TypeSystem
 		}
 
 		#region IModule interface
+
 		public MetadataFile MetadataFile { get; }
 
 		public bool IsMainModule => this == Compilation.MainModule;
@@ -188,9 +189,11 @@ namespace ICSharpCode.Decompiler.TypeSystem
 			}
 			return GetDefinition(typeDefHandle);
 		}
+
 		#endregion
 
 		#region InternalsVisibleTo
+
 		public bool InternalsVisibleTo(IModule module)
 		{
 			if (this == module)
@@ -249,9 +252,11 @@ namespace ICSharpCode.Decompiler.TypeSystem
 			else
 				return fullAssemblyName.Substring(0, pos);
 		}
+
 		#endregion
 
 		#region GetDefinition
+
 		/// <summary>
 		/// Gets all types in the assembly, including nested types.
 		/// </summary>
@@ -351,6 +356,7 @@ namespace ICSharpCode.Decompiler.TypeSystem
 		{
 			throw new BadImageFormatException("Handle with invalid row number.");
 		}
+
 		#endregion
 
 		#region Resolve Module
@@ -411,9 +417,11 @@ namespace ICSharpCode.Decompiler.TypeSystem
 					return this;
 			}
 		}
+
 		#endregion
 
 		#region Resolve Type
+
 		public IType ResolveType(EntityHandle typeRefDefSpec, GenericContext context, CustomAttributeHandleCollection? typeAttributes = null, Nullability nullableContext = Nullability.Oblivious)
 		{
 			return ResolveType(typeRefDefSpec, context, options, typeAttributes, nullableContext);
@@ -461,9 +469,11 @@ namespace ICSharpCode.Decompiler.TypeSystem
 			// run ApplyAttributeTypeVisitor without attributes, in order to introduce tuple types
 			return ApplyAttributeTypeVisitor.ApplyAttributesToType(ty, Compilation, null, metadata, options, Nullability.Oblivious);
 		}
+
 		#endregion
 
 		#region Resolve Method
+
 		public IMethod ResolveMethod(EntityHandle methodReference, GenericContext context)
 		{
 			if (methodReference.IsNil)
@@ -818,9 +828,11 @@ namespace ICSharpCode.Decompiler.TypeSystem
 				}
 			}
 		}
+
 		#endregion
 
 		#region Resolve Entity
+
 		/// <summary>
 		/// Resolves a symbol.
 		/// </summary>
@@ -893,9 +905,11 @@ namespace ICSharpCode.Decompiler.TypeSystem
 			}
 			return field;
 		}
+
 		#endregion
 
 		#region Decode Standalone Signature
+
 		public (SignatureHeader, FunctionPointerType) DecodeMethodSignature(StandaloneSignatureHandle handle, GenericContext genericContext)
 		{
 			var standaloneSignature = metadata.GetStandaloneSignature(handle);
@@ -914,9 +928,11 @@ namespace ICSharpCode.Decompiler.TypeSystem
 			var types = standaloneSignature.DecodeLocalSignature(TypeProvider, genericContext);
 			return ImmutableArray.CreateRange(types, IntroduceTupleTypes);
 		}
+
 		#endregion
 
 		#region Module / Assembly attributes
+
 		/// <summary>
 		/// Gets the list of all assembly attributes in the project.
 		/// </summary>
@@ -1021,9 +1037,11 @@ namespace ICSharpCode.Decompiler.TypeSystem
 				}
 			}
 		}
+
 		#endregion
 
 		#region Attribute Helpers
+
 		/// <summary>
 		/// Cache for parameterless known attribute types.
 		/// </summary>
@@ -1056,9 +1074,11 @@ namespace ICSharpCode.Decompiler.TypeSystem
 				ImmutableArray.Create<CustomAttributeNamedArgument<IType>>());
 			return LazyInit.GetOrSet(ref knownAttributes[(int)type], attr);
 		}
+
 		#endregion
 
 		#region Visibility Filter
+
 		internal bool IncludeInternalMembers => (options & TypeSystemOptions.OnlyPublicAPI) == 0;
 
 		internal bool IsVisible(FieldAttributes att)
@@ -1078,9 +1098,11 @@ namespace ICSharpCode.Decompiler.TypeSystem
 				|| att == MethodAttributes.Family
 				|| att == MethodAttributes.FamORAssem;
 		}
+
 		#endregion
 
 		#region Nullability Reference Type Support
+
 		readonly Accessibility minAccessibilityForNRT;
 
 		static Accessibility FindMinimumAccessibilityForNRT(MetadataReader metadata, CustomAttributeHandleCollection customAttributes)
@@ -1134,6 +1156,7 @@ namespace ICSharpCode.Decompiler.TypeSystem
 			}
 			return opt;
 		}
+
 		#endregion
 	}
 }

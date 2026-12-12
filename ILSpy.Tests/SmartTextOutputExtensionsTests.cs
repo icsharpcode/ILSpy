@@ -21,7 +21,6 @@ using System;
 using AwesomeAssertions;
 
 using ICSharpCode.Decompiler;
-
 using ICSharpCode.ILSpy.TextView;
 
 using NUnit.Framework;

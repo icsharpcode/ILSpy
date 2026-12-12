@@ -70,11 +70,13 @@ public class DisplaySettingsReactionTests
 		var tab = await vm.DockWorkspace.WaitForDecompiledTextAsync();
 
 		int decompileStarts = 0;
+
 		void OnTab(object? _, PropertyChangedEventArgs e)
 		{
 			if (e.PropertyName == nameof(DecompilerTabPageModel.IsDecompiling) && tab.IsDecompiling)
 				decompileStarts++;
 		}
+
 		tab.PropertyChanged += OnTab;
 		try
 		{

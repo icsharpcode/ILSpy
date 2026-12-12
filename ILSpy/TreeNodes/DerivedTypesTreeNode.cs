@@ -21,10 +21,9 @@ using System.Threading;
 
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.TypeSystem;
+using ICSharpCode.ILSpy.Languages;
 using ICSharpCode.ILSpyX;
 using ICSharpCode.ILSpyX.Analyzers;
-
-using ICSharpCode.ILSpy.Languages;
 
 namespace ICSharpCode.ILSpy.TreeNodes
 {

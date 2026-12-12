@@ -29,13 +29,12 @@ using System.Threading.Tasks;
 using Avalonia.Headless.NUnit;
 
 using ICSharpCode.Decompiler.TypeSystem;
+using ICSharpCode.ILSpy.AppEnv;
+using ICSharpCode.ILSpy.Search;
 using ICSharpCode.ILSpyX;
 using ICSharpCode.ILSpyX.Analyzers;
 using ICSharpCode.ILSpyX.Instrumentation;
 using ICSharpCode.ILSpyX.Search;
-
-using ICSharpCode.ILSpy.AppEnv;
-using ICSharpCode.ILSpy.Search;
 
 using NUnit.Framework;
 

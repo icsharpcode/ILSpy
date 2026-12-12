@@ -1,14 +1,14 @@
 // Copyright (c) 2010-2013 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -63,8 +63,10 @@ namespace ICSharpCode.Decompiler.Tests.Semantics
 				if (type != null)
 					parameters.Add(new DefaultParameter(compilation.FindType(type), string.Empty, owner: m));
 				else if (Type.GetTypeCode(typeOrDefaultValue.GetType()) > TypeCode.Object)
+				{
 					parameters.Add(new DefaultParameter(compilation.FindType(typeOrDefaultValue.GetType()), string.Empty,
 						owner: m, isOptional: true, defaultValue: typeOrDefaultValue));
+				}
 				else
 					throw new ArgumentException(typeOrDefaultValue.ToString());
 			}
@@ -227,38 +229,24 @@ namespace ICSharpCode.Decompiler.Tests.Semantics
 				this.inferredReturnType = returnType;
 			}
 
-			public override IReadOnlyList<IParameter> Parameters {
-				get { return parameters; }
-			}
+			public override IReadOnlyList<IParameter> Parameters => parameters;
 
 			public override Conversion IsValid(IType[] parameterTypes, IType returnType, CSharpConversions conversions)
 			{
 				return conversions.ImplicitConversion(inferredReturnType, returnType);
 			}
 
-			public override bool IsImplicitlyTyped {
-				get { return false; }
-			}
+			public override bool IsImplicitlyTyped => false;
 
-			public override bool IsAnonymousMethod {
-				get { return false; }
-			}
+			public override bool IsAnonymousMethod => false;
 
-			public override bool HasParameterList {
-				get { return true; }
-			}
+			public override bool HasParameterList => true;
 
-			public override bool IsAsync {
-				get { return false; }
-			}
+			public override bool IsAsync => false;
 
-			public override ResolveResult Body {
-				get { throw new NotImplementedException(); }
-			}
+			public override ResolveResult Body => throw new NotImplementedException();
 
-			public override IType ReturnType {
-				get { throw new NotImplementedException(); }
-			}
+			public override IType ReturnType => throw new NotImplementedException();
 
 			public override IType GetInferredReturnType(IType[] parameterTypes)
 			{

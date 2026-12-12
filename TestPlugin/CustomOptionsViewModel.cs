@@ -6,10 +6,9 @@ using System.Xml.Linq;
 
 using CommunityToolkit.Mvvm.ComponentModel;
 
-using ICSharpCode.ILSpyX.Settings;
-
 using ICSharpCode.ILSpy;
 using ICSharpCode.ILSpy.Options;
+using ICSharpCode.ILSpyX.Settings;
 
 namespace TestPlugin
 {

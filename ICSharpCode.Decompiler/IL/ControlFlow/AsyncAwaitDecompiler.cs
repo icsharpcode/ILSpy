@@ -1,14 +1,14 @@
 // Copyright (c) 2017 Daniel Grunwald
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -322,6 +322,7 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 		}
 
 		#region MatchTaskCreationPattern
+
 		bool MatchTaskCreationPattern(ILFunction function)
 		{
 			if (!(function.Body is BlockContainer blockContainer))
@@ -603,9 +604,11 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 			field = field.MemberDefinition as IField;
 			return field != null && target.MatchLdLocRef(stateMachineVar);
 		}
+
 		#endregion
 
 		#region MatchAsyncEnumeratorCreationPattern
+
 		private bool MatchAsyncEnumeratorCreationPattern(ILFunction function)
 		{
 			if (!context.Settings.AsyncEnumerator)
@@ -789,9 +792,11 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 				throw new SymbolicAnalysisFailedException();
 			YieldReturnDecompiler.ResolveIEnumerableIEnumeratorFieldMapping((MethodDefinitionHandle)getAsyncEnumerator.MetadataToken, context, fieldToParameterMap);
 		}
+
 		#endregion
 
 		#region AnalyzeMoveNext
+
 		/// <summary>
 		/// First peek into MoveNext(); analyzes everything outside the big try-catch.
 		/// </summary>
@@ -980,7 +985,7 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 			// 	if (comp.o(ldfld <>x__combinedTokens(ldloc this) == ldnull)) br setResultAndExit
 			// 	br disposeCombinedTokens
 			// }
-			// 
+			//
 			// Block disposeCombinedTokens (incoming: 1) {
 			// 	callvirt Dispose(ldfld <>x__combinedTokens(ldloc this))
 			// 	stfld <>x__combinedTokens(ldloc this, ldnull)
@@ -1264,9 +1269,11 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 				disposeModeField = (IField)field.MemberDefinition;
 			}
 		}
+
 		#endregion
 
 		#region InlineBodyOfMoveNext
+
 		void InlineBodyOfMoveNext(ILFunction function)
 		{
 			context.Step("Inline body of MoveNext()", function);
@@ -1330,6 +1337,7 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 				}
 			}
 		}
+
 		#endregion
 
 		#region AnalyzeStateMachine
@@ -1861,9 +1869,11 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 			// TODO: check that we are accessing the current field (compare with get_Current)
 			return true;
 		}
+
 		#endregion
 
 		#region DetectAwaitPattern
+
 		void DetectAwaitPattern(ILFunction function)
 		{
 			context.StepStartGroup("DetectAwaitPattern", function);
@@ -2237,6 +2247,7 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 			}
 			return true;
 		}
+
 		#endregion
 
 		/// <summary>

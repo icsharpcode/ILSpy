@@ -73,8 +73,6 @@ namespace ICSharpCode.ILSpy.AssemblyTree
 				root.RefreshRealizedFilter();
 		}
 
-
-
 		#region Context menu
 
 		internal void AttachContextMenu(IReadOnlyList<IContextMenuEntryExport> entries)
@@ -155,7 +153,6 @@ namespace ICSharpCode.ILSpy.AssemblyTree
 		}
 
 		#endregion
-
 
 		internal void OpenNodeInNewTab(ILSpyTreeNode node)
 		{

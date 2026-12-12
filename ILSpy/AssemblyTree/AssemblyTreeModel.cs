@@ -37,14 +37,13 @@ using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.Documentation;
 using ICSharpCode.Decompiler.Metadata;
 using ICSharpCode.Decompiler.TypeSystem;
-using ICSharpCode.ILSpyX;
-using ICSharpCode.ILSpyX.TreeView;
-
 using ICSharpCode.ILSpy;
 using ICSharpCode.ILSpy.Commands;
 using ICSharpCode.ILSpy.Languages;
 using ICSharpCode.ILSpy.TreeNodes;
 using ICSharpCode.ILSpy.ViewModels;
+using ICSharpCode.ILSpyX;
+using ICSharpCode.ILSpyX.TreeView;
 
 namespace ICSharpCode.ILSpy.AssemblyTree
 {
@@ -246,11 +245,15 @@ namespace ICSharpCode.ILSpy.AssemblyTree
 		void OnSelectedItemsChanged(object? sender, NotifyCollectionChangedEventArgs e)
 		{
 			if (e.NewItems != null)
+			{
 				foreach (SharpTreeNode n in e.NewItems)
 					n.IsSelected = true;
+			}
 			if (e.OldItems != null)
+			{
 				foreach (SharpTreeNode n in e.OldItems)
 					n.IsSelected = false;
+			}
 
 			// Inside a batch the fan-out is deferred to the single RaiseSelectionChanged() the
 			// outermost scope issues once the final selection is in place.
@@ -914,6 +917,7 @@ namespace ICSharpCode.ILSpy.AssemblyTree
 					return default;
 				return (forwardedModule, [handle]);
 			}
+
 			if (module.GetLoadedAssembly().GetTypeSystemOrNull()?.MainModule is not MetadataModule metadataModule)
 				return [];
 			var entities = new List<IEntity>(handles.Length);
@@ -1166,8 +1170,10 @@ namespace ICSharpCode.ILSpy.AssemblyTree
 				if (module is null)
 					continue;
 				foreach (var assyRef in module.Metadata.AssemblyReferences)
+				{
 					tasks.Add(resolver.ResolveAsync(
 						new ICSharpCode.Decompiler.Metadata.AssemblyReference(module, assyRef)));
+				}
 			}
 			await Task.WhenAll(tasks);
 			RefreshDecompiledView();

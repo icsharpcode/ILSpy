@@ -275,6 +275,7 @@ Examples:
 			" This is useful for the HTML/JS/CSS development loop.", CommandOptionType.NoValue,
 			ShowInHelpText = false)] // developer option, output is really only useful in combination with the corresponding task in html/gulpfile.js
 		public bool JsonOnly { get; set; }
+
 		#endregion
 
 		private readonly IHostEnvironment _env;

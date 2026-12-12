@@ -75,11 +75,13 @@ public class SelectAllDeleteBatchingTests
 		rows.Should().BeGreaterThan(2, "the fan-out only shows up on a multi-row selection");
 
 		int fanOuts = 0;
+
 		void OnChanged(object? _, PropertyChangedEventArgs e)
 		{
 			if (e.PropertyName == nameof(AssemblyTreeModel.SelectedItem))
 				fanOuts++;
 		}
+
 		model.PropertyChanged += OnChanged;
 		try
 		{
@@ -110,7 +112,9 @@ public class SelectAllDeleteBatchingTests
 		assemblies.Should().BeGreaterThan(2);
 
 		int listChanges = 0;
+
 		void OnListChanged(object? _, NotifyCollectionChangedEventArgs e) => listChanges++;
+
 		list.CollectionChanged += OnListChanged;
 		try
 		{

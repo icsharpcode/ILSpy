@@ -25,9 +25,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using Dock.Controls.DeferredContentControl;
 using Dock.Model.Core;
 
-using ICSharpCode.ILSpyX.TreeView;
-
 using ICSharpCode.ILSpy.Docking;
+using ICSharpCode.ILSpyX.TreeView;
 
 namespace ICSharpCode.ILSpy.ViewModels
 {

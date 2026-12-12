@@ -26,9 +26,8 @@ using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using System.Threading.Tasks;
 
-using ICSharpCode.ILSpyX;
-
 using ICSharpCode.ILSpy.ViewModels;
+using ICSharpCode.ILSpyX;
 
 namespace ICSharpCode.ILSpy.Tests;
 

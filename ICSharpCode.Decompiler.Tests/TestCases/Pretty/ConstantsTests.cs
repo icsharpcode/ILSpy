@@ -271,32 +271,26 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 
 		private void ExpectUInt64(ulong _)
 		{
-
 		}
 
 		private void ExpectInt64(long _)
 		{
-
 		}
 
 		private void ExpectUInt32(uint _)
 		{
-
 		}
 
 		private void ExpectInt32(int _)
 		{
-
 		}
 
 		private void ExpectUInt16(ushort _)
 		{
-
 		}
 
 		private void ExpectInt16(short _)
 		{
-
 		}
 
 		private void ExpectUInt8(byte _)
@@ -305,7 +299,6 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 
 		private void ExpectInt8(sbyte _)
 		{
-
 		}
 	}
 }

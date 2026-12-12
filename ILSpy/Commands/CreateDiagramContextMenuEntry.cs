@@ -23,14 +23,13 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
-using ICSharpCode.ILSpy.Properties;
-using ICSharpCode.ILSpyX.MermaidDiagrammer;
-using ICSharpCode.ILSpyX.TreeView;
-
 using ICSharpCode.ILSpy.Docking;
+using ICSharpCode.ILSpy.Properties;
 using ICSharpCode.ILSpy.TextView;
 using ICSharpCode.ILSpy.TreeNodes;
 using ICSharpCode.ILSpy.Util;
+using ICSharpCode.ILSpyX.MermaidDiagrammer;
+using ICSharpCode.ILSpyX.TreeView;
 
 namespace ICSharpCode.ILSpy.Commands
 {

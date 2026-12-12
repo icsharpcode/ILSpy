@@ -1,15 +1,15 @@
 #nullable enable
 // Copyright (c) 2014 Daniel Grunwald
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -118,9 +118,7 @@ namespace ICSharpCode.Decompiler.IL
 		VariableKind kind;
 
 		public VariableKind Kind {
-			get {
-				return kind;
-			}
+			get => kind;
 			internal set {
 				if (kind == VariableKind.Parameter)
 					throw new InvalidOperationException("Kind=Parameter cannot be changed!");
@@ -139,9 +137,7 @@ namespace ICSharpCode.Decompiler.IL
 
 		IType type;
 		public IType Type {
-			get {
-				return type;
-			}
+			get => type;
 			internal set {
 				if (value.GetStackType() != StackType)
 					throw new ArgumentException($"Expected stack-type: {StackType} may not be changed. Found: {value.GetStackType()}");
@@ -339,7 +335,7 @@ namespace ICSharpCode.Decompiler.IL
 		/// Normal variables have an initial value if the function uses ".locals init".
 		/// </summary>
 		public bool InitialValueIsInitialized {
-			get { return initialValueIsInitialized; }
+			get => initialValueIsInitialized;
 			set {
 				if (Kind == VariableKind.Parameter && !value)
 					throw new InvalidOperationException("Cannot remove InitialValueIsInitialized from parameters");
@@ -396,7 +392,7 @@ namespace ICSharpCode.Decompiler.IL
 		/// </list>
 		/// </remarks>
 		public bool UsesInitialValue {
-			get { return usesInitialValue; }
+			get => usesInitialValue;
 			set {
 				if (Kind == VariableKind.Parameter && !value)
 					throw new InvalidOperationException("Cannot remove UsesInitialValue from parameters");
@@ -420,22 +416,14 @@ namespace ICSharpCode.Decompiler.IL
 		/// For example: for parameters, IsSingleDefinition will only return true if
 		/// the parameter is never assigned to within the function.
 		/// </remarks>
-		public bool IsSingleDefinition {
-			get {
-				return StoreCount == 1 && AddressCount == 0;
-			}
-		}
+		public bool IsSingleDefinition => StoreCount == 1 && AddressCount == 0;
 
 		/// <summary>
 		/// Gets whether the variable is dead - unused.
 		/// </summary>
-		public bool IsDead {
-			get {
-				return StoreInstructions.Count == 0
+		public bool IsDead => StoreInstructions.Count == 0
 					&& LoadCount == 0
 					&& AddressCount == 0;
-			}
-		}
 
 		/// <summary>
 		/// The field which was converted to a local variable.

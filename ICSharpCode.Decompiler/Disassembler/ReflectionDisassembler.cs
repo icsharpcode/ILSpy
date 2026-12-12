@@ -1,14 +1,14 @@
 // Copyright (c) 2011 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -136,6 +136,7 @@ namespace ICSharpCode.Decompiler.Disassembler
 		}
 
 		#region Disassemble Method
+
 		internal static readonly EnumNameCollection<MethodAttributes> methodAttributeFlags = new EnumNameCollection<MethodAttributes>() {
 			{ MethodAttributes.Final, "final" },
 			{ MethodAttributes.HideBySig, "hidebysig" },
@@ -457,6 +458,7 @@ namespace ICSharpCode.Decompiler.Disassembler
 		}
 
 		#region Write Security Declarations
+
 		void WriteSecurityDeclarations(MetadataFile module, DeclarativeSecurityAttributeHandleCollection secDeclProvider)
 		{
 			if (secDeclProvider.Count == 0)
@@ -942,6 +944,7 @@ namespace ICSharpCode.Decompiler.Disassembler
 		#endregion
 
 		#region WriteMarshalInfo
+
 		void WriteMarshalInfo(BlobReader marshalInfo)
 		{
 			output.Write("marshal(");
@@ -957,7 +960,7 @@ namespace ICSharpCode.Decompiler.Disassembler
 				case 0x66: // None
 				case 0x50: // Max
 					break;
-				case 0x02: // NATIVE_TYPE_BOOLEAN 
+				case 0x02: // NATIVE_TYPE_BOOLEAN
 					output.Write("bool");
 					break;
 				case 0x03: // NATIVE_TYPE_I1
@@ -1171,6 +1174,7 @@ namespace ICSharpCode.Decompiler.Disassembler
 					break;
 			}
 		}
+
 		#endregion
 
 		void WriteParameters(MetadataReader metadata, IEnumerable<ParameterHandle> parameters, MethodSignature<Action<ILNameSyntax>> signature)
@@ -1339,9 +1343,11 @@ namespace ICSharpCode.Decompiler.Disassembler
 					break;
 			}
 		}
+
 		#endregion
 
 		#region Disassemble Field
+
 		internal static readonly EnumNameCollection<FieldAttributes> fieldVisibility = new EnumNameCollection<FieldAttributes>() {
 			{ FieldAttributes.Private, "private" },
 			{ FieldAttributes.FamANDAssem, "famandassem" },
@@ -1515,9 +1521,11 @@ namespace ICSharpCode.Decompiler.Disassembler
 					return 'D';
 			}
 		}
+
 		#endregion
 
 		#region Disassemble Property
+
 		internal static readonly EnumNameCollection<PropertyAttributes> propertyAttributes = new EnumNameCollection<PropertyAttributes>() {
 			{ PropertyAttributes.SpecialName, "specialname" },
 			{ PropertyAttributes.RTSpecialName, "rtspecialname" },
@@ -1623,9 +1631,11 @@ namespace ICSharpCode.Decompiler.Disassembler
 			((EntityHandle)method).WriteTo(module, output, default);
 			output.WriteLine();
 		}
+
 		#endregion
 
 		#region Disassemble Event
+
 		internal static readonly EnumNameCollection<EventAttributes> eventAttributes = new EnumNameCollection<EventAttributes>() {
 			{ EventAttributes.SpecialName, "specialname" },
 			{ EventAttributes.RTSpecialName, "rtspecialname" },
@@ -1714,9 +1724,11 @@ namespace ICSharpCode.Decompiler.Disassembler
 			output.Write(' ');
 			output.Write(DisassemblerHelpers.Escape(module.Metadata.GetString(eventDefinition.Name)));
 		}
+
 		#endregion
 
 		#region Disassemble Type
+
 		internal static readonly EnumNameCollection<TypeAttributes> typeVisibility = new EnumNameCollection<TypeAttributes>() {
 			{ TypeAttributes.Public, "public" },
 			{ TypeAttributes.NotPublic, "private" },
@@ -1973,6 +1985,7 @@ namespace ICSharpCode.Decompiler.Disassembler
 				output.Write('>');
 			}
 		}
+
 		#endregion
 
 		#region Processing
@@ -2197,6 +2210,7 @@ namespace ICSharpCode.Decompiler.Disassembler
 				return names.GetEnumerator();
 			}
 		}
+
 		#endregion
 
 		public void DisassembleNamespace(string nameSpace, MetadataFile module, IEnumerable<TypeDefinitionHandle> types)

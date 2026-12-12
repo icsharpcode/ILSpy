@@ -1,14 +1,14 @@
 // Copyright (c) 2010-2013 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -79,9 +79,7 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 		/// <summary>
 		/// Gets the substitution belonging to this specialized member.
 		/// </summary>
-		public TypeParameterSubstitution Substitution {
-			get { return substitution; }
-		}
+		public TypeParameterSubstitution Substitution => substitution;
 
 		public IType DeclaringType {
 			get {
@@ -117,9 +115,7 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 			}
 		}
 
-		public IMember MemberDefinition {
-			get { return baseMember.MemberDefinition; }
-		}
+		public IMember MemberDefinition => baseMember.MemberDefinition;
 
 		public IType ReturnType {
 			get {
@@ -141,25 +137,15 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 
 		public System.Reflection.Metadata.EntityHandle MetadataToken => baseMember.MetadataToken;
 
-		public bool IsVirtual {
-			get { return baseMember.IsVirtual; }
-		}
+		public bool IsVirtual => baseMember.IsVirtual;
 
-		public bool IsOverride {
-			get { return baseMember.IsOverride; }
-		}
+		public bool IsOverride => baseMember.IsOverride;
 
-		public bool IsOverridable {
-			get { return baseMember.IsOverridable; }
-		}
+		public bool IsOverridable => baseMember.IsOverridable;
 
-		public SymbolKind SymbolKind {
-			get { return baseMember.SymbolKind; }
-		}
+		public SymbolKind SymbolKind => baseMember.SymbolKind;
 
-		public ITypeDefinition DeclaringTypeDefinition {
-			get { return baseMember.DeclaringTypeDefinition; }
-		}
+		public ITypeDefinition DeclaringTypeDefinition => baseMember.DeclaringTypeDefinition;
 
 		IEnumerable<IAttribute> IEntity.GetAttributes() => baseMember.GetAttributes();
 		bool IEntity.HasAttribute(KnownAttribute attribute) => baseMember.HasAttribute(attribute);
@@ -173,49 +159,27 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 			}
 		}
 
-		public bool IsExplicitInterfaceImplementation {
-			get { return baseMember.IsExplicitInterfaceImplementation; }
-		}
+		public bool IsExplicitInterfaceImplementation => baseMember.IsExplicitInterfaceImplementation;
 
-		public Accessibility Accessibility {
-			get { return baseMember.Accessibility; }
-		}
+		public Accessibility Accessibility => baseMember.Accessibility;
 
-		public bool IsStatic {
-			get { return baseMember.IsStatic; }
-		}
+		public bool IsStatic => baseMember.IsStatic;
 
-		public bool IsAbstract {
-			get { return baseMember.IsAbstract; }
-		}
+		public bool IsAbstract => baseMember.IsAbstract;
 
-		public bool IsSealed {
-			get { return baseMember.IsSealed; }
-		}
+		public bool IsSealed => baseMember.IsSealed;
 
-		public string FullName {
-			get { return baseMember.FullName; }
-		}
+		public string FullName => baseMember.FullName;
 
-		public string Name {
-			get { return baseMember.Name; }
-		}
+		public string Name => baseMember.Name;
 
-		public string Namespace {
-			get { return baseMember.Namespace; }
-		}
+		public string Namespace => baseMember.Namespace;
 
-		public string ReflectionName {
-			get { return baseMember.ReflectionName; }
-		}
+		public string ReflectionName => baseMember.ReflectionName;
 
-		public ICompilation Compilation {
-			get { return baseMember.Compilation; }
-		}
+		public ICompilation Compilation => baseMember.Compilation;
 
-		public IModule ParentModule {
-			get { return baseMember.ParentModule; }
-		}
+		public IModule ParentModule => baseMember.ParentModule;
 
 		public virtual IMember Specialize(TypeParameterSubstitution newSubstitution)
 		{

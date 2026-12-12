@@ -25,7 +25,6 @@ using Avalonia.VisualTree;
 using AwesomeAssertions;
 
 using ICSharpCode.ILSpy.Properties;
-
 using ICSharpCode.ILSpy.Views;
 
 using NUnit.Framework;

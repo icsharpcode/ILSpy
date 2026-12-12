@@ -26,20 +26,25 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text;
 
-namespace Test {
-	internal class Program {
+namespace Test
+{
+	internal class Program
+	{
 		static T GetMember<T>(Func<string, BindingFlags, T> func, string name) =>
 			func(name, BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static);
 
-		static Assembly GetDeclAssembly(Type type) {
-			if (type.IsDefined(typeof(TypeForwardedFromAttribute), false)) {
+		static Assembly GetDeclAssembly(Type type)
+		{
+			if (type.IsDefined(typeof(TypeForwardedFromAttribute), false))
+			{
 				var attr = (TypeForwardedFromAttribute)type.GetCustomAttributes(typeof(TypeForwardedFromAttribute), false)[0];
 				return Assembly.Load(attr.AssemblyFullName);
 			}
 			return type.Assembly;
 		}
 
-		static void Main(string[] args) {
+		static void Main(string[] args)
+		{
 			var asmName = "PresentationFramework, Version=4.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35";
 			var assembly = Assembly.Load(asmName);
 			var ctx = assembly.GetType("System.Windows.Baml2006.WpfSharedBamlSchemaContext");
@@ -53,14 +58,16 @@ namespace Test {
 
 			var code = new StringBuilder();
 
-			foreach (var type in types) {
+			foreach (var type in types)
+			{
 				if (type == null)
 					continue;
 				if (!assemblies.Contains(GetDeclAssembly(type)))
 					assemblies.Add(GetDeclAssembly(type));
 			}
 
-			foreach (var member in members) {
+			foreach (var member in members)
+			{
 				if (member == null)
 					continue;
 				if (!assemblies.Contains(GetDeclAssembly(member.Item3)))
@@ -69,8 +76,10 @@ namespace Test {
 
 			code.AppendLine("\tinternal enum KnownTypes : short {");
 			code.AppendLine("\t\tUnknown = 0,");
-			for (int i = 1; i < types.Count; i++) {
-				if (types[i] == null) {
+			for (int i = 1; i < types.Count; i++)
+			{
+				if (types[i] == null)
+				{
 					code.AppendLine();
 					continue;
 				}
@@ -81,8 +90,10 @@ namespace Test {
 
 			code.AppendLine("\tinternal enum KnownMembers : short {");
 			code.AppendLine("\t\tUnknown = 0,");
-			for (int i = 1; i < members.Count; i++) {
-				if (members[i] == null) {
+			for (int i = 1; i < members.Count; i++)
+			{
+				if (members[i] == null)
+				{
 					code.AppendLine();
 					continue;
 				}
@@ -92,16 +103,19 @@ namespace Test {
 			code.AppendLine("\t}").AppendLine();
 
 			code.AppendLine("\t\tvoid InitAssemblies() {");
-			for (int i = 0; i < assemblies.Count; i++) {
+			for (int i = 0; i < assemblies.Count; i++)
+			{
 				var line = "\t\t\tassemblies[{0}] = ResolveAssembly(\"{1}\");";
 				code.AppendLine(string.Format(line, i, assemblies[i]));
 			}
 			code.AppendLine("\t\t}").AppendLine();
 
 			code.AppendLine("\t\tvoid InitTypes() {");
-			for (int i = 0; i < types.Count; i++) {
+			for (int i = 0; i < types.Count; i++)
+			{
 				var type = types[i];
-				if (type == null) {
+				if (type == null)
+				{
 					code.AppendLine();
 					continue;
 				}
@@ -116,9 +130,11 @@ namespace Test {
 			code.AppendLine("\t\t}").AppendLine();
 
 			code.AppendLine("\t\tvoid InitMembers() {");
-			for (int i = 0; i < members.Count; i++) {
+			for (int i = 0; i < members.Count; i++)
+			{
 				var member = members[i];
-				if (member == null) {
+				if (member == null)
+				{
 					code.AppendLine();
 					continue;
 				}
@@ -134,7 +150,8 @@ namespace Test {
 			code.AppendLine("\t\t}").AppendLine();
 
 			code.AppendLine("\t\tvoid InitStrings() {");
-			for (int i = 0; i < strings.Count; i++) {
+			for (int i = 0; i < strings.Count; i++)
+			{
 				if (strings[i] == null)
 					continue;
 				var line = "\t\t\tstrings[{0}] = \"{1}\";";
@@ -143,8 +160,10 @@ namespace Test {
 			code.AppendLine("\t\t}").AppendLine();
 
 			code.AppendLine("\t\tvoid InitResources() {");
-			for (int i = 0; i < resources.Count; i++) {
-				if (resources[i] == null) {
+			for (int i = 0; i < resources.Count; i++)
+			{
+				if (resources[i] == null)
+				{
 					code.AppendLine();
 					continue;
 				}
@@ -157,7 +176,8 @@ namespace Test {
 			Console.WriteLine(code);
 		}
 
-		static List<Assembly> ExtractAssemblies(Type ctx, object instance) {
+		static List<Assembly> ExtractAssemblies(Type ctx, object instance)
+		{
 			var getAssembly = GetMember(ctx.GetMethod, "GetKnownBamlAssembly");
 			var assemblies = (Array)GetMember(ctx.GetField, "_knownBamlAssemblies").GetValue(instance);
 
@@ -165,20 +185,24 @@ namespace Test {
 			var property = GetMember(bamlAssembly.GetProperty, "Assembly");
 
 			var extract = new List<Assembly>();
-			for (int i = 0; i < assemblies.Length; i++) {
-				try {
+			for (int i = 0; i < assemblies.Length; i++)
+			{
+				try
+				{
 					var asm = getAssembly.Invoke(instance, new object[] { (short)(-i) });
 					var asmValue = (Assembly)property.GetValue(asm, null);
 					extract.Add(asmValue);
 				}
-				catch {
+				catch
+				{
 					extract.Add(null);
 				}
 			}
 			return extract;
 		}
 
-		static List<Type> ExtractTypes(Type ctx, object instance) {
+		static List<Type> ExtractTypes(Type ctx, object instance)
+		{
 			var getType = GetMember(ctx.GetMethod, "GetKnownBamlType");
 			var types = (Array)GetMember(ctx.GetField, "_knownBamlTypes").GetValue(instance);
 
@@ -186,20 +210,24 @@ namespace Test {
 			var field = GetMember(bamlType.GetField, "_underlyingType");
 
 			var extract = new List<Type>() { null };
-			for (int i = 1; i < types.Length; i++) {
-				try {
+			for (int i = 1; i < types.Length; i++)
+			{
+				try
+				{
 					var type = getType.Invoke(instance, new object[] { (short)(-i) });
 					var typeValue = (Type)field.GetValue(type);
 					extract.Add(typeValue);
 				}
-				catch {
+				catch
+				{
 					extract.Add(null);
 				}
 			}
 			return extract;
 		}
 
-		static List<Tuple<Type, string, Type>> ExtractMembers(Type ctx, object instance) {
+		static List<Tuple<Type, string, Type>> ExtractMembers(Type ctx, object instance)
+		{
 			var getMember = GetMember(ctx.GetMethod, "GetKnownBamlMember");
 			var members = (Array)GetMember(ctx.GetField, "_knownBamlMembers").GetValue(instance);
 
@@ -216,8 +244,10 @@ namespace Test {
 			var tbl = mapTable.GetConstructors(BindingFlags.NonPublic | BindingFlags.Instance)[0].Invoke(new object[] { null });
 
 			var extract = new List<Tuple<Type, string, Type>>() { null };
-			for (int i = 1; i < members.Length; i++) {
-				try {
+			for (int i = 1; i < members.Length; i++)
+			{
+				try
+				{
 					var member = getMember.Invoke(instance, new object[] { (short)(-i) });
 					var name = (string)propertyName.GetValue(member, null);
 					var type = (Type)propertyUnderlyType.GetValue(propertyType.GetValue(member, null), null);
@@ -226,30 +256,36 @@ namespace Test {
 
 					extract.Add(Tuple.Create(declType, name, type));
 				}
-				catch {
+				catch
+				{
 					extract.Add(null);
 				}
 			}
 			return extract;
 		}
 
-		static List<string> ExtractStrings(Type ctx, object instance) {
+		static List<string> ExtractStrings(Type ctx, object instance)
+		{
 			var getString = GetMember(ctx.GetMethod, "GetKnownBamlString");
 
 			var extract = new List<string>();
-			for (int i = 0; i < 10; i++) {
-				try {
+			for (int i = 0; i < 10; i++)
+			{
+				try
+				{
 					var str = (string)getString.Invoke(instance, new object[] { (short)(-i) });
 					extract.Add(str);
 				}
-				catch {
+				catch
+				{
 					extract.Add(null);
 				}
 			}
 			return extract;
 		}
 
-		static List<Tuple<Type, string, string>> ExtractResources(Assembly asm) {
+		static List<Tuple<Type, string, string>> ExtractResources(Assembly asm)
+		{
 			var resIdType = asm.GetType("System.Windows.SystemResourceKeyID");
 			var cvrtType = asm.GetType("System.Windows.Markup.SystemKeyConverter");
 
@@ -260,9 +296,11 @@ namespace Test {
 			var values = Enum.GetValues(resIdType);
 
 			var extract = new List<Tuple<Type, string, string>>();
-			for (int i = 0; i < values.Length; i++) {
+			for (int i = 0; i < values.Length; i++)
+			{
 				var value = values.GetValue(i);
-				if (Enum.GetName(resIdType, value).StartsWith("Internal")) {
+				if (Enum.GetName(resIdType, value).StartsWith("Internal"))
+				{
 					extract.Add(null);
 					continue;
 				}

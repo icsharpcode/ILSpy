@@ -152,9 +152,13 @@ public class LayoutPersistenceTests
 	{
 		yield return root;
 		if (root is IDock d && d.VisibleDockables is { } kids)
+		{
 			foreach (var k in kids)
+			{
 				foreach (var f in Flatten(k))
 					yield return f;
+			}
+		}
 	}
 
 	[AvaloniaTest]
