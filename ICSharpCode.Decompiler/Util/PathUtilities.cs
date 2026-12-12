@@ -422,7 +422,11 @@ namespace ICSharpCode.Decompiler.Util
 		/// <summary>Conservatively compares a path component with an uppercase ASCII name.</summary>
 		/// <param name="value">The component characters to compare.</param>
 		/// <param name="asciiName">The uppercase ASCII name to match.</param>
-		/// <remarks>Non-ASCII characters are treated as wildcards to account for filesystem case folding.</remarks>
+		/// <remarks>
+		/// Non-ASCII characters are treated as wildcards to account for filesystem case folding,
+		/// except for the permanently caseless scripts in <see cref="IsPermanentlyCaseless"/>,
+		/// which are compared literally and therefore never match an ASCII name.
+		/// </remarks>
 		static bool MayMatchAsciiName(ReadOnlySpan<char> value, string asciiName)
 		{
 			// Non-ASCII characters may be ignored or fold to ASCII on a case-folding file system.
@@ -434,7 +438,12 @@ namespace ICSharpCode.Decompiler.Util
 			while (index < value.Length)
 			{
 				char c = value[index];
-				if (c > 0x7f)
+				if (c > 0x7f && IsPermanentlyCaseless(c))
+				{
+					// A literally compared non-ASCII character cannot match an ASCII name.
+					return false;
+				}
+				else if (c > 0x7f)
 				{
 					wildcardIndex = index++;
 					wildcardNameIndex = nameIndex;
@@ -457,6 +466,29 @@ namespace ICSharpCode.Decompiler.Util
 			}
 			// A trailing wildcard can consume the remaining ASCII name.
 			return nameIndex == asciiName.Length || (wildcardIndex >= 0 && wildcardIndex == value.Length - 1);
+		}
+
+		/// <summary>
+		/// Determines whether a character belongs to a script that is caseless in every
+		/// Unicode version, so no filesystem case folding can turn it into an ASCII
+		/// character. Only the large permanently caseless blocks are listed; cased
+		/// scripts and ranges with a compatibility decomposition stay wildcards.
+		/// </summary>
+		/// <param name="c">The character to check.</param>
+		static bool IsPermanentlyCaseless(char c)
+		{
+			return c is (>= '\u0590' and <= '\u05ff') // Hebrew
+				or (>= '\u0600' and <= '\u06ff') // Arabic
+				or (>= '\u0750' and <= '\u077f') // Arabic Supplement
+				or (>= '\u08a0' and <= '\u08ff') // Arabic Extended-A
+				or (>= '\u0900' and <= '\u097f') // Devanagari
+				or (>= '\u0e00' and <= '\u0e7f') // Thai
+				or (>= '\u3041' and <= '\u3096') // Hiragana
+				or (>= '\u309d' and <= '\u309f') // Hiragana iteration marks
+				or (>= '\u30a0' and <= '\u30ff') // Katakana
+				or (>= '\u3400' and <= '\u4dbf') // CJK Unified Ideographs Extension A
+				or (>= '\u4e00' and <= '\u9fff') // CJK Unified Ideographs
+				or (>= '\uac00' and <= '\ud7a3'); // Hangul Syllables
 		}
 
 		/// <summary>
