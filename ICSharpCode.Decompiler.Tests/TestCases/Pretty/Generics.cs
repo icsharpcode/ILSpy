@@ -211,6 +211,7 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 
 		public Type[] TestTypeOf()
 		{
+#pragma warning disable IDE0055
 			return new Type[8] {
 				typeof(int),
 				typeof(int[]),
@@ -221,6 +222,7 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 				typeof(List<int>.Enumerator),
 				typeof(List<>.Enumerator)
 			};
+#pragma warning restore IDE0055
 		}
 
 		public static void MethodWithConstraint<T, S>() where T : class, S where S : ICloneable, new()

@@ -45,7 +45,6 @@ csharp_new_line_before_catch = true
 csharp_new_line_before_finally = true
 csharp_new_line_before_members_in_object_initializers = false
 csharp_new_line_before_members_in_anonymous_types = false
-csharp_new_line_within_query_expression_clauses = false
 
 # Indentation preferences
 csharp_indent_block_contents = true
@@ -79,7 +78,7 @@ csharp_preserve_single_line_blocks = true
 csharp_preserve_single_line_statements = false
 
 # Code style
-csharp_prefer_braces = true:silent
+csharp_prefer_braces = when_multiline:silent
 
 # Expression-level preferences
 dotnet_style_object_initializer = true:suggestion
@@ -288,3 +287,7 @@ generated_code = true
 dotnet_diagnostic.CA1309.severity = warning
 dotnet_diagnostic.CA1310.severity = warning
 dotnet_diagnostic.CA1311.severity = warning
+
+# Third-party fixture sources in the submodule are never formatted.
+[ILSpy-tests/**.cs]
+dotnet_diagnostic.IDE0055.severity = none

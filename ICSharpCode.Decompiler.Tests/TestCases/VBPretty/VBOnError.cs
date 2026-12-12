@@ -1,3 +1,4 @@
+#pragma warning disable IDE0055
 using System;
 using Microsoft.VisualBasic;
 using Microsoft.VisualBasic.CompilerServices;
