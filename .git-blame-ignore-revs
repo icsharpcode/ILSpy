@@ -1,2 +1,5 @@
 # https://github.com/icsharpcode/ILSpy/issues/2128
 0d9f871a4f7c478fdf3f7b699d74e77506e978a4
+
+# Reformat the C# sources with curb
+3d5dc05d99375da0f3261ce96211b71250a79938
