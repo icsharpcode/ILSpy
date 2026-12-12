@@ -24,11 +24,10 @@ using Avalonia.Threading;
 
 using AwesomeAssertions;
 
-using ICSharpCode.ILSpy.Properties;
-
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.Commands;
 using ICSharpCode.ILSpy.Docking;
+using ICSharpCode.ILSpy.Properties;
 using ICSharpCode.ILSpy.TextView;
 using ICSharpCode.ILSpy.ViewModels;
 using ICSharpCode.ILSpy.Views;

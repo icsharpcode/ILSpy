@@ -22,7 +22,6 @@ using System.Threading.Tasks;
 using Avalonia.Headless.NUnit;
 
 using ICSharpCode.Decompiler.TypeSystem;
-
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.AssemblyTree;
 using ICSharpCode.ILSpy.Languages;

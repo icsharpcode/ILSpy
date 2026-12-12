@@ -185,8 +185,7 @@ namespace ICSharpCode.ILSpy.Controls.Omnibar
 
 		// The crumb whose children the chevron popup is currently showing; used to refilter as the
 		// user types in the popup's filter box.
-		System.Collections.Generic.IReadOnlyList<BreadcrumbSegment> chevronChildren
-			= Array.Empty<BreadcrumbSegment>();
+		System.Collections.Generic.IReadOnlyList<BreadcrumbSegment> chevronChildren = Array.Empty<BreadcrumbSegment>();
 
 		void OnChevronClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
 		{

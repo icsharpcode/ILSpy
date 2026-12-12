@@ -25,12 +25,11 @@ using Avalonia.Threading;
 
 using AwesomeAssertions;
 
-using ICSharpCode.ILSpyX;
-
 using ICSharpCode.ILSpy;
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.Commands;
 using ICSharpCode.ILSpy.Views;
+using ICSharpCode.ILSpyX;
 
 using NUnit.Framework;
 

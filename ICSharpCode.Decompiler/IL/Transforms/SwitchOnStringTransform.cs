@@ -1,14 +1,14 @@
 // Copyright (c) 2017 Siegfried Pammer
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -460,7 +460,7 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				return false;
 			context.Step(nameof(SimplifyCSharp1CascadingIfStatements), instructions[i]);
 
-			// switch contains case null: 
+			// switch contains case null:
 			if (currentCaseBlock != defaultOrNullBlock)
 			{
 				values.Add((null, new Branch(defaultOrNullBlock)));
@@ -944,7 +944,7 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				target.MatchUnbox(out var arg, out var unboxType) && arg.MatchLdLoc(switchVariable2) && ldobjType.IsKnownType(KnownTypeCode.Int32) && unboxType.Equals(ldobjType)))
 				return false;
 			var sections = new List<SwitchSection>(switchInst.Sections);
-			// switch contains case null: 
+			// switch contains case null:
 			if (!(nullCaseBlockBranch is Leave) && nullCaseBlock != defaultBlock)
 			{
 				if (!AddNullSection(sections, stringValues, nullCaseBlock))

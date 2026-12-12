@@ -1,14 +1,14 @@
 // Copyright (c) 2016 Daniel Grunwald
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -125,6 +125,7 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Correctness
 #endif
 
 		#region ConstructorTest
+
 		static void ConstructorTest()
 		{
 			new CtorTestObj(1);
@@ -156,9 +157,11 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Correctness
 				Console.WriteLine("CtorTestObj(int = " + i + ", items = " + (items == null ? "null" : items.Length.ToString()) + ")");
 			}
 		}
+
 		#endregion
 
 		#region params with nulls
+
 		static void TestParamsMethod()
 		{
 			TestCall(1, null, (NullReferenceException)null);
@@ -195,9 +198,11 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Correctness
 			}
 			Console.WriteLine();
 		}
+
 		#endregion
 
 		#region Simple Overloaded Method
+
 		static void CallOverloadedMethod()
 		{
 			OverloadedMethod("(string)");
@@ -224,9 +229,11 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Correctness
 		{
 			Console.WriteLine("OverloadedMethod(string={0})", a);
 		}
+
 		#endregion
 
 		#region Boxing
+
 		static void TestBoxing()
 		{
 			Print(1);
@@ -241,9 +248,11 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Correctness
 			else
 				Console.WriteLine("{0}: {1}", obj.GetType().Name, obj);
 		}
+
 		#endregion
 
 		#region #180
+
 		static void TestIssue180()
 		{
 			Issue180(null);
@@ -260,9 +269,11 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Correctness
 		{
 			Console.WriteLine("#180: params object[]");
 		}
+
 		#endregion
 
 		#region Extension Method
+
 		static void TestExtensionMethod()
 		{
 			new object().ExtensionMethod();
@@ -273,9 +284,11 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Correctness
 		{
 			Console.WriteLine("ExtensionMethod(obj)");
 		}
+
 		#endregion
 
 		#region Generics
+
 		static void Generics()
 		{
 			GenericsTest<int>(null);
@@ -291,9 +304,11 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Correctness
 		{
 			Console.WriteLine("GenericsTest<" + typeof(T).Name + ">(object: " + x + ");");
 		}
+
 		#endregion
 
 		#region NullableValueTypes
+
 		private static void Issue1747()
 		{
 			Console.WriteLine("Issue1747:");
@@ -322,9 +337,11 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Correctness
 		{
 			return default(T);
 		}
+
 		#endregion
 
 		#region IndexerTests
+
 		static void TestIndexer()
 		{
 			var obj = new IndexerTests();
@@ -333,9 +350,11 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Correctness
 			Console.WriteLine(obj[5]);
 			obj[5] = null;
 		}
+
 		#endregion
 
 		#region Named arguments with omitted optional arguments
+
 		// mcs 2.6.4 crashes while emitting a call that names its arguments and leaves an optional
 		// one out.
 #if !MCS2
@@ -360,9 +379,11 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Correctness
 			}
 		}
 #endif
+
 		#endregion
 
 		#region Redeclared default values
+
 		static void TestRedeclaredDefaultValues()
 		{
 			var derived = new DerivedDefaultValue();
@@ -397,9 +418,11 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Correctness
 				return x + y + 1;
 			}
 		}
+
 		#endregion
 
 		#region Indexer with named arguments
+
 		static void TestIndexerWithNamedArguments()
 		{
 			var obj = new NamedArgumentIndexerTests();
@@ -414,9 +437,11 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Correctness
 			Console.WriteLine("Trace(" + i + ")");
 			return i;
 		}
+
 		#endregion
 
 		#region Out Parameter
+
 		static void AmbiguousOutParam(out string a)
 		{
 			a = null;
@@ -437,6 +462,7 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Correctness
 			AmbiguousOutParam(out a);
 			AmbiguousOutParam(out b);
 		}
+
 		#endregion
 
 		#region Ref readonly Parameter
@@ -507,6 +533,7 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Correctness
 		#endregion
 
 		#region In Parameter
+
 		static void CallWithInParam()
 		{
 #if CS72
@@ -567,6 +594,7 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Correctness
 			Console.WriteLine("int " + i);
 		}
 #endif
+
 		#endregion
 
 #if CS90
@@ -598,9 +626,11 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Correctness
 #endif
 
 		#region #2444
+
 		public struct Issue2444
 		{
 			public class X { }
+
 			public class Y { }
 
 			public static implicit operator Issue2444(X x)
@@ -685,6 +715,7 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Correctness
 				}
 			}
 		}
+
 		#endregion
 	}
 

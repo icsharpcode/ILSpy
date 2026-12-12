@@ -22,12 +22,11 @@ using Avalonia.Headless.NUnit;
 
 using AwesomeAssertions;
 
-using ICSharpCode.ILSpy.Properties;
-using ICSharpCode.ILSpyX.TreeView;
-
 using ICSharpCode.ILSpy;
 using ICSharpCode.ILSpy.AppEnv;
+using ICSharpCode.ILSpy.Properties;
 using ICSharpCode.ILSpy.TreeNodes;
+using ICSharpCode.ILSpyX.TreeView;
 
 using NUnit.Framework;
 

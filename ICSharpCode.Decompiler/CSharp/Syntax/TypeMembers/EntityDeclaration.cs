@@ -1,14 +1,14 @@
 // Copyright (c) 2010-2013 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -29,9 +29,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 	{
 		public abstract SymbolKind SymbolKind { get; }
 
-		public virtual AstNodeCollection<AttributeSection> Attributes {
-			get { return base.GetChildren(Slots.AttributeSection); }
-		}
+		public virtual AstNodeCollection<AttributeSection> Attributes => base.GetChildren(Slots.AttributeSection);
 
 		public Modifiers Modifiers { get; set; }
 
@@ -41,22 +39,18 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		}
 
 		public virtual string Name {
-			get {
-				return GetChild(Slots.Identifier)?.Name ?? string.Empty;
-			}
-			set {
-				SetChild(Slots.Identifier, Identifier.Create(value, TextLocation.Empty));
-			}
+			get => GetChild(Slots.Identifier)?.Name ?? string.Empty;
+			set => SetChild(Slots.Identifier, Identifier.Create(value, TextLocation.Empty));
 		}
 
 		public virtual Identifier NameToken {
-			get { return GetChild(Slots.Identifier)!; }
-			set { SetChild(Slots.Identifier, value); }
+			get => GetChild(Slots.Identifier)!;
+			set => SetChild(Slots.Identifier, value);
 		}
 
 		public virtual AstType ReturnType {
-			get { return GetChild(Slots.Type)!; }
-			set { SetChild(Slots.Type, value); }
+			get => GetChild(Slots.Type)!;
+			set => SetChild(Slots.Type, value);
 		}
 
 		protected bool MatchAttributesAndModifiers(EntityDeclaration o, PatternMatching.Match match)

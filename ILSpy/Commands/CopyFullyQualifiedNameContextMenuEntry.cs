@@ -23,7 +23,6 @@ using Avalonia.Controls;
 using Avalonia.Input.Platform;
 
 using ICSharpCode.ILSpy.Properties;
-
 using ICSharpCode.ILSpy.TreeNodes;
 
 namespace ICSharpCode.ILSpy.Commands

@@ -28,7 +28,6 @@ using System.Text.Json;
 using System.Threading;
 
 using ICSharpCode.ILSpy.Options;
-
 using ICSharpCode.ILSpyX.Settings;
 
 namespace ICSharpCode.ILSpy.AppEnv

@@ -20,18 +20,23 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Ugly
 		private static void UseLocalFunctionReference()
 		{
 			int F() => 42;
+
 			var handle = new Handle(F);
 		}
 		private static void SimpleCapture()
 		{
 			int x = 1;
+
 			int F() => 42 + x;
+
 			F();
 		}
 		private static void SimpleCaptureWithRef()
 		{
 			int x = 1;
+
 			int F() => 42 + x;
+
 			var handle = new Handle(F);
 		}
 	}

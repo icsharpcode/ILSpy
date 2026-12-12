@@ -95,8 +95,10 @@ public class ToolPaneRegistryTests
 		if (root is Dock.Model.Core.IDock dock && dock.VisibleDockables != null)
 		{
 			foreach (var child in dock.VisibleDockables)
+			{
 				foreach (var nested in FlattenDockables(child))
 					yield return nested;
+			}
 		}
 	}
 }

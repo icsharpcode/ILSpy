@@ -1,14 +1,14 @@
 // Copyright (c) 2014 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -97,21 +97,13 @@ namespace ICSharpCode.ILSpyX.Search
 		internal readonly string val;
 		internal Literal next;
 
-		public TokenKind TokenKind {
-			get { return tokenKind; }
-		}
+		public TokenKind TokenKind => tokenKind;
 
-		public LiteralFormat LiteralFormat {
-			get { return literalFormat; }
-		}
+		public LiteralFormat LiteralFormat => literalFormat;
 
-		public object LiteralValue {
-			get { return literalValue; }
-		}
+		public object LiteralValue => literalValue;
 
-		public string Value {
-			get { return val; }
-		}
+		public string Value => val;
 
 		public Literal(string val, TokenKind tokenKind)
 		{
@@ -143,16 +135,8 @@ namespace ICSharpCode.ILSpyX.Search
 		// used for the original value of strings (with escape sequences).
 		protected StringBuilder originalValue = new StringBuilder();
 
-		protected int Line {
-			get {
-				return line;
-			}
-		}
-		protected int Col {
-			get {
-				return col;
-			}
-		}
+		protected int Line => line;
+		protected int Col => col;
 
 		protected bool recordRead = false;
 		protected StringBuilder recordedText = new StringBuilder();
@@ -210,20 +194,12 @@ namespace ICSharpCode.ILSpyX.Search
 		/// <summary>
 		/// The current Token. <seealso cref="ICSharpCode.NRefactory.Parser.Token"/>
 		/// </summary>
-		public Literal Token {
-			get {
-				return lastToken;
-			}
-		}
+		public Literal Token => lastToken;
 
 		/// <summary>
 		/// The next Token (The <see cref="Token"/> after <see cref="NextToken"/> call) . <seealso cref="ICSharpCode.NRefactory.Parser.Token"/>
 		/// </summary>
-		public Literal LookAhead {
-			get {
-				return curToken;
-			}
-		}
+		public Literal LookAhead => curToken;
 
 		/// <summary>
 		/// Constructor for the abstract lexer class.
@@ -234,6 +210,7 @@ namespace ICSharpCode.ILSpyX.Search
 		}
 
 		#region System.IDisposable interface implementation
+
 		public virtual void Dispose()
 		{
 			reader.Close();
@@ -241,6 +218,7 @@ namespace ICSharpCode.ILSpyX.Search
 			lastToken = curToken = peekToken = null;
 			sb = originalValue = null;
 		}
+
 		#endregion
 
 		/// <summary>

@@ -1,14 +1,14 @@
 // Copyright (c) 2014 Daniel Grunwald
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -112,7 +112,7 @@ namespace ICSharpCode.Decompiler.CSharp
 				new SwitchDetection(),
 				new SwitchOnStringTransform(),
 				new SwitchOnNullableTransform(),
-				new SplitVariables(), // split variables once again, because SwitchOnNullableTransform eliminates ldloca 
+				new SplitVariables(), // split variables once again, because SwitchOnNullableTransform eliminates ldloca
 				new IntroduceRefReadOnlyModifierOnLocals(),
 				new BlockILTransform { // per-block transforms
 					PostOrderTransforms = {
@@ -313,16 +313,12 @@ namespace ICSharpCode.Decompiler.CSharp
 		/// <summary>
 		/// IL transforms.
 		/// </summary>
-		public IList<IILTransform> ILTransforms {
-			get { return ilTransforms; }
-		}
+		public IList<IILTransform> ILTransforms => ilTransforms;
 
 		/// <summary>
 		/// C# AST transforms.
 		/// </summary>
-		public IList<IAstTransform> AstTransforms {
-			get { return astTransforms; }
-		}
+		public IList<IAstTransform> AstTransforms => astTransforms;
 
 		/// <summary>
 		/// Method bodies that could not be decompiled. Instead of aborting the surrounding type,
@@ -418,6 +414,7 @@ namespace ICSharpCode.Decompiler.CSharp
 		}
 
 		#region MemberIsHidden
+
 		/// <summary>
 		/// Determines whether a <paramref name="member"/> should be hidden from the decompiled code. This is used to exclude compiler-generated code that is handled by transforms from the output.
 		/// </summary>
@@ -768,6 +765,7 @@ namespace ICSharpCode.Decompiler.CSharp
 			// $VB$It, $VB$It1, $VB$It2 and $VB$ItAnonymous.
 			return identifier.StartsWith("$VB$It", StringComparison.Ordinal);
 		}
+
 		#endregion
 
 		#region NativeOrdering
@@ -2984,6 +2982,7 @@ namespace ICSharpCode.Decompiler.CSharp
 		}
 
 		#region Sequence Points
+
 		/// <summary>
 		/// Creates sequence points for the given syntax tree.
 		/// 
@@ -2995,6 +2994,7 @@ namespace ICSharpCode.Decompiler.CSharp
 			syntaxTree.AcceptVisitor(spb);
 			return spb.GetSequencePoints();
 		}
+
 		#endregion
 	}
 }

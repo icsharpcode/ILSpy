@@ -1,14 +1,14 @@
 // Copyright (c) 2017 Siegfried Pammer
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -193,15 +193,19 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 						var newCall = call;
 						var newTarget = newCall.Arguments[0];
 						foreach (var load in newTarget.Descendants.OfType<IInstructionWithVariableOperand>())
+						{
 							if ((load is LdLoc || load is LdLoca) && load.Variable == v)
 								load.Variable = finalSlot;
+						}
 						initializerBlock.Instructions.Add(newCall);
 						break;
 					case StObj stObj:
 						var newStObj = stObj;
 						foreach (var load in newStObj.Target.Descendants.OfType<IInstructionWithVariableOperand>())
+						{
 							if ((load is LdLoc || load is LdLoca) && load.Variable == v)
 								load.Variable = finalSlot;
+						}
 						initializerBlock.Instructions.Add(newStObj);
 						break;
 					case StLoc stLoc:

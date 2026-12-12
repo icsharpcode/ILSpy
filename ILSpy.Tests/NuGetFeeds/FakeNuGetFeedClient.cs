@@ -34,7 +34,9 @@ namespace ICSharpCode.ILSpy.Tests.NuGetFeeds;
 public sealed class FakeNuGetFeedClient : INuGetFeedClient
 {
 	public sealed record SearchCall(string FeedUrl, string SearchText, bool IncludePrerelease, int Skip, int Take);
+
 	public sealed record VersionsCall(string FeedUrl, string PackageId, bool IncludePrerelease, int MaxCount);
+
 	public sealed record DownloadCall(string FeedUrl, string PackageId, string Version);
 
 	public List<SearchCall> SearchCalls { get; } = new();
@@ -42,8 +44,7 @@ public sealed class FakeNuGetFeedClient : INuGetFeedClient
 	public List<DownloadCall> DownloadCalls { get; } = new();
 
 	/// <summary>Computes search results per call; defaults to one well-known package.</summary>
-	public Func<SearchCall, IReadOnlyList<NuGetPackageInfo>> SearchHandler { get; set; }
-		= call => new[] { MakePackage("Newtonsoft.Json") };
+	public Func<SearchCall, IReadOnlyList<NuGetPackageInfo>> SearchHandler { get; set; } = call => new[] { MakePackage("Newtonsoft.Json") };
 
 	public Exception? SearchException { get; set; }
 
@@ -51,8 +52,7 @@ public sealed class FakeNuGetFeedClient : INuGetFeedClient
 
 	public Exception? VersionsException { get; set; }
 
-	public string DownloadResultPath { get; set; }
-		= @"C:\nuget-cache\newtonsoft.json\13.0.3\newtonsoft.json.13.0.3.nupkg";
+	public string DownloadResultPath { get; set; } = @"C:\nuget-cache\newtonsoft.json\13.0.3\newtonsoft.json.13.0.3.nupkg";
 
 	public Exception? DownloadException { get; set; }
 

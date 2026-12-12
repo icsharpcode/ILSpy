@@ -19,7 +19,6 @@
 using System.Composition;
 
 using ICSharpCode.ILSpy.Properties;
-
 using ICSharpCode.ILSpy.ViewModels;
 
 namespace ICSharpCode.ILSpy.Commands

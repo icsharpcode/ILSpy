@@ -22,10 +22,9 @@ using System.Linq;
 
 using ICSharpCode.Decompiler.Metadata;
 using ICSharpCode.Decompiler.TypeSystem;
+using ICSharpCode.ILSpy.TreeNodes;
 using ICSharpCode.ILSpyX;
 using ICSharpCode.ILSpyX.TreeView;
-
-using ICSharpCode.ILSpy.TreeNodes;
 
 namespace ICSharpCode.ILSpy.AssemblyTree
 {
@@ -278,16 +277,20 @@ namespace ICSharpCode.ILSpy.AssemblyTree
 				var propNode = typeNode.Children.OfType<PropertyTreeNode>()
 					.FirstOrDefault(n => n.PropertyDefinition.MetadataToken == owningProperty.MetadataToken);
 				if (propNode != null)
+				{
 					return propNode.Children.OfType<MethodTreeNode>()
 						.FirstOrDefault(n => n.MethodDefinition.MetadataToken == method.MetadataToken);
+				}
 			}
 			if (method.AccessorOwner is IEvent owningEvent)
 			{
 				var eventNode = typeNode.Children.OfType<EventTreeNode>()
 					.FirstOrDefault(n => n.EventDefinition.MetadataToken == owningEvent.MetadataToken);
 				if (eventNode != null)
+				{
 					return eventNode.Children.OfType<MethodTreeNode>()
 						.FirstOrDefault(n => n.MethodDefinition.MetadataToken == method.MetadataToken);
+				}
 			}
 			return typeNode.Children.OfType<MethodTreeNode>()
 				.FirstOrDefault(n => n.MethodDefinition.MetadataToken == method.MetadataToken);

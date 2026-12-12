@@ -1,14 +1,14 @@
 // Copyright (c) 2014 Daniel Grunwald
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -173,6 +173,7 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 		}
 
 		#region ExtendLoop
+
 		/// <summary>
 		/// Given a natural loop, add additional CFG nodes to the loop in order
 		/// to reduce the number of exit points out of the loop.
@@ -615,9 +616,11 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 			}
 			return entryPoint == loopHead;
 		}
+
 		#endregion
 
 		#region ExtendLoop (fall-back heuristic)
+
 		/// <summary>
 		/// This function implements a heuristic algorithm that tries to reduce the number of exit
 		/// points. It is only used as fall-back when it is impossible to use a single exit point.
@@ -680,6 +683,7 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 			}
 			return false;
 		}
+
 		#endregion
 
 		/// <summary>

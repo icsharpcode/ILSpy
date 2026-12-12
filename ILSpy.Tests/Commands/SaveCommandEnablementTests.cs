@@ -24,10 +24,9 @@ using Avalonia.Threading;
 
 using AwesomeAssertions;
 
-using ICSharpCode.ILSpy.Properties;
-
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.Commands;
+using ICSharpCode.ILSpy.Properties;
 
 using NUnit.Framework;
 

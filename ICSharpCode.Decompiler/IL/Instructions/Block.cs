@@ -1,15 +1,15 @@
 #nullable enable
 // Copyright (c) 2014-2016 Daniel Grunwald
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -24,6 +24,7 @@ using System.Linq;
 
 using ICSharpCode.Decompiler.IL.Transforms;
 using ICSharpCode.Decompiler.TypeSystem;
+
 namespace ICSharpCode.Decompiler.IL
 {
 	/// <summary>
@@ -71,9 +72,7 @@ namespace ICSharpCode.Decompiler.IL
 		/// but not in Block.Instructions!
 		/// </remarks>
 		public ILInstruction FinalInstruction {
-			get {
-				return finalInstruction;
-			}
+			get => finalInstruction;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref finalInstruction, value, Instructions.Count);
@@ -261,11 +260,7 @@ namespace ICSharpCode.Decompiler.IL
 			}
 		}
 
-		public override StackType ResultType {
-			get {
-				return finalInstruction.ResultType;
-			}
-		}
+		public override StackType ResultType => finalInstruction.ResultType;
 
 		public override IType InferType(ICompilation compilation)
 		{
@@ -294,9 +289,7 @@ namespace ICSharpCode.Decompiler.IL
 		/// <summary>
 		/// Gets the name of this block.
 		/// </summary>
-		public string Label {
-			get { return Disassembler.DisassemblerHelpers.OffsetToString(this.StartILOffset); }
-		}
+		public string Label => Disassembler.DisassemblerHelpers.OffsetToString(this.StartILOffset);
 
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{
@@ -372,11 +365,7 @@ namespace ICSharpCode.Decompiler.IL
 			return flags;
 		}
 
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.None;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.None;
 
 		/// <summary>
 		/// Deletes this block from its parent container.

@@ -25,9 +25,8 @@ using System.Reflection;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 using ICSharpCode.ILSpy.Properties;
-using ICSharpCode.ILSpyX.Settings;
-
 using ICSharpCode.ILSpy.TreeNodes;
+using ICSharpCode.ILSpyX.Settings;
 
 // `Decompiler` short-form alias keeps the reflection-walk over `Decompiler.DecompilerSettings`
 // terse and disambiguates from the ILSpyX `DecompilerSettings` wrapper imported just below.
@@ -206,5 +205,4 @@ namespace ICSharpCode.ILSpy.Options
 			return string.IsNullOrEmpty(key) || string.IsNullOrEmpty(str) ? key : str;
 		}
 	}
-
 }

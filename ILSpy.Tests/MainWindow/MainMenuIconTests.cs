@@ -27,9 +27,8 @@ using Avalonia.Media.Imaging;
 
 using AwesomeAssertions;
 
-using ICSharpCode.ILSpy.Properties;
-
 using ICSharpCode.ILSpy.AppEnv;
+using ICSharpCode.ILSpy.Properties;
 using ICSharpCode.ILSpy.Views;
 
 using NUnit.Framework;

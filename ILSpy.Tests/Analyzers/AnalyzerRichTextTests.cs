@@ -25,7 +25,6 @@ using Avalonia.Media;
 using AwesomeAssertions;
 
 using ICSharpCode.Decompiler.TypeSystem;
-
 using ICSharpCode.ILSpy.Analyzers;
 using ICSharpCode.ILSpy.Analyzers.TreeNodes;
 using ICSharpCode.ILSpy.AssemblyTree;

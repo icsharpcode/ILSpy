@@ -22,7 +22,6 @@ using System.Reflection.Metadata.Ecma335;
 
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.Metadata;
-
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.Languages;
 using ICSharpCode.ILSpy.Metadata.CorTables;
@@ -85,53 +84,52 @@ namespace ICSharpCode.ILSpy.Metadata
 
 		// Typed leaves are added in passes (1e-i, 1e-ii, 1e-iii); any table not yet ported
 		// falls through to the universal placeholder so the navigation surface stays whole.
-		internal static MetadataTableTreeNode CreateTableTreeNode(TableIndex table, MetadataFile metadataFile)
-			=> table switch {
-				TableIndex.Module => new ModuleTableTreeNode(metadataFile),
-				TableIndex.TypeRef => new TypeRefTableTreeNode(metadataFile),
-				TableIndex.TypeDef => new TypeDefTableTreeNode(metadataFile),
-				TableIndex.Field => new FieldTableTreeNode(metadataFile),
-				TableIndex.MethodDef => new MethodTableTreeNode(metadataFile),
-				TableIndex.Param => new ParamTableTreeNode(metadataFile),
-				TableIndex.MemberRef => new MemberRefTableTreeNode(metadataFile),
-				TableIndex.Constant => new ConstantTableTreeNode(metadataFile),
-				TableIndex.CustomAttribute => new CustomAttributeTableTreeNode(metadataFile),
-				TableIndex.Event => new EventTableTreeNode(metadataFile),
-				TableIndex.Property => new PropertyTableTreeNode(metadataFile),
-				TableIndex.ModuleRef => new ModuleRefTableTreeNode(metadataFile),
-				TableIndex.TypeSpec => new TypeSpecTableTreeNode(metadataFile),
-				TableIndex.Assembly => new AssemblyTableTreeNode(metadataFile),
-				TableIndex.AssemblyRef => new AssemblyRefTableTreeNode(metadataFile),
-				TableIndex.ExportedType => new ExportedTypeTableTreeNode(metadataFile),
-				TableIndex.ManifestResource => new ManifestResourceTableTreeNode(metadataFile),
-				TableIndex.GenericParam => new GenericParamTableTreeNode(metadataFile),
-				TableIndex.MethodSpec => new MethodSpecTableTreeNode(metadataFile),
-				TableIndex.GenericParamConstraint => new GenericParamConstraintTableTreeNode(metadataFile),
-				TableIndex.StandAloneSig => new StandAloneSigTableTreeNode(metadataFile),
-				TableIndex.DeclSecurity => new DeclSecurityTableTreeNode(metadataFile),
-				TableIndex.File => new FileTableTreeNode(metadataFile),
-				TableIndex.Document => new DocumentTableTreeNode(metadataFile),
-				TableIndex.MethodDebugInformation => new MethodDebugInformationTableTreeNode(metadataFile),
-				TableIndex.LocalScope => new LocalScopeTableTreeNode(metadataFile),
-				TableIndex.LocalVariable => new LocalVariableTableTreeNode(metadataFile),
-				TableIndex.LocalConstant => new LocalConstantTableTreeNode(metadataFile),
-				TableIndex.ImportScope => new ImportScopeTableTreeNode(metadataFile),
-				TableIndex.StateMachineMethod => new StateMachineMethodTableTreeNode(metadataFile),
-				TableIndex.CustomDebugInformation => new CustomDebugInformationTableTreeNode(metadataFile),
-				TableIndex.MethodImpl => new MethodImplTableTreeNode(metadataFile),
-				TableIndex.MethodSemantics => new MethodSemanticsTableTreeNode(metadataFile),
-				TableIndex.ClassLayout => new ClassLayoutTableTreeNode(metadataFile),
-				TableIndex.FieldLayout => new FieldLayoutTableTreeNode(metadataFile),
-				TableIndex.FieldRva => new FieldRVATableTreeNode(metadataFile),
-				TableIndex.NestedClass => new NestedClassTableTreeNode(metadataFile),
-				TableIndex.EventMap => new EventMapTableTreeNode(metadataFile),
-				TableIndex.PropertyMap => new PropertyMapTableTreeNode(metadataFile),
-				TableIndex.InterfaceImpl => new InterfaceImplTableTreeNode(metadataFile),
-				TableIndex.FieldMarshal => new FieldMarshalTableTreeNode(metadataFile),
-				TableIndex.ImplMap => new ImplMapTableTreeNode(metadataFile),
-				TableIndex.FieldPtr or TableIndex.MethodPtr or TableIndex.ParamPtr
-					or TableIndex.EventPtr or TableIndex.PropertyPtr => new PtrTableTreeNode(table, metadataFile),
-				_ => new UnsupportedMetadataTableTreeNode(table, metadataFile),
-			};
+		internal static MetadataTableTreeNode CreateTableTreeNode(TableIndex table, MetadataFile metadataFile) => table switch {
+			TableIndex.Module => new ModuleTableTreeNode(metadataFile),
+			TableIndex.TypeRef => new TypeRefTableTreeNode(metadataFile),
+			TableIndex.TypeDef => new TypeDefTableTreeNode(metadataFile),
+			TableIndex.Field => new FieldTableTreeNode(metadataFile),
+			TableIndex.MethodDef => new MethodTableTreeNode(metadataFile),
+			TableIndex.Param => new ParamTableTreeNode(metadataFile),
+			TableIndex.MemberRef => new MemberRefTableTreeNode(metadataFile),
+			TableIndex.Constant => new ConstantTableTreeNode(metadataFile),
+			TableIndex.CustomAttribute => new CustomAttributeTableTreeNode(metadataFile),
+			TableIndex.Event => new EventTableTreeNode(metadataFile),
+			TableIndex.Property => new PropertyTableTreeNode(metadataFile),
+			TableIndex.ModuleRef => new ModuleRefTableTreeNode(metadataFile),
+			TableIndex.TypeSpec => new TypeSpecTableTreeNode(metadataFile),
+			TableIndex.Assembly => new AssemblyTableTreeNode(metadataFile),
+			TableIndex.AssemblyRef => new AssemblyRefTableTreeNode(metadataFile),
+			TableIndex.ExportedType => new ExportedTypeTableTreeNode(metadataFile),
+			TableIndex.ManifestResource => new ManifestResourceTableTreeNode(metadataFile),
+			TableIndex.GenericParam => new GenericParamTableTreeNode(metadataFile),
+			TableIndex.MethodSpec => new MethodSpecTableTreeNode(metadataFile),
+			TableIndex.GenericParamConstraint => new GenericParamConstraintTableTreeNode(metadataFile),
+			TableIndex.StandAloneSig => new StandAloneSigTableTreeNode(metadataFile),
+			TableIndex.DeclSecurity => new DeclSecurityTableTreeNode(metadataFile),
+			TableIndex.File => new FileTableTreeNode(metadataFile),
+			TableIndex.Document => new DocumentTableTreeNode(metadataFile),
+			TableIndex.MethodDebugInformation => new MethodDebugInformationTableTreeNode(metadataFile),
+			TableIndex.LocalScope => new LocalScopeTableTreeNode(metadataFile),
+			TableIndex.LocalVariable => new LocalVariableTableTreeNode(metadataFile),
+			TableIndex.LocalConstant => new LocalConstantTableTreeNode(metadataFile),
+			TableIndex.ImportScope => new ImportScopeTableTreeNode(metadataFile),
+			TableIndex.StateMachineMethod => new StateMachineMethodTableTreeNode(metadataFile),
+			TableIndex.CustomDebugInformation => new CustomDebugInformationTableTreeNode(metadataFile),
+			TableIndex.MethodImpl => new MethodImplTableTreeNode(metadataFile),
+			TableIndex.MethodSemantics => new MethodSemanticsTableTreeNode(metadataFile),
+			TableIndex.ClassLayout => new ClassLayoutTableTreeNode(metadataFile),
+			TableIndex.FieldLayout => new FieldLayoutTableTreeNode(metadataFile),
+			TableIndex.FieldRva => new FieldRVATableTreeNode(metadataFile),
+			TableIndex.NestedClass => new NestedClassTableTreeNode(metadataFile),
+			TableIndex.EventMap => new EventMapTableTreeNode(metadataFile),
+			TableIndex.PropertyMap => new PropertyMapTableTreeNode(metadataFile),
+			TableIndex.InterfaceImpl => new InterfaceImplTableTreeNode(metadataFile),
+			TableIndex.FieldMarshal => new FieldMarshalTableTreeNode(metadataFile),
+			TableIndex.ImplMap => new ImplMapTableTreeNode(metadataFile),
+			TableIndex.FieldPtr or TableIndex.MethodPtr or TableIndex.ParamPtr
+				or TableIndex.EventPtr or TableIndex.PropertyPtr => new PtrTableTreeNode(table, metadataFile),
+			_ => new UnsupportedMetadataTableTreeNode(table, metadataFile),
+		};
 	}
 }

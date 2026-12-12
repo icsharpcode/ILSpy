@@ -19,7 +19,6 @@
 using System.Reflection.Metadata;
 
 using ICSharpCode.Decompiler.Metadata;
-
 using ICSharpCode.ILSpy.TreeNodes;
 
 namespace ICSharpCode.ILSpy.Commands

@@ -82,8 +82,10 @@ namespace ICSharpCode.ILSpy.TextView
 			if (markers == null)
 				return;
 			foreach (var m in markers.ToArray())
+			{
 				if (predicate(m))
 					Remove(m);
+			}
 		}
 
 		internal void Redraw(ISegment segment) => textView.Redraw(segment);

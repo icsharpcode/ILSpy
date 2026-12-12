@@ -1,14 +1,14 @@
 // Copyright (c) 2024 Holger Schmidt
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -57,6 +57,7 @@ namespace ICSharpCode.ILSpyX.MermaidDiagrammer
 			IField[] fields = GetFields(type, properties);
 
 			#region split members up by declaring type
+
 			// enables the diagrammer to exclude inherited members from derived types if they are already rendered in a base type
 			Dictionary<IType, IProperty[]> flatPropertiesByType = properties.Except(hasOneRelations)
 				.Except(hasManyRelations.Select(r => r.property)).GroupByDeclaringType();
@@ -65,9 +66,11 @@ namespace ICSharpCode.ILSpyX.MermaidDiagrammer
 			Dictionary<IType, (IProperty property, IType elementType)[]> hasManyRelationsByType = hasManyRelations.GroupByDeclaringType(r => r.property);
 			Dictionary<IType, IField[]> fieldsByType = fields.GroupByDeclaringType();
 			Dictionary<IType, IMethod[]> methodsByType = methods.GroupByDeclaringType();
+
 			#endregion
 
 			#region build diagram definitions for the type itself and members declared by it
+
 			string members = flatPropertiesByType.GetValue(type).FormatAll(FormatFlatProperty)
 				.Concat(methodsByType.GetValue(type).FormatAll(FormatMethod))
 				.Concat(fieldsByType.GetValue(type).FormatAll(FormatField))
@@ -77,11 +80,13 @@ namespace ICSharpCode.ILSpyX.MermaidDiagrammer
 			string? annotation = type.IsInterface() ? "Interface" : type.IsAbstract ? type.IsSealed ? "Service" : "Abstract" : null;
 
 			string body = annotation == null ? members.TrimEnd(' ') : members + $"<<{annotation}>>" + CD.NewLine;
+
 			#endregion
 
 			Dictionary<string, string>? docs = xmlDocs?.GetXmlDocs(type, fields, properties, methods);
 
 			#region build diagram definitions for inherited members by declaring type
+
 			string explicitTypePrefix = typeId + " : ";
 
 			// get ancestor types this one is inheriting members from
@@ -98,6 +103,7 @@ namespace ICSharpCode.ILSpyX.MermaidDiagrammer
 						HasMany = MapHasManyRelations(hasManyRelationsByType, t)
 					};
 				});
+
 			#endregion
 
 			string typeName = GetName(type);

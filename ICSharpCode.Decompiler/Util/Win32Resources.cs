@@ -131,12 +131,14 @@ namespace ICSharpCode.Decompiler.Util
 	public sealed class Win32ResourceDirectory
 	{
 		#region Structure
+
 		public uint Characteristics { get; }
 		public uint TimeDateStamp { get; }
 		public ushort MajorVersion { get; }
 		public ushort MinorVersion { get; }
 		public ushort NumberOfNamedEntries { get; }
 		public ushort NumberOfIdEntries { get; }
+
 		#endregion
 
 		public Win32ResourceName Name { get; }
@@ -237,10 +239,12 @@ namespace ICSharpCode.Decompiler.Util
 	public sealed unsafe class Win32ResourceData
 	{
 		#region Structure
+
 		public uint OffsetToData { get; }
 		public uint Size { get; }
 		public uint CodePage { get; }
 		public uint Reserved { get; }
+
 		#endregion
 
 		private readonly byte* _pointer;

@@ -1,14 +1,14 @@
 // Copyright (c) 2014 Daniel Grunwald
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -456,11 +456,7 @@ namespace ICSharpCode.Decompiler.IL
 		/// The ChildrenCollection does not actually store the list of children,
 		/// it merely allows accessing the children stored in the various slots.
 		/// </remarks>
-		public ChildrenCollection Children {
-			get {
-				return new ChildrenCollection(this);
-			}
-		}
+		public ChildrenCollection Children => new ChildrenCollection(this);
 
 		protected abstract int GetChildCount();
 		protected abstract ILInstruction GetChild(int index);
@@ -468,6 +464,7 @@ namespace ICSharpCode.Decompiler.IL
 		protected abstract SlotInfo GetChildSlot(int index);
 
 		#region ChildrenCollection + ChildrenEnumerator
+
 		public readonly struct ChildrenCollection : IReadOnlyList<ILInstruction>
 		{
 			readonly ILInstruction inst;
@@ -478,13 +475,11 @@ namespace ICSharpCode.Decompiler.IL
 				this.inst = inst!;
 			}
 
-			public int Count {
-				get { return inst.GetChildCount(); }
-			}
+			public int Count => inst.GetChildCount();
 
 			public ILInstruction this[int index] {
-				get { return inst.GetChild(index); }
-				set { inst.SetChild(index, value); }
+				get => inst.GetChild(index);
+				set => inst.SetChild(index, value);
 			}
 
 			public ChildrenEnumerator GetEnumerator()
@@ -550,11 +545,7 @@ namespace ICSharpCode.Decompiler.IL
 #endif
 			}
 
-			public ILInstruction Current {
-				get {
-					return inst!.GetChild(pos);
-				}
-			}
+			public ILInstruction Current => inst!.GetChild(pos);
 
 			public bool MoveNext()
 			{
@@ -572,15 +563,14 @@ namespace ICSharpCode.Decompiler.IL
 #endif
 			}
 
-			object System.Collections.IEnumerator.Current {
-				get { return this.Current; }
-			}
+			object System.Collections.IEnumerator.Current => this.Current;
 
 			void System.Collections.IEnumerator.Reset()
 			{
 				pos = -1;
 			}
 		}
+
 		#endregion
 
 		/// <summary>
@@ -711,9 +701,7 @@ namespace ICSharpCode.Decompiler.IL
 		/// of the ILAst; it does not make use of the <c>Parent</c> field so the considerations
 		/// about orphaned nodes and stale positions don't apply.
 		/// </remarks>
-		protected internal bool IsConnected {
-			get { return refCount > 0; }
-		}
+		protected internal bool IsConnected => refCount > 0;
 
 		/// <summary>
 		/// Called after the ILInstruction was connected to the root node of the ILAst.
@@ -759,9 +747,7 @@ namespace ICSharpCode.Decompiler.IL
 		/// 
 		/// Note that is it is possible (though unusual) for a stale position to reference an orphaned node.
 		/// </remarks>
-		public ILInstruction? Parent {
-			get { return parent; }
-		}
+		public ILInstruction? Parent => parent;
 
 		/// <summary>
 		/// Gets the index of this node in the <c>Parent.Children</c> collection.

@@ -644,17 +644,25 @@ namespace ICSharpCode.ILSpy.Languages
 		{
 			var members = new List<EntityHandle>();
 			foreach (var field in type.Fields)
+			{
 				if (!field.MetadataToken.IsNil && field.IsStatic == isStatic)
 					members.Add(field.MetadataToken);
+			}
 			foreach (var e in type.Events)
+			{
 				if (!e.MetadataToken.IsNil && e.IsStatic == isStatic)
 					members.Add(e.MetadataToken);
+			}
 			foreach (var p in type.Properties)
+			{
 				if (!p.MetadataToken.IsNil && p.IsStatic == isStatic && !p.IsIndexer)
 					members.Add(p.MetadataToken);
+			}
 			foreach (var ctor in type.Methods)
+			{
 				if (!ctor.MetadataToken.IsNil && ctor.IsConstructor && ctor.IsStatic == isStatic)
 					members.Add(ctor.MetadataToken);
+			}
 			return members;
 		}
 

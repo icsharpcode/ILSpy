@@ -1,15 +1,15 @@
 #nullable enable
 // Copyright (c) 2014 Daniel Grunwald
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -47,9 +47,7 @@ namespace ICSharpCode.Decompiler.IL
 			this.targetILOffset = targetBlock.StartILOffset;
 		}
 
-		public int TargetILOffset {
-			get { return targetBlock != null ? targetBlock.StartILOffset : targetILOffset; }
-		}
+		public int TargetILOffset => targetBlock != null ? targetBlock.StartILOffset : targetILOffset;
 
 		public Block TargetBlock {
 			get {
@@ -69,9 +67,7 @@ namespace ICSharpCode.Decompiler.IL
 		/// <summary>
 		/// Gets the BlockContainer that contains the target block.
 		/// </summary>
-		public BlockContainer TargetContainer {
-			get { return (BlockContainer)targetBlock?.Parent!; }
-		}
+		public BlockContainer TargetContainer => (BlockContainer)targetBlock?.Parent!;
 
 		protected override void Connected()
 		{
@@ -87,18 +83,12 @@ namespace ICSharpCode.Decompiler.IL
 				targetBlock.IncomingEdgeCount--;
 		}
 
-		public string TargetLabel {
-			get { return targetBlock != null ? targetBlock.Label : string.Format("IL_{0:x4}", TargetILOffset); }
-		}
+		public string TargetLabel => targetBlock != null ? targetBlock.Label : string.Format("IL_{0:x4}", TargetILOffset);
 
 		/// <summary>
 		/// Gets whether this branch executes at least one finally block before jumping to the target block.
 		/// </summary>
-		public bool TriggersFinallyBlock {
-			get {
-				return GetExecutesFinallyBlock(this, TargetContainer);
-			}
-		}
+		public bool TriggersFinallyBlock => GetExecutesFinallyBlock(this, TargetContainer);
 
 		internal static bool GetExecutesFinallyBlock(ILInstruction? inst, BlockContainer? container)
 		{

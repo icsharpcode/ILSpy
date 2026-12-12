@@ -46,12 +46,8 @@ namespace ICSharpCode.Decompiler.Semantics
 		// A default_value_expression is a constant expression (C# standard 12.8.21);
 		// like the null literal, the typeless default literal is modeled as a constant
 		// with value null (the target-typed value is only known after conversion).
-		public override bool IsCompileTimeConstant {
-			get { return true; }
-		}
+		public override bool IsCompileTimeConstant => true;
 
-		public override object ConstantValue {
-			get { return null; }
-		}
+		public override object ConstantValue => null;
 	}
 }

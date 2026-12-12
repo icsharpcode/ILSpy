@@ -25,7 +25,6 @@ using Avalonia.Headless.NUnit;
 using AwesomeAssertions;
 
 using ICSharpCode.Decompiler.TypeSystem;
-
 using ICSharpCode.ILSpy;
 using ICSharpCode.ILSpy.Commands;
 using ICSharpCode.ILSpy.Metadata;

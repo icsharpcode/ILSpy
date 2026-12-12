@@ -436,11 +436,11 @@ namespace ICSharpCode.Decompiler
 			{
 				case 0x1: // ELEMENT_TYPE_VOID
 					return knownType.IsKnownType(KnownTypeCode.Void);
-				case 0x2: // ELEMENT_TYPE_BOOLEAN 
+				case 0x2: // ELEMENT_TYPE_BOOLEAN
 					return knownType.IsKnownType(KnownTypeCode.Boolean);
-				case 0x3: // ELEMENT_TYPE_CHAR 
+				case 0x3: // ELEMENT_TYPE_CHAR
 					return knownType.IsKnownType(KnownTypeCode.Char);
-				case 0x4: // ELEMENT_TYPE_I1 
+				case 0x4: // ELEMENT_TYPE_I1
 					return knownType.IsKnownType(KnownTypeCode.SByte);
 				case 0x5: // ELEMENT_TYPE_U1
 					return knownType.IsKnownType(KnownTypeCode.Byte);
@@ -470,23 +470,23 @@ namespace ICSharpCode.Decompiler
 					return knownType.IsKnownType(KnownTypeCode.UIntPtr);
 				case 0x1C: // ELEMENT_TYPE_OBJECT
 					return knownType.IsKnownType(KnownTypeCode.Object);
-				case 0xF: // ELEMENT_TYPE_PTR 
-				case 0x10: // ELEMENT_TYPE_BYREF 
+				case 0xF: // ELEMENT_TYPE_PTR
+				case 0x10: // ELEMENT_TYPE_BYREF
 				case 0x45: // ELEMENT_TYPE_PINNED
 				case 0x1D: // ELEMENT_TYPE_SZARRAY
-				case 0x1B: // ELEMENT_TYPE_FNPTR 
-				case 0x14: // ELEMENT_TYPE_ARRAY 
+				case 0x1B: // ELEMENT_TYPE_FNPTR
+				case 0x14: // ELEMENT_TYPE_ARRAY
 					return false;
-				case 0x1F: // ELEMENT_TYPE_CMOD_REQD 
-				case 0x20: // ELEMENT_TYPE_CMOD_OPT 
+				case 0x1F: // ELEMENT_TYPE_CMOD_REQD
+				case 0x20: // ELEMENT_TYPE_CMOD_OPT
 						   // modifier
 					blob.ReadTypeHandle(); // skip modifier
 					return SignatureIsKnownType(reader, knownType, ref blob);
-				case 0x15: // ELEMENT_TYPE_GENERICINST 
+				case 0x15: // ELEMENT_TYPE_GENERICINST
 						   // generic type
 					return SignatureIsKnownType(reader, knownType, ref blob);
 				case 0x13: // ELEMENT_TYPE_VAR
-				case 0x1E: // ELEMENT_TYPE_MVAR 
+				case 0x1E: // ELEMENT_TYPE_MVAR
 						   // index
 					return false;
 				case 0x11: // ELEMENT_TYPE_VALUETYPE
@@ -807,6 +807,7 @@ namespace ICSharpCode.Decompiler
 		#endregion
 
 		#region Attribute extensions
+
 		/// <summary>
 		/// Gets the type of the attribute.
 		/// </summary>
@@ -852,7 +853,7 @@ namespace ICSharpCode.Decompiler
 				var customAttribute = metadata.GetCustomAttribute(handle);
 				if (customAttribute.IsKnownAttribute(metadata, KnownAttribute.NullableContext))
 				{
-					// Decode 
+					// Decode
 					CustomAttributeValue<IType> value;
 					try
 					{
@@ -875,6 +876,7 @@ namespace ICSharpCode.Decompiler
 			}
 			return null;
 		}
+
 		#endregion
 
 		public static unsafe BlobReader GetInitialValue(this FieldDefinition field, MetadataFile pefile,
@@ -888,8 +890,10 @@ namespace ICSharpCode.Decompiler
 			int size = field.DecodeSignature(new FieldValueSizeDecoder(typeSystem), default);
 			var sectionData = pefile.GetSectionData(rva);
 			if (sectionData.Length == 0 && size != 0)
+			{
 				throw new BadImageFormatException($"Field data (rva=0x{rva:x}) could not be found"
 					+ " in any section!");
+			}
 			if (size < 0 || size > sectionData.Length)
 				throw new BadImageFormatException($"Invalid size {size} for field data!");
 			return sectionData.GetReader(0, size);

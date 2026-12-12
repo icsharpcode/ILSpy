@@ -1,14 +1,14 @@
 // Copyright (c) 2010-2013 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -32,6 +32,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 	public class MemberLookup
 	{
 		#region Static helper methods
+
 		/// <summary>
 		/// Gets whether the member is considered to be invocable.
 		/// </summary>
@@ -46,6 +47,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			return returnType.Kind == TypeKind.Dynamic || returnType.Kind == TypeKind.Delegate
 				|| returnType.Kind == TypeKind.FunctionPointer;
 		}
+
 		#endregion
 
 		readonly ITypeDefinition currentTypeDefinition;
@@ -60,6 +62,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 		}
 
 		#region IsAccessible
+
 		/// <summary>
 		/// Gets whether access to protected instance members of the target expression is possible.
 		/// </summary>
@@ -155,9 +158,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			}
 			return false;
 		}
+
 		#endregion
 
 		#region GetAccessibleMembers
+
 		/// <summary>
 		/// Retrieves all members that are accessible and not hidden (by being overridden or shadowed).
 		/// Returns both members and nested type definitions. Does not include extension methods.
@@ -251,9 +256,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				}
 			}
 		}
+
 		#endregion
 
 		#region class LookupGroup
+
 		sealed class LookupGroup
 		{
 			public readonly IType DeclaringType;
@@ -288,9 +295,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				}
 			}
 		}
+
 		#endregion
 
 		#region LookupType
+
 		public ResolveResult LookupType(IType declaringType, string name, IReadOnlyList<IType> typeArguments, bool parameterizeResultType = true)
 		{
 			if (declaringType == null)
@@ -350,9 +359,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			// inner types contain the type parameters of outer types. therefore this count has to been adjusted.
 			return type.TypeParameterCount - (type.DeclaringType != null ? type.DeclaringType.TypeParameterCount : 0);
 		}
+
 		#endregion
 
 		#region Lookup
+
 		/// <summary>
 		/// Performs a member lookup.
 		/// </summary>
@@ -434,9 +445,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 
 			return CreateResult(targetResolveResult, lookupGroups, name, typeArguments);
 		}
+
 		#endregion
 
 		#region Lookup Indexer
+
 		/// <summary>
 		/// Looks up the indexers on the target type.
 		/// </summary>
@@ -481,9 +494,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			}
 			return methodLists;
 		}
+
 		#endregion
 
 		#region AddNestedTypes
+
 		/// <summary>
 		/// Adds the nested types to 'newNestedTypes' and removes any hidden members from the existing lookup groups.
 		/// </summary>
@@ -524,9 +539,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				newNestedTypes.Add(nestedType);
 			}
 		}
+
 		#endregion
 
 		#region AddMembers
+
 		/// <summary>
 		/// Adds members to 'newMethods'/'newNonMethod'.
 		/// Removes any members in the existing lookup groups that were hidden by added members.
@@ -636,9 +653,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				}
 			}
 		}
+
 		#endregion
 
 		#region RemoveInterfaceMembersHiddenByClassMembers
+
 		void RemoveInterfaceMembersHiddenByClassMembers(List<LookupGroup> lookupGroups)
 		{
 			foreach (var classLookupGroup in lookupGroups)
@@ -694,9 +713,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			ITypeDefinition d = type.GetDefinition();
 			return d != null && d.KnownTypeCode == KnownTypeCode.Object;
 		}
+
 		#endregion
 
 		#region CreateResult
+
 		ResolveResult CreateResult(ResolveResult targetResolveResult, List<LookupGroup> lookupGroups, string name, IReadOnlyList<IType> typeArguments)
 		{
 			// Remove all hidden groups
@@ -765,6 +786,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				return new MemberResolveResult(targetResolveResult, resultGroup.NonMethod);
 			}
 		}
+
 		#endregion
 	}
 }

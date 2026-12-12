@@ -1,6 +1,7 @@
 public class VBAutomaticEvents
 {
 	public delegate void EventWithParameterEventHandler(int EventNumber);
+
 	public delegate void EventWithoutParameterEventHandler();
 
 	public event EventWithParameterEventHandler EventWithParameter;

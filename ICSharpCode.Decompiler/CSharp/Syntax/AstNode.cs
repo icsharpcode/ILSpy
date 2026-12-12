@@ -1,22 +1,22 @@
 #nullable enable
-// 
+//
 // AstNode.cs
 //
 // Author:
 //       Mike Krüger <mkrueger@novell.com>
-// 
+//
 // Copyright (c) 2009 Novell, Inc (http://www.novell.com)
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
 // in the Software without restriction, including without limitation the rights
 // to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 // copies of the Software, and to permit persons to whom the Software is
 // furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in
 // all copies or substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 // IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 // FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
@@ -54,17 +54,9 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		// StartNode/EndNode and InsertMissingTokensDecorator records the writer's position) rather than
 		// computed by recursion to child token positions. A node's span runs from its first printed
 		// token to its last; leaf nodes that print as a single token override these with their own value.
-		public virtual TextLocation StartLocation {
-			get {
-				return startLocation;
-			}
-		}
+		public virtual TextLocation StartLocation => startLocation;
 
-		public virtual TextLocation EndLocation {
-			get {
-				return endLocation;
-			}
-		}
+		public virtual TextLocation EndLocation => endLocation;
 
 		internal void StorePrintStart(TextLocation value)
 		{
@@ -77,6 +69,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		}
 
 		#region Trivia
+
 		// Comments and preprocessor directives attached to this node, kept off the child-index space.
 		// The holder lives in the annotation channel, so a node without trivia (the overwhelmingly
 		// common case) costs nothing extra, and CloneAnnotations copies it for free.
@@ -95,14 +88,10 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		}
 
 		/// <summary>Trivia printed before this node (in insertion order); empty when none.</summary>
-		public IEnumerable<Trivia> LeadingTrivia {
-			get { return Annotation<NodeTrivia>()?.Leading ?? Enumerable.Empty<Trivia>(); }
-		}
+		public IEnumerable<Trivia> LeadingTrivia => Annotation<NodeTrivia>()?.Leading ?? Enumerable.Empty<Trivia>();
 
 		/// <summary>Trivia printed after this node (in insertion order); empty when none.</summary>
-		public IEnumerable<Trivia> TrailingTrivia {
-			get { return Annotation<NodeTrivia>()?.Trailing ?? Enumerable.Empty<Trivia>(); }
-		}
+		public IEnumerable<Trivia> TrailingTrivia => Annotation<NodeTrivia>()?.Trailing ?? Enumerable.Empty<Trivia>();
 
 		public void AddLeadingTrivia(Trivia trivia)
 		{
@@ -196,11 +185,10 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 			}
 			return holder;
 		}
+
 		#endregion
 
-		public AstNode? Parent {
-			get { return parent; }
-		}
+		public AstNode? Parent => parent;
 
 		public AstNode? NextSibling {
 			get {
@@ -266,11 +254,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 			}
 		}
 
-		public bool HasChildren {
-			get {
-				return FirstChild != null;
-			}
-		}
+		public bool HasChildren => FirstChild != null;
 
 		/// <summary>
 		/// The children of this node in document order. The collection and its enumerator are structs, so
@@ -385,16 +369,12 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		/// <summary>
 		/// Gets all descendants of this node (excluding this node itself) in pre-order.
 		/// </summary>
-		public IEnumerable<AstNode> Descendants {
-			get { return GetDescendantsImpl(false); }
-		}
+		public IEnumerable<AstNode> Descendants => GetDescendantsImpl(false);
 
 		/// <summary>
 		/// Gets all descendants of this node (including this node itself) in pre-order.
 		/// </summary>
-		public IEnumerable<AstNode> DescendantsAndSelf {
-			get { return GetDescendantsImpl(true); }
-		}
+		public IEnumerable<AstNode> DescendantsAndSelf => GetDescendantsImpl(true);
 
 		public IEnumerable<AstNode> DescendantNodes(Func<AstNode, bool>? descendIntoChildren = null)
 		{
@@ -476,6 +456,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		protected void SetChild<T>(CSharpSlotInfo<T> slot, T? newChild) where T : AstNode => SetChildByKindUntyped(slot, newChild);
 
 		#region Slot storage contract
+
 		// Each concrete node's slots form a flattened child-index space, in source-declaration order.
 		// A single slot occupies exactly one index (even when empty, where GetChild returns null); a
 		// collection slot occupies a contiguous run of its current length. The generator emits these
@@ -677,6 +658,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 				trivia.triviaSiblings = null;
 			childIndex = -1;
 		}
+
 		#endregion
 
 		public void AddChild<T>(T child, CSharpSlotInfo kind) where T : AstNode
@@ -890,6 +872,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		public abstract S AcceptVisitor<T, S>(IAstVisitor<T, S> visitor, T data);
 
 		#region Pattern Matching
+
 		protected static bool MatchString(string? pattern, string? text)
 		{
 			return PatternMatching.Pattern.MatchString(pattern, text);

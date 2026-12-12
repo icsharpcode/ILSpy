@@ -96,18 +96,24 @@ namespace ICSharpCode.ILSpy.ImageList
 				throw new InvalidDataException("Malformed NRBF payload for an ImageListStreamer entry.", ex);
 			}
 			if (rootRecord is not ClassRecord classRecord)
+			{
 				throw new InvalidDataException(
 					"Expected an NRBF class record at the root of an ImageListStreamer payload, " +
 					$"got {rootRecord.GetType().Name}.");
+			}
 
 			string typeName = classRecord.TypeName.FullName;
 			if (!typeName.StartsWith(TargetTypeNamePrefix, StringComparison.Ordinal))
+			{
 				throw new InvalidDataException(
 					$"Expected an {TargetTypeNamePrefix} payload but found '{typeName}'.");
+			}
 
 			if (classRecord.GetSerializationRecord("Data") is not SZArrayRecord<byte> arrayRecord)
+			{
 				throw new InvalidDataException(
 					$"{TargetTypeNamePrefix} payload missing the byte[] 'Data' member.");
+			}
 
 			return arrayRecord.GetArray();
 		}
@@ -129,8 +135,10 @@ namespace ICSharpCode.ILSpy.ImageList
 			for (int i = 4; i + 1 < data.Length; i += 2)
 				decodedLen += data[i];
 			if (decodedLen > MaxDecodedRleSize)
+			{
 				throw new InvalidDataException(
 					$"MSFt RLE decoded size {decodedLen:N0} exceeds safety cap {MaxDecodedRleSize:N0}.");
+			}
 
 			byte[] output = new byte[(int)decodedLen];
 			int pos = 0;
@@ -157,14 +165,18 @@ namespace ICSharpCode.ILSpy.ImageList
 		static IReadOnlyList<DecodedImage> ParseIlheadAndSlice(byte[] data)
 		{
 			if (data.Length < 28)
+			{
 				throw new InvalidDataException(
 					$"Buffer too small for an ILHEAD: have {data.Length} bytes, need at least 28.");
+			}
 
 			var span = data.AsSpan();
 			ushort magic = BinaryPrimitives.ReadUInt16LittleEndian(span);
 			if (magic != ILHEAD_MAGIC)
+			{
 				throw new InvalidDataException(
 					$"Unexpected ILHEAD magic 0x{magic:X4}, expected 0x{ILHEAD_MAGIC:X4} ('IL').");
+			}
 
 			// ushort usVersion at offset 2 — value isn't validated; observed: 0x0101 and 0x0600
 			ushort cCurImage = BinaryPrimitives.ReadUInt16LittleEndian(span.Slice(4));
@@ -280,8 +292,10 @@ namespace ICSharpCode.ILSpy.ImageList
 				throw new InvalidDataException($"ILHEAD reports zero frame size: cx={cx}, cy={cy}.");
 			int cols = color.Width / cx;
 			if (cols <= 0)
+			{
 				throw new InvalidDataException(
 					$"Color DIB width {color.Width} is smaller than a single frame ({cx}).");
+			}
 
 			var result = new DecodedImage[count];
 			for (int i = 0; i < count; i++)

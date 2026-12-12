@@ -1,14 +1,14 @@
 // Copyright (c) 2010-2013 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -65,6 +65,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 		}
 
 		#region ImplicitConversion
+
 		private Conversion ImplicitConversion(ResolveResult resolveResult, IType toType, bool allowUserDefined, bool allowTuple)
 		{
 			Conversion c;
@@ -259,9 +260,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				return true;
 			return false;
 		}
+
 		#endregion
 
 		#region ExplicitConversion
+
 		public Conversion ExplicitConversion(ResolveResult resolveResult, IType toType)
 		{
 			if (resolveResult == null)
@@ -338,9 +341,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				return Conversion.ExplicitPointerConversion;
 			return TupleConversion(fromType, toType, isExplicit: true);
 		}
+
 		#endregion
 
 		#region Identity Conversion
+
 		/// <summary>
 		/// Gets whether there is an identity conversion from <paramref name="fromType"/> to <paramref name="toType"/>
 		/// </summary>
@@ -351,9 +356,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			toType = toType.AcceptVisitor(NormalizeTypeVisitor.TypeErasure);
 			return fromType.Equals(toType);
 		}
+
 		#endregion
 
 		#region Numeric Conversions
+
 		static readonly bool[,] implicitNumericConversionLookup = {
 			//       to:   short  ushort  int   uint   long   ulong
 			// from:
@@ -433,9 +440,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			// C# spec (draft-v11): §10.2.3 + §10.3.2 (numeric conversions)
 			return IsNumericType(fromType) && IsNumericType(toType);
 		}
+
 		#endregion
 
 		#region Enumeration Conversions
+
 		Conversion ImplicitEnumerationConversion(ResolveResult rr, IType toType)
 		{
 			// C# 9.0 spec: §10.2.4 + enum part of §10.2.6 (Nullable conversions)
@@ -464,9 +473,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			}
 			return false;
 		}
+
 		#endregion
 
 		#region Nullable Conversions
+
 		Conversion ImplicitNullableConversion(IType fromType, IType toType)
 		{
 			// C# 9.0 spec: §10.2.6
@@ -498,9 +509,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			}
 			return Conversion.None;
 		}
+
 		#endregion
 
 		#region Null Literal Conversion
+
 		bool NullLiteralConversion(IType fromType, IType toType)
 		{
 			// C# 9.0 spec: §10.2.7
@@ -513,9 +526,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				return false;
 			}
 		}
+
 		#endregion
 
 		#region Implicit Reference Conversion
+
 		public bool IsImplicitReferenceConversion(IType fromType, IType toType)
 		{
 			return ImplicitReferenceConversion(fromType, toType, 0);
@@ -653,9 +668,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				return s.Equals(t);
 			}
 		}
+
 		#endregion
 
 		#region Explicit Reference Conversion
+
 		bool ExplicitReferenceConversion(IType fromType, IType toType)
 		{
 			// C# spec (draft-v11): §10.3.5 Explicit reference conversions
@@ -754,8 +771,10 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				if (fromType.Kind == TypeKind.Interface || toType.Kind == TypeKind.Interface)
 					return true;
 				else
+				{
 					return IsImplicitReferenceConversion(toType, fromType)
 						|| IsImplicitReferenceConversion(fromType, toType);
+				}
 			}
 		}
 
@@ -765,9 +784,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			return kind == TypeKind.Class && type.GetDefinition().IsSealed
 				|| kind == TypeKind.Delegate;
 		}
+
 		#endregion
 
 		#region Boxing Conversions
+
 		bool IsBoxingConversion(IType fromType, IType toType)
 		{
 			// C# 9.0 spec: §10.2.9
@@ -798,9 +819,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			else
 				return false;
 		}
+
 		#endregion
 
 		#region Implicit Constant-Expression Conversion
+
 		bool ImplicitConstantExpressionConversion(ResolveResult rr, IType toType)
 		{
 			if (rr == null || !rr.IsCompileTimeConstant)
@@ -841,9 +864,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			}
 			return false;
 		}
+
 		#endregion
 
 		#region Conversions involving type parameters
+
 		/// <summary>
 		/// Implicit conversions involving type parameters.
 		/// </summary>
@@ -873,9 +898,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			}
 			return Conversion.None;
 		}
+
 		#endregion
 
 		#region Pointer Conversions
+
 		bool ImplicitPointerConversion(IType fromType, IType toType)
 		{
 			// C# spec (draft-v11): §24.5 Pointer conversions
@@ -931,9 +958,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			TypeCode c = ReflectionHelper.GetTypeCode(type);
 			return c >= TypeCode.SByte && c <= TypeCode.UInt64;
 		}
+
 		#endregion
 
 		#region User-Defined Conversions
+
 		/// <summary>
 		/// Gets whether type A is encompassed by type B.
 		/// </summary>
@@ -1227,6 +1256,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			}
 			return result;
 		}
+
 		#endregion
 
 		#region Implicit Span Conversion
@@ -1239,7 +1269,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			}
 
 			// An implicit span conversion permits array_types, System.Span<T>, System.ReadOnlySpan<T>,
-			// and string to be converted between each other 
+			// and string to be converted between each other
 			// see https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/proposals/csharp-14.0/first-class-span-types#span-conversions
 
 			switch (fromType)
@@ -1298,6 +1328,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 		#endregion
 
 		#region AnonymousFunctionConversion
+
 		Conversion AnonymousFunctionConversion(ResolveResult resolveResult, IType toType)
 		{
 			// C# 9.0 spec §10.7 Anonymous function conversions
@@ -1378,9 +1409,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				return type;
 			}
 		}
+
 		#endregion
 
 		#region MethodGroupConversion
+
 		Conversion MethodGroupConversion(ResolveResult resolveResult, IType toType)
 		{
 			// C# 9.0 spec §10.8 Method group conversions
@@ -1498,9 +1531,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			return IdentityConversion(m.ReturnType, d.ReturnType)
 				|| IsImplicitReferenceConversion(m.ReturnType, d.ReturnType);
 		}
+
 		#endregion
 
 		#region Tuple Conversion
+
 		Conversion TupleConversion(TupleResolveResult fromRR, IType toType, bool isExplicit)
 		{
 			// C# 9.0 spec: §10.2.13 (implicit tuple conversions) + §10.3.6 (explicit tuple conversions)
@@ -1554,9 +1589,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			}
 			return Conversion.TupleConversion(elementConversions.ToImmutableArray());
 		}
+
 		#endregion
 
 		#region BetterConversion
+
 		/// <summary>
 		/// Gets the better conversion (from expression) (C# 8.0 spec, §12.6.4.5)
 		/// </summary>
@@ -1761,6 +1798,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 					return false;
 			}
 		}
+
 		#endregion
 	}
 }

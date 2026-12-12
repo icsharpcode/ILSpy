@@ -376,4 +376,3 @@ namespace ICSharpCode.Decompiler.Util
 		}
 	}
 }
-

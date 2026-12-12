@@ -19,13 +19,12 @@
 using System.Collections.Generic;
 using System.Composition;
 
-using ICSharpCode.ILSpyX;
-using ICSharpCode.ILSpyX.Analyzers;
-using ICSharpCode.ILSpyX.TreeView;
-
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.AssemblyTree;
 using ICSharpCode.ILSpy.Languages;
+using ICSharpCode.ILSpyX;
+using ICSharpCode.ILSpyX.Analyzers;
+using ICSharpCode.ILSpyX.TreeView;
 
 namespace ICSharpCode.ILSpy.Analyzers
 {

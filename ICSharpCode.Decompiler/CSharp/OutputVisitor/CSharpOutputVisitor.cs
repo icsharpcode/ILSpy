@@ -1,14 +1,14 @@
 // Copyright (c) 2010-2020 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -71,6 +71,7 @@ namespace ICSharpCode.Decompiler.CSharp.OutputVisitor
 		}
 
 		#region StartNode/EndNode
+
 		protected virtual void StartNode(AstNode node)
 		{
 			// Ensure that nodes are visited in the proper nested order.
@@ -90,9 +91,11 @@ namespace ICSharpCode.Decompiler.CSharp.OutputVisitor
 			containerStack.Pop();
 			writer.EndNode(node);
 		}
+
 		#endregion
 
 		#region Comma
+
 		/// <summary>
 		/// Writes a comma.
 		/// </summary>
@@ -160,9 +163,11 @@ namespace ICSharpCode.Decompiler.CSharp.OutputVisitor
 			}
 			WriteToken(Tokens.RBracket);
 		}
+
 		#endregion
 
 		#region Write tokens
+
 		protected bool isAtStartOfLine = true;
 		protected bool isAfterSpace;
 
@@ -386,6 +391,7 @@ namespace ICSharpCode.Decompiler.CSharp.OutputVisitor
 		#endregion
 
 		#region IsKeyword Test
+
 		static readonly HashSet<string> unconditionalKeywords = new HashSet<string> {
 			"abstract", "as", "base", "bool", "break", "byte", "case", "catch",
 			"char", "checked", "class", "const", "continue", "decimal", "default", "delegate",
@@ -446,9 +452,11 @@ namespace ICSharpCode.Decompiler.CSharp.OutputVisitor
 			}
 			return false;
 		}
+
 		#endregion
 
 		#region Write constructs
+
 		protected virtual void WriteTypeArguments(IEnumerable<AstType> typeArguments)
 		{
 			if (typeArguments.Any())
@@ -570,6 +578,7 @@ namespace ICSharpCode.Decompiler.CSharp.OutputVisitor
 		#endregion
 
 		#region Expressions
+
 		public virtual void VisitAnonymousMethodExpression(AnonymousMethodExpression anonymousMethodExpression)
 		{
 			StartNode(anonymousMethodExpression);
@@ -1169,6 +1178,7 @@ namespace ICSharpCode.Decompiler.CSharp.OutputVisitor
 		}
 
 		#region VisitPrimitiveExpression
+
 		public virtual void VisitPrimitiveExpression(PrimitiveExpression primitiveExpression)
 		{
 			StartNode(primitiveExpression);
@@ -1219,6 +1229,7 @@ namespace ICSharpCode.Decompiler.CSharp.OutputVisitor
 			writer.WriteInterpolatedText(interpolatedStringText.Text);
 			EndNode(interpolatedStringText);
 		}
+
 		#endregion
 
 		public virtual void VisitSizeOfExpression(SizeOfExpression sizeOfExpression)
@@ -1348,6 +1359,7 @@ namespace ICSharpCode.Decompiler.CSharp.OutputVisitor
 		#endregion
 
 		#region Query Expressions
+
 		public virtual void VisitQueryExpression(QueryExpression queryExpression)
 		{
 			StartNode(queryExpression);
@@ -1502,6 +1514,7 @@ namespace ICSharpCode.Decompiler.CSharp.OutputVisitor
 		#endregion
 
 		#region GeneralScope
+
 		public virtual void VisitAttribute(Attribute attribute)
 		{
 			StartNode(attribute);
@@ -1727,6 +1740,7 @@ namespace ICSharpCode.Decompiler.CSharp.OutputVisitor
 		#endregion
 
 		#region Statements
+
 		public virtual void VisitBlockStatement(BlockStatement blockStatement)
 		{
 			WriteBlock(blockStatement, policy.StatementBraceStyle);
@@ -2294,6 +2308,7 @@ namespace ICSharpCode.Decompiler.CSharp.OutputVisitor
 		#endregion
 
 		#region TypeMembers
+
 		public virtual void VisitAccessor(Accessor accessor)
 		{
 			StartNode(accessor);
@@ -2741,6 +2756,7 @@ namespace ICSharpCode.Decompiler.CSharp.OutputVisitor
 		#endregion
 
 		#region Other nodes
+
 		public virtual void VisitVariableInitializer(VariableInitializer variableInitializer)
 		{
 			StartNode(variableInitializer);
@@ -2993,9 +3009,11 @@ namespace ICSharpCode.Decompiler.CSharp.OutputVisitor
 			StartNode(errorNode);
 			EndNode(errorNode);
 		}
+
 		#endregion
 
 		#region Pattern Nodes
+
 		public virtual void VisitPatternPlaceholder(AstNode placeholder, Pattern pattern)
 		{
 			StartNode(placeholder);
@@ -3120,9 +3138,11 @@ namespace ICSharpCode.Decompiler.CSharp.OutputVisitor
 				writer.WritePrimitiveValue(childNode);
 			}
 		}
+
 		#endregion
 
 		#region Documentation Reference
+
 		public virtual void VisitDocumentationReference(DocumentationReference documentationReference)
 		{
 			StartNode(documentationReference);
@@ -3187,6 +3207,7 @@ namespace ICSharpCode.Decompiler.CSharp.OutputVisitor
 			}
 			EndNode(documentationReference);
 		}
+
 		#endregion
 
 		/// <summary>

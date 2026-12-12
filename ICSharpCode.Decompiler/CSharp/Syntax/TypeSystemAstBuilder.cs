@@ -1,14 +1,14 @@
 // Copyright (c) 2010-2013 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -44,6 +44,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		readonly CSharpResolver? resolver;
 
 		#region Constructor
+
 		/// <summary>
 		/// Creates a new TypeSystemAstBuilder.
 		/// </summary>
@@ -65,9 +66,11 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		{
 			InitProperties();
 		}
+
 		#endregion
 
 		#region Properties
+
 		void InitProperties()
 		{
 			this.UseKeywordsForBuiltinTypes = true;
@@ -260,9 +263,11 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		/// Controls whether C# 14 "extension" declarations are supported.
 		/// </summary>
 		public bool SupportExtensionDeclarations { get; set; }
+
 		#endregion
 
 		#region Convert Type
+
 		public AstType ConvertType(IType type)
 		{
 			if (type == null)
@@ -782,9 +787,11 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 				return new MemberType(target, "@_");
 			return new MemberType(target, name);
 		}
+
 		#endregion
 
 		#region Convert Attribute
+
 		public Attribute ConvertAttribute(IAttribute attribute)
 		{
 			Attribute attr = new Attribute();
@@ -905,9 +912,11 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 				return string.CompareOrdinal(a.FullName, b.FullName);
 			}
 		}
+
 		#endregion
 
 		#region Convert Attribute Type
+
 		public AstType ConvertAttributeType(IType type)
 		{
 			if (type == null)
@@ -1002,9 +1011,11 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		{
 			return rr is TypeResolveResult trr && IsAttributeType(trr.Type);
 		}
+
 		#endregion
 
 		#region Convert Constant Value
+
 		/// <summary>
 		/// Creates an Expression for the given constant value.
 		/// 
@@ -1461,9 +1472,9 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 				const ulong m4 = 0x0f0f0f0f0f0f0f0f; //binary:  4 zeros,  4 ones ...
 				const ulong h01 = 0x0101010101010101; //the sum of 256 to the power of 0,1,2,3...
 				ulong x = value - ((value >> 1) & m1); //put count of each 2 bits into those 2 bits
-				x = (x & m2) + ((x >> 2) & m2); //put count of each 4 bits into those 4 bits 
-				x = (x + (x >> 4)) & m4;        //put count of each 8 bits into those 8 bits 
-				return unchecked((int)((x * h01) >> 56));  //returns left 8 bits of x + (x<<8) + (x<<16) + (x<<24) + ... 
+				x = (x & m2) + ((x >> 2) & m2); //put count of each 4 bits into those 4 bits
+				x = (x + (x >> 4)) & m4;        //put count of each 8 bits into those 8 bits
+				return unchecked((int)((x * h01) >> 56));  //returns left 8 bits of x + (x<<8) + (x<<16) + (x<<24) + ...
 			}
 
 			Expression MakeEnumMemberReference(IField field)
@@ -1856,18 +1867,18 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		// based on https://www.ics.uci.edu/~eppstein/numth/frap.c
 		// find rational approximation to given real number
 		// David Eppstein / UC Irvine / 8 Aug 1993
-		// 
+		//
 		// With corrections from Arno Formella, May 2008
-		// 
+		//
 		// usage: a.out r d
 		//   r is real number to approx
 		//   d is the maximum denominator allowed
-		// 
+		//
 		// based on the theory of continued fractions
 		// if x = a1 + 1/(a2 + 1/(a3 + 1/(a4 + ...)))
 		// then best approximation is found by truncating this series
 		// (with some adjustments in the last term).
-		// 
+		//
 		// Note the fraction can be recovered as the first column of the matrix
 		//  ( a1 1 ) ( a2 1 ) ( a3 1 ) ...
 		//  ( 1  0 ) ( 1  0 ) ( 1  0 )
@@ -1931,9 +1942,11 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 				return (startValue < 0 ? -firstN : firstN, firstD);
 			return (startValue < 0 ? -secondN : secondN, secondD);
 		}
+
 		#endregion
 
 		#region Convert Parameter
+
 		public ParameterDeclaration ConvertParameter(IParameter parameter)
 		{
 			if (parameter == null)
@@ -1974,9 +1987,11 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 			}
 			return decl;
 		}
+
 		#endregion
 
 		#region Convert Entity
+
 		public AstNode ConvertSymbol(ISymbol symbol)
 		{
 			if (symbol == null)
@@ -2639,9 +2654,11 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 			decl.Body = GenerateBodyBlock();
 			return decl;
 		}
+
 		#endregion
 
 		#region Convert Modifiers
+
 		public static Modifiers ModifierFromAccessibility(Accessibility accessibility, bool usePrivateProtected)
 		{
 			switch (accessibility)
@@ -2744,9 +2761,11 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 			}
 			return m;
 		}
+
 		#endregion
 
 		#region Convert Type Parameter
+
 		internal TypeParameterDeclaration ConvertTypeParameter(ITypeParameter tp)
 		{
 			TypeParameterDeclaration decl = new TypeParameterDeclaration();
@@ -2886,9 +2905,11 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 			ITypeDefinition? d = type.GetDefinition();
 			return d != null && (d.KnownTypeCode == KnownTypeCode.Object || d.KnownTypeCode == KnownTypeCode.ValueType);
 		}
+
 		#endregion
 
 		#region Convert Variable
+
 		public VariableDeclarationStatement ConvertVariable(IVariable v)
 		{
 			VariableDeclarationStatement decl = new VariableDeclarationStatement();
@@ -2909,6 +2930,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 			decl.Variables.Add(new VariableInitializer(v.Name, initializer));
 			return decl;
 		}
+
 		#endregion
 
 		NamespaceDeclaration ConvertNamespaceDeclaration(INamespace ns)

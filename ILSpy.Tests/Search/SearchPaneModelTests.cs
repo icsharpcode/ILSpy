@@ -24,10 +24,9 @@ using Avalonia.Headless.NUnit;
 
 using AwesomeAssertions;
 
-using ICSharpCode.ILSpyX.Search;
-
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.Search;
+using ICSharpCode.ILSpyX.Search;
 
 using NUnit.Framework;
 

@@ -20,9 +20,8 @@ using System.Composition;
 
 using Avalonia.Controls;
 
-using ICSharpCode.ILSpy.Properties;
-
 using ICSharpCode.ILSpy.Docking;
+using ICSharpCode.ILSpy.Properties;
 using ICSharpCode.ILSpy.TextView;
 
 namespace ICSharpCode.ILSpy.Commands

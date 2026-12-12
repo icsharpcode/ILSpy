@@ -11,6 +11,7 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 
 		public int ProtectedSetter { get; protected set; }
 	}
+
 	internal class AutoProperties
 	{
 #if CS110
@@ -47,26 +48,31 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 #endif
 		}
 	}
+
 	internal class AutoPropertiesBase
 	{
 		public virtual int VirtualProperty { get; set; }
 
 		public virtual int VirtualGetterOnly { get; }
 	}
+
 	internal class AutoPropertiesDerived : AutoPropertiesBase
 	{
 		public override int VirtualProperty { get; set; }
 
 		public sealed override int VirtualGetterOnly { get; }
 	}
+
 	internal class AutoPropertyExplicitImpl : IAutoProperty
 	{
 		int IAutoProperty.Property { get; set; }
 	}
+
 	internal class AutoPropertyImplicitImpl : IAutoProperty
 	{
 		public int Property { get; set; }
 	}
+
 	internal interface IAutoProperty
 	{
 		int Property { get; set; }

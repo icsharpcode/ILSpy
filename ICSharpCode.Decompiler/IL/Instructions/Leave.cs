@@ -1,15 +1,15 @@
 #nullable enable
 // Copyright (c) 2014 Daniel Grunwald
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -50,14 +50,10 @@ namespace ICSharpCode.Decompiler.IL
 			return value.Flags | InstructionFlags.MayBranch | InstructionFlags.EndPointUnreachable;
 		}
 
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.MayBranch | InstructionFlags.EndPointUnreachable;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.MayBranch | InstructionFlags.EndPointUnreachable;
 
 		public BlockContainer TargetContainer {
-			get { return targetContainer!; }
+			get => targetContainer!;
 			set {
 				if (targetContainer != null && IsConnected)
 					targetContainer.LeaveCount--;
@@ -81,9 +77,7 @@ namespace ICSharpCode.Decompiler.IL
 				targetContainer.LeaveCount--;
 		}
 
-		public string TargetLabel {
-			get { return targetContainer?.EntryPoint != null ? targetContainer.EntryPoint.Label : string.Empty; }
-		}
+		public string TargetLabel => targetContainer?.EntryPoint != null ? targetContainer.EntryPoint.Label : string.Empty;
 
 		/// <summary>
 		/// Gets whether the leave instruction is directly leaving the whole ILFunction.
@@ -95,18 +89,12 @@ namespace ICSharpCode.Decompiler.IL
 		/// (e.g. leaving a try block, and the try-finally construct is immediately followed
 		/// by another leave instruction)
 		/// </summary>
-		public bool IsLeavingFunction {
-			get { return targetContainer?.Parent is ILFunction; }
-		}
+		public bool IsLeavingFunction => targetContainer?.Parent is ILFunction;
 
 		/// <summary>
 		/// Gets whether this branch executes at least one finally block before jumping to the end of the target block container.
 		/// </summary>
-		public bool TriggersFinallyBlock {
-			get {
-				return Branch.GetExecutesFinallyBlock(this, TargetContainer);
-			}
-		}
+		public bool TriggersFinallyBlock => Branch.GetExecutesFinallyBlock(this, TargetContainer);
 
 		internal override void CheckInvariant(ILPhase phase, ICompilation compilation)
 		{

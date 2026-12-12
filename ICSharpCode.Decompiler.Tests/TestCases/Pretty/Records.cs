@@ -61,13 +61,17 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 		public record PairWithPrimaryCtor<A, B>(A First, B Second);
 
 		public record PrimaryCtor(int A, string B);
+
 		public record PrimaryCtorWithAttribute([RecordTest("param")][property: RecordTest("property")][field: RecordTest("field")] int a);
+
 		public record PrimaryCtorWithField(int A, string B)
 		{
 			public double C = 1.0;
 			public string D = A + B;
 		}
+
 		public record PrimaryCtorWithInParameter(in int A, in string B);
+
 		public record PrimaryCtorWithProperty(int A, string B)
 		{
 			public double C { get; init; } = 1.0;
@@ -306,7 +310,6 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 			public int Property { get; set; }
 		}
 	}
-
 #if CS100
 	internal class RecordStructs
 	{

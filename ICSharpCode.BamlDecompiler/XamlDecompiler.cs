@@ -28,11 +28,10 @@ using System.Reflection.PortableExecutable;
 using System.Threading;
 using System.Xml.Linq;
 
-using ICSharpCode.Decompiler.Metadata;
-using ICSharpCode.Decompiler.TypeSystem;
-
 using ICSharpCode.BamlDecompiler.Baml;
 using ICSharpCode.BamlDecompiler.Rewrite;
+using ICSharpCode.Decompiler.Metadata;
+using ICSharpCode.Decompiler.TypeSystem;
 
 namespace ICSharpCode.BamlDecompiler
 {
@@ -54,8 +53,8 @@ namespace ICSharpCode.BamlDecompiler
 		private MetadataModule module;
 
 		public BamlDecompilerSettings Settings {
-			get { return settings; }
-			set { settings = value; }
+			get => settings;
+			set => settings = value;
 		}
 
 		public CancellationToken CancellationToken { get; set; }

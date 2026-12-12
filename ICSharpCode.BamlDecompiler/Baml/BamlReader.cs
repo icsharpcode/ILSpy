@@ -268,9 +268,11 @@ namespace ICSharpCode.BamlDecompiler.Baml
 			for (int i = 0; i < ret.Count; i++)
 			{
 				if (ret[i] is IBamlDeferRecord defer)
+				{
 					defer.ReadDefer(ret, i, offset => recs.TryGetValue(offset, out var rec)
 						? rec
 						: throw new InvalidDataException("BAML defer record points at an offset that is not a record boundary."));
+				}
 			}
 
 			return ret;

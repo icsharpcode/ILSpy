@@ -21,11 +21,10 @@ using System.Runtime.CompilerServices;
 
 using Avalonia.Media;
 
-using ICSharpCode.ILSpyX.TreeView;
-
 using ICSharpCode.ILSpy.TextView;
 using ICSharpCode.ILSpy.TreeNodes;
 using ICSharpCode.ILSpy.ViewModels;
+using ICSharpCode.ILSpyX.TreeView;
 
 namespace ICSharpCode.ILSpy.Navigation
 {

@@ -19,10 +19,9 @@
 using System.Collections.Generic;
 using System.Composition;
 
-using ICSharpCode.ILSpy.Properties;
-
 using ICSharpCode.ILSpy.Docking;
 using ICSharpCode.ILSpy.Options;
+using ICSharpCode.ILSpy.Properties;
 using ICSharpCode.ILSpy.ViewModels;
 
 namespace ICSharpCode.ILSpy.Commands

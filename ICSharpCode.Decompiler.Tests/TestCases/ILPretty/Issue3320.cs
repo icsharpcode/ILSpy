@@ -4,12 +4,15 @@ public interface IDapperAsyncImplementor
 {
 	Task<T> GetAsync<T>(IDbConnection connection, object id, IDbTransaction transaction, int? commandTimeout) where T : class;
 }
+
 public interface IDbConnection
 {
 }
+
 public interface IDbTransaction
 {
 }
+
 public static class Issue3320
 {
 	public static IDapperAsyncImplementor Instance => null;

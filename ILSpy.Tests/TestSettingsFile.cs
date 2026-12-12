@@ -19,9 +19,8 @@
 using System.IO;
 using System.Xml.Linq;
 
-using ICSharpCode.ILSpyX.Settings;
-
 using ICSharpCode.ILSpy.Updates;
+using ICSharpCode.ILSpyX.Settings;
 
 namespace ICSharpCode.ILSpy.Tests;
 

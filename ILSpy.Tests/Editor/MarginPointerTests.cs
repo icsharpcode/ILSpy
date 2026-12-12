@@ -16,7 +16,6 @@
 // OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -100,7 +99,9 @@ public class MarginPointerTests
 	{
 		var (window, view) = await SetupAsync();
 		var foldingMargin = view.Editor.TextArea.LeftMargins.OfType<FoldingMargin>().Single();
+
 		Control? Marker() => foldingMargin.GetVisualChildren().OfType<Control>().FirstOrDefault(c => c.IsVisible);
+
 		Marker().Should().NotBeNull("the folding margin must show a marker for the decompiled type");
 		var foldedBefore = view.FoldedFoldingCount;
 

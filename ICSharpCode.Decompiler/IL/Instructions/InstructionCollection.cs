@@ -1,14 +1,14 @@
 // Copyright (c) 2014 Daniel Grunwald
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -38,12 +38,10 @@ namespace ICSharpCode.Decompiler.IL
 			this.firstChildIndex = firstChildIndex;
 		}
 
-		public int Count {
-			get { return list.Count; }
-		}
+		public int Count => list.Count;
 
 		public T this[int index] {
-			get { return list[index]; }
+			get => list[index];
 			set {
 				T oldValue = list[index];
 				if (!(oldValue == value && value.Parent == parentInstruction && value.ChildIndex == index))
@@ -58,6 +56,7 @@ namespace ICSharpCode.Decompiler.IL
 		}
 
 		#region GetEnumerator
+
 		public Enumerator GetEnumerator()
 		{
 			return new Enumerator(this);
@@ -98,7 +97,7 @@ namespace ICSharpCode.Decompiler.IL
 
 			public T Current {
 				[DebuggerStepThrough]
-				get { return list[pos]; }
+				get => list[pos];
 			}
 
 			[DebuggerStepThrough]
@@ -118,9 +117,7 @@ namespace ICSharpCode.Decompiler.IL
 				pos = -1;
 			}
 
-			object System.Collections.IEnumerator.Current {
-				get { return this.Current; }
-			}
+			object System.Collections.IEnumerator.Current => this.Current;
 		}
 
 		IEnumerator<T> IEnumerable<T>.GetEnumerator()
@@ -132,6 +129,7 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			return GetEnumerator();
 		}
+
 		#endregion
 
 		/// <summary>
@@ -175,9 +173,7 @@ namespace ICSharpCode.Decompiler.IL
 			list.CopyTo(array, arrayIndex);
 		}
 
-		bool ICollection<T>.IsReadOnly {
-			get { return false; }
-		}
+		bool ICollection<T>.IsReadOnly => false;
 
 		public void Add(T value)
 		{

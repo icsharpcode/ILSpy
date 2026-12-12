@@ -1,14 +1,14 @@
 // Copyright (c) 2018 Daniel Grunwald
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -194,6 +194,7 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 		}
 
 		#region Members
+
 		public IReadOnlyList<IMember> Members {
 			get {
 				var members = LazyInit.VolatileRead(ref this.members);
@@ -312,6 +313,7 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 				return LazyInit.GetOrSet(ref this.methods, methodsList.ToArray());
 			}
 		}
+
 		#endregion
 
 		public IType DeclaringType => DeclaringTypeDefinition;
@@ -401,6 +403,7 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 		public IModule ParentModule => module;
 
 		#region Type Attributes
+
 		public IEnumerable<IAttribute> GetAttributes()
 		{
 			var b = new AttributeListBuilder(module);
@@ -422,6 +425,7 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 			}
 
 			#region StructLayoutAttribute
+
 			LayoutKind layoutKind = LayoutKind.Auto;
 			switch (typeDefinition.Attributes & TypeAttributes.LayoutMask)
 			{
@@ -468,6 +472,7 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 				}
 				b.Add(structLayout.Build());
 			}
+
 			#endregion
 
 			b.Add(typeDefinition.GetCustomAttributes(), SymbolKind.TypeDefinition);
@@ -525,6 +530,7 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 				return defaultMemberName;
 			}
 		}
+
 		#endregion
 
 		public Accessibility Accessibility {
@@ -607,6 +613,7 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 		}
 
 		#region GetNestedTypes
+
 		public IEnumerable<IType> GetNestedTypes(Predicate<ITypeDefinition> filter = null, GetMemberOptions options = GetMemberOptions.None)
 		{
 			const GetMemberOptions opt = GetMemberOptions.IgnoreInheritedMembers | GetMemberOptions.ReturnMemberDefinitions;
@@ -624,9 +631,11 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 		{
 			return GetMembersHelper.GetNestedTypes(this, typeArguments, filter, options);
 		}
+
 		#endregion
 
 		#region GetMembers()
+
 		IEnumerable<T> GetFiltered<T>(IEnumerable<T> input, Predicate<T> filter) where T : class
 		{
 			if (filter == null)
@@ -786,9 +795,11 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 					yield return remover;
 			}
 		}
+
 		#endregion
 
 		#region GetOverrides
+
 		internal IEnumerable<IMethod> GetOverrides(MethodDefinitionHandle method)
 		{
 			var metadata = module.metadata;
@@ -813,9 +824,11 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 			}
 			return false;
 		}
+
 		#endregion
 
 		#region IsRecord
+
 		volatile byte isRecord = ThreeState.Unknown;
 
 		public bool IsRecord {
@@ -876,6 +889,7 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 			}
 			return getEqualityContract & printMembers & getHashCode & equals & opEquality & opInequality & clone;
 		}
+
 		#endregion
 	}
 }

@@ -18,14 +18,14 @@
 
 using System.Collections.Generic;
 
+using CommunityToolkit.Mvvm.Input;
+
 using global::Avalonia;
 using global::Avalonia.Controls;
 using global::Avalonia.Input;
 using global::Avalonia.Input.Platform;
 using global::Avalonia.Layout;
 using global::Avalonia.Media;
-
-using CommunityToolkit.Mvvm.Input;
 
 namespace ICSharpCode.ILSpy.AppEnv
 {

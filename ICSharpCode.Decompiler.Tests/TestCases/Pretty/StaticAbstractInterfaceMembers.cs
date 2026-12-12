@@ -9,10 +9,8 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty.StaticAbstractInterfaceM
 		static C I<C>.P { get; set; }
 		static event Action I<C>.E {
 			add {
-
 			}
 			remove {
-
 			}
 		}
 		public C(string s)
@@ -223,7 +221,6 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty.StaticAbstractInterfaceM
 			++t;
 		}
 	}
-
 #if CS110
 	internal class ZZCheckedAndShiftOperatorTest
 	{

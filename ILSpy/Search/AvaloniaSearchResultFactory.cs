@@ -22,11 +22,10 @@ using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.Metadata;
 using ICSharpCode.Decompiler.Output;
 using ICSharpCode.Decompiler.TypeSystem;
-using ICSharpCode.ILSpyX.Abstractions;
-using ICSharpCode.ILSpyX.Search;
-
 using ICSharpCode.ILSpy.Languages;
 using ICSharpCode.ILSpy.TreeNodes;
+using ICSharpCode.ILSpyX.Abstractions;
+using ICSharpCode.ILSpyX.Search;
 
 namespace ICSharpCode.ILSpy.Search
 {

@@ -1,14 +1,14 @@
 // Copyright (c) 2017 Siegfried Pammer
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -390,6 +390,7 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				}
 				return result;
 			}
+
 			return DoConvert;
 
 			Func<ILInstruction?>? Convert()
@@ -593,6 +594,7 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 					return null;
 				return new LdObj(new LdElema(type.ElementType, arrayInst, indices!) { DelayExceptions = true }, type.ElementType);
 			}
+
 			return Convert;
 		}
 
@@ -894,6 +896,7 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				}
 				return call;
 			}
+
 			return BuildCall;
 		}
 
@@ -1303,6 +1306,7 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				}
 				return call;
 			}
+
 			return BuildCall;
 		}
 
@@ -1400,6 +1404,7 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				}
 				return call;
 			}
+
 			return BuildCall;
 		}
 
@@ -1482,6 +1487,7 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				}
 				return initializerBlock;
 			}
+
 			return BuildBlock;
 		}
 
@@ -1896,6 +1902,7 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 			var convertedArguments = ConvertCallArguments(arguments, (IMethod)member);
 			if (convertedArguments == null)
 				return null;
+
 			ILInstruction? BuildProperty()
 			{
 				CallInstruction call;
@@ -1923,6 +1930,7 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				}
 				return call;
 			}
+
 			return BuildProperty;
 		}
 
@@ -1942,6 +1950,7 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				return null;
 			if (converted == null)
 				return null;
+
 			ILInstruction? BuildTypeAs()
 			{
 				var value = converted();
@@ -1954,6 +1963,7 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 					inst = new UnboxAny(inst, type);
 				return inst;
 			}
+
 			return BuildTypeAs;
 		}
 

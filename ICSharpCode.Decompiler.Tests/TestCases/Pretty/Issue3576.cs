@@ -22,10 +22,12 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 			return value.Item1;
 		}
 	}
+
 	internal sealed class Issue3576_Camera
 	{
 		public int Property { get; set; }
 	}
+
 	internal sealed class Issue3576_GameObject
 	{
 		public T AddComponent<T>()

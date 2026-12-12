@@ -22,7 +22,6 @@ using System.IO;
 using System.Linq;
 using System.Reflection.PortableExecutable;
 
-using ICSharpCode.Decompiler.Util;
 using ICSharpCode.Decompiler.CSharp;
 using ICSharpCode.Decompiler.CSharp.OutputVisitor;
 using ICSharpCode.Decompiler.CSharp.ProjectDecompiler;
@@ -32,6 +31,7 @@ using ICSharpCode.Decompiler.IL.Transforms;
 using ICSharpCode.Decompiler.Metadata;
 using ICSharpCode.Decompiler.Tests.Helpers;
 using ICSharpCode.Decompiler.TypeSystem;
+using ICSharpCode.Decompiler.Util;
 
 using NUnit.Framework;
 

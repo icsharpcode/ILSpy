@@ -26,12 +26,10 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 
 		public void MakeValue(Func<object, string, int> func)
 		{
-
 		}
 
 		public void MakeValue(Func<@_, int> func)
 		{
-
 		}
 
 		public void SimpleParameter(@_ _)

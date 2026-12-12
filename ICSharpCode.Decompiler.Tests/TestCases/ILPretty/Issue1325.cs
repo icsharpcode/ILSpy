@@ -12,7 +12,7 @@ using Microsoft.VisualBasic.CompilerServices;
 [assembly: AssemblyConfiguration("Debug")]
 [assembly: AssemblyFileVersion("1.0.0.0")]
 
-#pragma warning disable format 
+#pragma warning disable format
 
 namespace Issue1325
 {

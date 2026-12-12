@@ -19,9 +19,8 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
-using ICSharpCode.ILSpyX;
-
 using ICSharpCode.ILSpy.ViewModels;
+using ICSharpCode.ILSpyX;
 
 namespace ICSharpCode.ILSpy.Compare
 {
@@ -80,8 +79,10 @@ namespace ICSharpCode.ILSpy.Compare
 			node.IsExpanded = true;
 			node.EnsureLazyChildren();
 			foreach (var child in node.Children)
+			{
 				if (child is ComparisonEntryTreeNode c)
 					ExpandRecursive(c);
+			}
 		}
 
 		partial void OnShowIdenticalChanged(bool value)

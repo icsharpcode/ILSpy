@@ -31,9 +31,8 @@ using Avalonia.Layout;
 using AvaloniaEdit.Rendering;
 
 using ICSharpCode.Decompiler;
-using ICSharpCode.ILSpy.Properties;
-
 using ICSharpCode.ILSpy.Docking;
+using ICSharpCode.ILSpy.Properties;
 using ICSharpCode.ILSpy.TextView;
 using ICSharpCode.ILSpy.ViewModels;
 

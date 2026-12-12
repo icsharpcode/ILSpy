@@ -84,6 +84,7 @@ namespace ICSharpCode.ILSpy.AddIn
 
 		/////////////////////////////////////////////////////////////////////////////
 		// Overridden Package Implementation
+
 		#region Package Members
 
 		/// <summary>

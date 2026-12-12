@@ -165,7 +165,9 @@ public class MainWindowTests
 
 		var service = AppComposition.Current.GetExport<TaskbarProgressService>();
 		var states = new List<TaskbarProgressState>();
+
 		void Observe(TaskbarProgressState s) => states.Add(s);
+
 		service.StateChanged += Observe;
 
 		// Act — trigger a decompile.

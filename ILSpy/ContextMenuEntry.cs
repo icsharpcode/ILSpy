@@ -22,9 +22,8 @@ using System.Composition;
 using Avalonia;
 using Avalonia.Controls;
 
-using ICSharpCode.ILSpyX.TreeView;
-
 using ICSharpCode.ILSpy.TextView;
+using ICSharpCode.ILSpyX.TreeView;
 
 namespace ICSharpCode.ILSpy
 {
