@@ -1,3 +1,4 @@
+#pragma warning disable IDE0055
 using System.Runtime.CompilerServices;
 public interface ICancellable
 {

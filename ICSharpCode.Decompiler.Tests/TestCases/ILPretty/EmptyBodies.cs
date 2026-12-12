@@ -1,3 +1,4 @@
+#pragma warning disable IDE0055
 internal class EmptyBodies
 {
 	public static void RetVoid()
