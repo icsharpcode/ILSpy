@@ -41,7 +41,7 @@ namespace ICSharpCode.Decompiler.Documentation
 			string xmlDocFile = FindXmlDocumentation("mscorlib.dll", TargetRuntime.Net_4_0)
 				?? FindXmlDocumentation("mscorlib.dll", TargetRuntime.Net_2_0);
 			if (xmlDocFile != null)
-				return new XmlDocumentationProvider(xmlDocFile);
+				return new XmlDocumentationProvider(xmlDocFile, allowRedirection: true);
 			// On modern .NET there is no .NET Framework reference-assembly documentation;
 			// fall back to the ref pack parallel to the shared framework (the runtime lives in
 			// dotnet/shared/Microsoft.NETCore.App/<version>/, the docs in the matching
@@ -71,7 +71,11 @@ namespace ICSharpCode.Decompiler.Documentation
 					}
 					if (xmlDocFile != null)
 					{
-						xmlDoc = new XmlDocumentationProvider(xmlDocFile);
+						// Only the framework's own documentation may redirect; a file next to any
+						// other assembly must not name further files to probe and read. The file
+						// next to the assembly counts too when the assembly is a framework one: the
+						// .NET Framework 4.0 to 4.6.1 reference-assembly folders hold redirect stubs.
+						xmlDoc = new XmlDocumentationProvider(xmlDocFile, XmlDocumentationProvider.IsInFrameworkDirectory(xmlDocFile));
 					}
 					else
 					{
