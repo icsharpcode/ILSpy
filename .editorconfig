@@ -79,7 +79,7 @@ csharp_preserve_single_line_blocks = true
 csharp_preserve_single_line_statements = false
 
 # Code style
-csharp_prefer_braces = true:silent
+csharp_prefer_braces = when_multiline:silent
 
 # Expression-level preferences
 dotnet_style_object_initializer = true:suggestion
