@@ -197,19 +197,4 @@ static class DependencyFixtures
 		var consumer = EmitConsumer(dir, consumerName, library);
 		return (library, consumer, libraryName, consumerName);
 	}
-
-	/// <summary>
-	/// Emits a consumer whose library reference cannot be resolved: the library is built in a
-	/// separate directory that is deleted afterwards.
-	/// </summary>
-	public static (string ConsumerPath, string MissingLibraryName) EmitConsumerWithMissingReference(string prefix = "Dep")
-	{
-		var libraryDir = NewDirectory();
-		var consumerDir = NewDirectory();
-		var libraryName = UniqueName(prefix + "Missing");
-		var library = EmitLibrary(libraryDir, libraryName);
-		var consumer = EmitConsumer(consumerDir, UniqueName(prefix + "Orphan"), library);
-		Directory.Delete(libraryDir, recursive: true);
-		return (consumer, libraryName);
-	}
 }

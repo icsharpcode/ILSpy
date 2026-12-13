@@ -27,9 +27,9 @@ using ICSharpCode.ILSpyX.Dependencies;
 namespace ICSharpCode.ILSpyX.Analyzers.Builtin
 {
 	/// <summary>
-	/// For an assembly, lists the assemblies of the list that reference it (by name and public key
-	/// token; the referenced version may differ). Each result is itself a module, so it can be
-	/// expanded to follow the chain of referencing assemblies further.
+	/// For an assembly, lists the assemblies of the list that reference it (by name, culture and
+	/// public key token; the referenced version may differ), in list order. Each result is itself
+	/// a module, so it can be expanded to follow the chain of referencing assemblies further.
 	/// </summary>
 	[ExportAnalyzer(Header = "Referenced By", Order = 10)]
 	[Shared]
@@ -49,10 +49,14 @@ namespace ICSharpCode.ILSpyX.Analyzers.Builtin
 		static IEnumerable<ISymbol> AnalyzeCore(MetadataFile target, AnalyzerContext context)
 		{
 			var assemblies = context.AssemblyList.GetAllAssemblies().GetAwaiter().GetResult();
-			foreach (var referencing in ReferencedByFinder.FindReferencingAssemblies(assemblies, target, context.CancellationToken))
+			foreach (var assembly in assemblies)
 			{
 				context.CancellationToken.ThrowIfCancellationRequested();
-				yield return context.GetOrCreateTypeSystem(referencing.Module).MainModule;
+				var module = assembly.GetMetadataFileOrNull();
+				if (module == null || ReferenceEquals(module, target))
+					continue;
+				if (DependentCodeScanner.FindReferencesTo(module, target).Count > 0)
+					yield return context.GetOrCreateTypeSystem(module).MainModule;
 			}
 		}
 	}

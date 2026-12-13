@@ -125,4 +125,28 @@ public class ModuleAnalyzersTests
 		results.Should().ContainSingle().Which.Should().BeAssignableTo<IModule>()
 			.Which.MetadataFile.Should().BeSameAs(consumer.GetMetadataFileOrNull());
 	}
+
+	[Test]
+	public async Task Referenced_By_Lists_A_Consumer_Built_Against_Another_Version()
+	{
+		var dir = DependencyFixtures.NewDirectory();
+		var libraryName = DependencyFixtures.UniqueName("VersionLib");
+		var libraryPath = DependencyFixtures.EmitLibrary(dir, libraryName, new Version(1, 0, 0, 0));
+		var consumerPath = DependencyFixtures.EmitConsumer(dir, DependencyFixtures.UniqueName("VersionApp"), libraryPath);
+		// The loaded library is a later version than the one the consumer was built against.
+		DependencyFixtures.EmitLibrary(dir, libraryName, new Version(3, 1, 0, 0));
+		var versionList = new AssemblyList();
+		var newLibrary = versionList.OpenAssembly(libraryPath);
+		var oldConsumer = versionList.OpenAssembly(consumerPath);
+		await newLibrary.GetLoadResultAsync();
+		await oldConsumer.GetLoadResultAsync();
+		var module = new DecompilerTypeSystem(newLibrary.GetMetadataFileOrNull()!, newLibrary.GetAssemblyResolver()).MainModule;
+		var context = new AnalyzerContext { AssemblyList = versionList, Language = new CSharpLanguage() };
+
+		var results = new ModuleReferencedByAnalyzer().Analyze(module, context).ToList();
+
+		results.Should().ContainSingle().Which.Should().BeAssignableTo<IModule>()
+			.Which.MetadataFile.Should().BeSameAs(oldConsumer.GetMetadataFileOrNull(),
+				"the referenced version is not part of the match");
+	}
 }

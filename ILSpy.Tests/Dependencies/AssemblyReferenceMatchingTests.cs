@@ -16,66 +16,19 @@
 // OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-using System;
 using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
 
 using AwesomeAssertions;
 
 using ICSharpCode.Decompiler.Metadata;
-using ICSharpCode.ILSpyX;
-using ICSharpCode.ILSpyX.Dependencies;
 
 using NUnit.Framework;
 
 namespace ICSharpCode.ILSpy.Tests.Dependencies;
 
 [TestFixture]
-public class ReferencedByFinderTests
+public class AssemblyReferenceMatchingTests
 {
-	static async Task<LoadedAssembly> OpenAsync(AssemblyList list, string path)
-	{
-		var loaded = list.OpenAssembly(path);
-		await loaded.GetLoadResultAsync();
-		return loaded;
-	}
-
-	[Test]
-	public async Task Finds_The_Consumer_Of_A_Library_And_Nothing_Else()
-	{
-		var (libraryPath, consumerPath, _, _) = DependencyFixtures.EmitPair("RefBy");
-		var other = FixtureAssembly.Emit(DependencyFixtures.UniqueName("Unrelated"));
-		var list = new AssemblyList();
-		var library = await OpenAsync(list, libraryPath);
-		var consumer = await OpenAsync(list, consumerPath);
-		await OpenAsync(list, other);
-
-		var result = ReferencedByFinder.FindReferencingAssemblies(list.GetAssemblies(), library.GetMetadataFileOrNull()!);
-
-		result.Should().ContainSingle();
-		result[0].Assembly.Should().BeSameAs(consumer);
-		result[0].Reference.Name.Should().Be(library.ShortName);
-		result[0].IsVersionMismatch.Should().BeFalse();
-	}
-
-	[Test]
-	public async Task A_Different_Referenced_Version_Still_Matches_And_Is_Reported()
-	{
-		var dir = DependencyFixtures.NewDirectory();
-		var libraryName = DependencyFixtures.UniqueName("RefByLib");
-		var libraryPath = DependencyFixtures.EmitLibrary(dir, libraryName, new Version(1, 0, 0, 0));
-		var consumerPath = DependencyFixtures.EmitConsumer(dir, DependencyFixtures.UniqueName("RefByApp"), libraryPath);
-		DependencyFixtures.EmitLibrary(dir, libraryName, new Version(3, 1, 0, 0));
-		var list = new AssemblyList();
-		var library = await OpenAsync(list, libraryPath);
-		await OpenAsync(list, consumerPath);
-
-		var result = ReferencedByFinder.FindReferencingAssemblies(list.GetAssemblies(), library.GetMetadataFileOrNull()!);
-
-		result.Should().ContainSingle().Which.IsVersionMismatch.Should().BeTrue();
-	}
-
 	[Test]
 	public void Matching_Requires_The_Same_Culture_And_Public_Key_Token()
 	{
