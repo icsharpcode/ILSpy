@@ -22,7 +22,6 @@ using System.Composition;
 
 using ICSharpCode.Decompiler.Metadata;
 using ICSharpCode.Decompiler.TypeSystem;
-using ICSharpCode.ILSpyX.Dependencies;
 
 namespace ICSharpCode.ILSpyX.Analyzers.Builtin
 {
