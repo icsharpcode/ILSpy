@@ -513,7 +513,9 @@ namespace ICSharpCode.Decompiler.IL
 		{
 			foreach (char ch in name)
 			{
-				if (char.IsWhiteSpace(ch) || char.IsControl(ch) || char.IsSurrogate(ch))
+				// A plain space is displayable and common in file-derived names; every other
+				// whitespace character (tab, line break, no-break space, ...) is escaped.
+				if ((char.IsWhiteSpace(ch) && ch != ' ') || char.IsControl(ch) || char.IsSurrogate(ch))
 					sb.AppendFormat("\\u{0:x4}", (int)ch);
 				else
 					sb.Append(ch);

@@ -268,7 +268,7 @@ public class ResourceFactoryTests
 	/// <summary>
 	/// Builds a .resources container holding one stream entry per name and returns the entry names
 	/// the tree shows, in tree order. The names come back in display form, i.e. after
-	/// ILAmbience.EscapeName has replaced whitespace with a "\uXXXX" sequence.
+	/// ILAmbience.EscapeName, which leaves a plain space as it is.
 	/// </summary>
 	static string?[] EntryNames(string containerName, params string[] entryNames)
 	{
@@ -296,12 +296,11 @@ public class ResourceFactoryTests
 			"%e4%b8%bb%20%e7%aa%97%e4%bd%93.baml",
 			"my%20images/logo.png");
 
-		// ILAmbience.EscapeName renders the decoded space as " " for display; what matters
-		// is that the percent escapes are gone.
+		// The decoded space is shown as a space; the percent escapes are gone.
 		names.Should().BeEquivalentTo(
 			"mainwindow.baml",
-			"\u4E3B\\u0020\u7A97\u4F53.baml",
-			"my\\u0020images/logo.png");
+			"\u4E3B \u7A97\u4F53.baml",
+			"my images/logo.png");
 	}
 
 	[AvaloniaTest]
@@ -310,7 +309,7 @@ public class ResourceFactoryTests
 		// Satellite assemblies carry the same generated container once per culture, named
 		// "<AssemblyName>.g.<culture>.resources". Its entry names are escaped the same way.
 		EntryNames("WpfApp.g.de-DE.resources", "my%20images/logo.png")
-			.Should().BeEquivalentTo("my\\u0020images/logo.png");
+			.Should().BeEquivalentTo("my images/logo.png");
 	}
 
 	[AvaloniaTest]
