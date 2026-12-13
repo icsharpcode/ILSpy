@@ -318,6 +318,24 @@ namespace ICSharpCode.Decompiler.Tests.Output
 			Assert.That(ambience.ConvertSymbol(dtor), Is.EqualTo(expectedOutput));
 		}
 		#endregion
+
+		#region EscapeName tests
+		[Test]
+		public void EscapeNameKeepsPlainSpace()
+		{
+			Assert.That(ILAmbience.EscapeName("My Library"), Is.EqualTo("My Library"));
+			Assert.That(ILAmbience.EscapeName("my images/logo.png"), Is.EqualTo("my images/logo.png"));
+		}
+
+		[Test]
+		public void EscapeNameEscapesOtherWhitespaceControlCharactersAndSurrogates()
+		{
+			Assert.That(ILAmbience.EscapeName("a\tb\r\nc"), Is.EqualTo(@"a\u0009b\u000d\u000ac"));
+			Assert.That(ILAmbience.EscapeName("a\u00a0b\u2028c"), Is.EqualTo(@"a\u00a0b\u2028c"));
+			Assert.That(ILAmbience.EscapeName("a\0b\u001bc"), Is.EqualTo(@"a\u0000b\u001bc"));
+			Assert.That(ILAmbience.EscapeName("a\ud83d\ude00b"), Is.EqualTo(@"a\ud83d\ude00b"));
+		}
+		#endregion
 	}
 
 	#region Test types
