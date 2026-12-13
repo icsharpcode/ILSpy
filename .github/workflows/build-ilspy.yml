@@ -48,6 +48,7 @@ jobs:
       with:
         submodules: true
         fetch-depth: 0
+        filter: blob:none
         persist-credentials: false
 
     - uses: actions/setup-dotnet@v6.1.0
@@ -331,6 +332,7 @@ jobs:
       with:
         submodules: true
         fetch-depth: 0
+        filter: blob:none
         persist-credentials: false
 
     - uses: actions/setup-dotnet@v6.1.0
@@ -491,6 +493,7 @@ jobs:
     - uses: actions/checkout@v7.0.1
       with:
         fetch-depth: 0
+        filter: blob:none
         persist-credentials: false
 
     - uses: actions/setup-dotnet@v6.1.0
@@ -581,6 +584,7 @@ jobs:
     - uses: actions/checkout@v7.0.1
       with:
         fetch-depth: 0
+        filter: blob:none
         persist-credentials: false
 
     - uses: actions/setup-dotnet@v6.1.0
