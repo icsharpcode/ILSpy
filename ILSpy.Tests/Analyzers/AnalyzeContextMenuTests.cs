@@ -48,10 +48,11 @@ namespace ICSharpCode.ILSpy.Tests.Analyzers;
 public class AnalyzeContextMenuTests
 {
 	[AvaloniaTest]
-	public async Task Analyze_Entry_Is_Visible_And_Enabled_Only_For_Member_Tree_Nodes()
+	public async Task Analyze_Entry_Is_Visible_For_Member_And_Assembly_Tree_Nodes()
 	{
 		// AnalyzeContextMenuEntry visibility contract: visible when every selected node is
-		// an IMemberTreeNode (types, methods, fields, properties, events), hidden otherwise.
+		// an IMemberTreeNode (types, methods, fields, properties, events) or an assembly
+		// (analyzed as a whole module), hidden otherwise.
 
 		var (_, vm) = await TestHarness.BootAsync();
 
@@ -65,21 +66,26 @@ public class AnalyzeContextMenuTests
 
 		var assemblyNode = vm.AssemblyTreeModel.FindNode<AssemblyTreeNode>("System.Linq");
 		entry.IsVisible(new TextViewContext { SelectedTreeNodes = new[] { (SharpTreeNode)assemblyNode } })
-			.Should().BeFalse("AssemblyTreeNode isn't an IMemberTreeNode — Analyze must hide");
+			.Should().BeTrue("an assembly is analyzed as a module (Referenced By, Dependent Code)");
 
 		entry.IsVisible(new TextViewContext { SelectedTreeNodes = null })
 			.Should().BeFalse("no selection means no entity to analyse");
 		entry.IsVisible(new TextViewContext { SelectedTreeNodes = System.Array.Empty<SharpTreeNode>() })
 			.Should().BeFalse("an empty selection must hide the entry");
 
-		// IsEnabled must judge the same node shape as IsVisible: a selection that contains a
-		// non-member node is hidden, so it must not report itself as enabled either (a filter over
-		// the member subset would call a type-plus-assembly selection analysable).
-		var mixed = new TextViewContext { SelectedTreeNodes = new SharpTreeNode[] { typeNode, assemblyNode } };
+		entry.IsEnabled(new TextViewContext { SelectedTreeNodes = new SharpTreeNode[] { assemblyNode } })
+			.Should().BeTrue("a loaded assembly is analysable as a module");
+
+		// IsEnabled must judge the same node shape as IsVisible: a selection that contains a node
+		// that is neither a member nor an assembly is hidden, so it must not report itself as
+		// enabled either (a filter over the analysable subset would call a type-plus-namespace
+		// selection analysable).
+		var namespaceNode = vm.AssemblyTreeModel.FindNode<NamespaceTreeNode>("System.Linq", "System.Linq");
+		var mixed = new TextViewContext { SelectedTreeNodes = new SharpTreeNode[] { typeNode, namespaceNode } };
 		entry.IsVisible(mixed).Should().BeFalse("a mixed selection hides the entry");
 		entry.IsEnabled(mixed).Should().BeFalse("a mixed selection must be disabled, not enabled-but-hidden");
-		entry.IsEnabled(new TextViewContext { SelectedTreeNodes = new SharpTreeNode[] { assemblyNode } })
-			.Should().BeFalse("a selection without any member node has nothing to analyse");
+		entry.IsEnabled(new TextViewContext { SelectedTreeNodes = new SharpTreeNode[] { namespaceNode } })
+			.Should().BeFalse("a selection without any member or assembly node has nothing to analyse");
 	}
 
 	[AvaloniaTest]
@@ -121,7 +127,12 @@ public class AnalyzeContextMenuTests
 		var assemblyNode = vm.AssemblyTreeModel.FindNode<AssemblyTreeNode>("System.Linq");
 		vm.AssemblyTreeModel.SelectNode(assemblyNode);
 
-		command.CanExecute(null).Should().BeFalse("assembly nodes are not analyzable members");
+		command.CanExecute(null).Should().BeTrue("a selected assembly is analyzed as a module");
+
+		var namespaceNode = vm.AssemblyTreeModel.FindNode<NamespaceTreeNode>("System.Linq", "System.Linq");
+		vm.AssemblyTreeModel.SelectNode(namespaceNode);
+
+		command.CanExecute(null).Should().BeFalse("namespace nodes are neither members nor assemblies");
 	}
 
 	[AvaloniaTest]
