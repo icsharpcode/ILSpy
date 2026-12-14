@@ -2,6 +2,12 @@
   "version": 1,
   "dependencies": {
     ".NETStandard,Version=v2.0": {
+      "ICSharpCode.ReferenceAssemblyAnnotator": {
+        "type": "Direct",
+        "requested": "[2.0.0-preview.7, )",
+        "resolved": "2.0.0-preview.7",
+        "contentHash": "Ooqx5VKKsZd72H8o0ayG9IFjvkFEki/bYzRh0HoGkT1hwx3flzfjOIZZPUrfzN7p5wvJSDnD5/2WbNaIGeorzg=="
+      },
       "Microsoft.CodeAnalysis.NetAnalyzers": {
         "type": "Direct",
         "requested": "[10.0.405, )",
@@ -53,12 +59,6 @@
           "System.Collections.Immutable": "9.0.0",
           "System.Memory": "4.5.5"
         }
-      },
-      "TunnelVisionLabs.ReferenceAssemblyAnnotator": {
-        "type": "Direct",
-        "requested": "[1.0.0-alpha.160, )",
-        "resolved": "1.0.0-alpha.160",
-        "contentHash": "ktxB8PGoPpIaYKjLk/+P94Fi2Qw2E1Dw7atBQRrKnHA57sk8WwmkI4RJmg6s5ph4k1RIaaAZMus05ah/AikEkA=="
       },
       "Microsoft.Build.Tasks.Git": {
         "type": "Transitive",
