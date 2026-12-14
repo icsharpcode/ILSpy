@@ -1,0 +1,12 @@
+# Decompiler test fixtures must match what CSharpOutputVisitor emits line for line, so only the
+# layout rules shared with the decompiler apply here. The code style rewrites of the root file
+# (brace insertion, expression bodies) are switched off.
+[*.cs]
+csharp_prefer_braces = false
+csharp_style_expression_bodied_properties = false
+csharp_style_expression_bodied_accessors = false
+csharp_style_expression_bodied_indexers = false
+
+# The PDB generation tests compare line and column positions in these files with the decompiler output.
+[PdbGen/*.cs]
+dotnet_diagnostic.IDE0055.severity = none

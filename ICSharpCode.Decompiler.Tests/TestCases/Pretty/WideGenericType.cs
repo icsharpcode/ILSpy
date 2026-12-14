@@ -24,9 +24,9 @@ public class UsesWide
 
 	public Type GetUnboundWideType()
 	{
-#pragma warning disable format
+#pragma warning disable IDE0055
 		return typeof(Wide<, , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , , >);
-#pragma warning restore format
+#pragma warning restore IDE0055
 	}
 
 	public Type GetWideType()
