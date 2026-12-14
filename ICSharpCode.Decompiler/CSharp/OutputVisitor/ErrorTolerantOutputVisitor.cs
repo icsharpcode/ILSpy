@@ -40,6 +40,7 @@ namespace ICSharpCode.Decompiler.CSharp.OutputVisitor
 	public class ErrorTolerantOutputVisitor : CSharpOutputVisitor
 	{
 		readonly List<Exception> errors = new List<Exception>();
+		readonly List<AstNode> failingNodes = new List<AstNode>();
 		int braceDepth;
 
 		public ErrorTolerantOutputVisitor(TextWriter textWriter, CSharpFormattingOptions formattingPolicy)
@@ -47,10 +48,20 @@ namespace ICSharpCode.Decompiler.CSharp.OutputVisitor
 		{
 		}
 
+		public ErrorTolerantOutputVisitor(TokenWriter tokenWriter, CSharpFormattingOptions formattingPolicy)
+			: base(tokenWriter, formattingPolicy)
+		{
+		}
+
 		/// <summary>
 		/// The failures that took the place of a member, in the order they were written.
 		/// </summary>
 		public IReadOnlyList<Exception> Errors => errors;
+
+		/// <summary>
+		/// The failed nodes replaced by error messages, in the same order as <see cref="Errors"/>.
+		/// </summary>
+		public IReadOnlyList<AstNode> FailingNodes => failingNodes;
 
 		protected override void OpenBrace(BraceStyle style, bool newLine = true)
 		{
@@ -117,6 +128,7 @@ namespace ICSharpCode.Decompiler.CSharp.OutputVisitor
 			catch (Exception ex) when (!(ex is OperationCanceledException || ex is IOException))
 			{
 				errors.Add(ex);
+				failingNodes.Add(node);
 				// The failed member left the writer inside its own nodes and braces: unwind both, so
 				// what follows is written at the level the member started at.
 				while (containerStack.Count > containers)
