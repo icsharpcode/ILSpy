@@ -167,13 +167,11 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 			// perform copy propagation:
 			foreach (var expr in v.LoadInstructions.ToArray())
 			{
-				var clone = copiedExpr.Clone();
+				var clone = copiedExpr.CloneWithILRange(expr);
 				for (int j = 0; j < uninlinedArgs.Length; j++)
 				{
 					clone.Children[j].ReplaceWith(new LdLoc(uninlinedArgs[j]));
 				}
-				// We are copying an expression from far away, reusing the ILRange would result in incorrect sequence points.
-				clone.SetILRange(new Interval());
 				if (expr.SlotInfo == StObj.TargetSlot && clone.HasDirectFlag(InstructionFlags.MayThrow)
 					&& !expr.Parent.SatisfiesSlotRestrictionForInlining(expr.ChildIndex, clone))
 				{

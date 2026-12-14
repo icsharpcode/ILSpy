@@ -121,7 +121,6 @@ namespace ICSharpCode.Decompiler.CSharp
 				var blockContainer = blockStatement.Annotation<BlockContainer>();
 				if (blockContainer != null)
 				{
-					StartSequencePoint(blockStatement);
 					int intervalStart;
 					if (blockContainer.Parent is TryCatchHandler handler && !handler.ExceptionSpecifierILRange.IsEmpty)
 					{
@@ -133,16 +132,19 @@ namespace ICSharpCode.Decompiler.CSharp
 					{
 						intervalStart = blockContainer.StartILOffset;
 					}
-					// The end will be set to the first sequence point candidate location before the first
-					// statement of the function when the seqeunce point is adjusted
-					int intervalEnd = intervalStart + 1;
-
-					Interval interval = new Interval(intervalStart, intervalEnd);
-					List<Interval> intervals = new List<Interval>();
-					intervals.Add(interval);
-					current.Intervals.AddRange(intervals);
-					current.Function = blockContainer.Ancestors.OfType<ILFunction>().FirstOrDefault();
-					EndSequencePoint(blockStatement.StartLocation, Offset(blockStatement.StartLocation, 1));
+					// Give opening braces an empty sequence point interval to not interfere with actual IL ranges
+					var function = blockContainer.Ancestors.OfType<ILFunction>().FirstOrDefault();
+					if (function != null)
+					{
+						sequencePoints.Add((function, new DebugInfo.SequencePoint {
+							Offset = intervalStart,
+							EndOffset = intervalStart,
+							StartLine = blockStatement.StartLocation.Line,
+							StartColumn = blockStatement.StartLocation.Column,
+							EndLine = blockStatement.StartLocation.Line,
+							EndColumn = blockStatement.StartLocation.Column + 1
+						}));
+					}
 				}
 				else
 				{
@@ -587,6 +589,12 @@ namespace ICSharpCode.Decompiler.CSharp
 				{
 					if (sequencePoint.Offset < pos)
 					{
+						// ignore empty opening brace ranges
+						if (sequencePoint.Offset == sequencePoint.EndOffset)
+						{
+							continue;
+						}
+
 						// overlapping sequence point?
 						// delete previous sequence points that are after sequencePoint.Offset
 						while (newList.Count > 0 && newList.Last().EndOffset > sequencePoint.Offset)
@@ -634,6 +642,13 @@ namespace ICSharpCode.Decompiler.CSharp
 					{
 						currSPCandidateIndex++;
 					}
+					// Try to expand empty sequence points belonging to opening braces
+					if (currSequencePoint.Offset == currSequencePoint.EndOffset &&
+						currSPCandidateIndex < sequencePointCandidates.Count &&
+						sequencePointCandidates[currSPCandidateIndex] == currSequencePoint.Offset)
+					{
+						currSPCandidateIndex++;
+					}
 					if (currSPCandidateIndex < sequencePointCandidates.Count && sequencePointCandidates[currSPCandidateIndex] <= nextSequencePoint.Offset)
 					{
 						currSequencePoint.EndOffset = sequencePointCandidates[currSPCandidateIndex];
@@ -660,6 +675,7 @@ namespace ICSharpCode.Decompiler.CSharp
 						newList.Insert(++i, newSP);
 					}
 				}
+				newList.RemoveAll(sp => sp.Offset == sp.EndOffset);
 				dict[function] = newList;
 			}
 
