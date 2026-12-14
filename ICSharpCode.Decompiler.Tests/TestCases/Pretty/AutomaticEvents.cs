@@ -7,11 +7,11 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 		private Action CustomEvent;
 		public event Action Custom {
 			add {
-				CustomEvent = (Action)Delegate.Combine(CustomEvent, value);
+				CustomEvent += value;
 				Console.WriteLine("add");
 			}
 			remove {
-				CustomEvent = (Action)Delegate.Remove(CustomEvent, value);
+				CustomEvent -= value;
 			}
 		}
 	}

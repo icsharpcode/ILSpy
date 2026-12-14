@@ -60,6 +60,20 @@ namespace ICSharpCode.Decompiler.CSharp.Transforms
 				return;
 			var arguments = invocationExpression.Arguments.ToArray();
 
+			// Reduce "Delegate.Combine(a, b)" to "a + b" and "Delegate.Remove(a, b)" to "a - b",
+			// so that "a = (D)Delegate.Combine(a, b)" later becomes "a += b"
+			if (method.IsStatic && method.DeclaringType.IsKnownType(KnownTypeCode.Delegate)
+				&& method.Name is "Combine" or "Remove" && arguments.Length == 2
+				&& IsSameDelegateType(arguments[0], arguments[1]))
+			{
+				var op = method.Name == "Combine" ? BinaryOperatorType.Add : BinaryOperatorType.Subtract;
+				context.Step($"Replace Delegate.{method.Name} with an operator", invocationExpression);
+				var binary = new BinaryOperatorExpression(arguments[0].Detach(), op, arguments[1].Detach())
+					.CopyAnnotationsFrom(invocationExpression);
+				invocationExpression.ReplaceWith(binary);
+				return;
+			}
+
 			// Reduce "String.Concat(a, b)" to "a + b"
 			if (IsStringConcat(method) && context.Settings.StringConcat)
 			{
@@ -349,6 +363,13 @@ namespace ICSharpCode.Decompiler.CSharp.Transforms
 				).WithName("call")
 			).WithName("nullConditional")
 		};
+
+		static bool IsSameDelegateType(Expression left, Expression right)
+		{
+			var leftType = left.GetResolveResult().Type;
+			return leftType.Kind == TypeKind.Delegate
+				&& leftType.Equals(right.GetResolveResult().Type);
+		}
 
 		internal static Expression RemoveRedundantToStringInConcat(Expression expr, IMethod concatMethod, bool isLastArgument)
 		{
