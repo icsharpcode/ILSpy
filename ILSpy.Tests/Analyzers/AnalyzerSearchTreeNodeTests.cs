@@ -17,13 +17,17 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 using Avalonia.Headless.NUnit;
+using Avalonia.Threading;
 
 using AwesomeAssertions;
 
+using ICSharpCode.Decompiler.TypeSystem;
 using ICSharpCode.ILSpyX;
 using ICSharpCode.ILSpyX.Analyzers;
 
@@ -123,5 +127,106 @@ public class AnalyzerSearchTreeNodeTests
 			"cancelling must wipe any partial results so the next expand sees a clean state");
 		search.LazyLoading.Should().BeTrue(
 			"the node re-arms LazyLoading so the next expand re-triggers LoadChildren");
+	}
+
+	// How long a test keeps the UI thread blocked so that a worker which has enumerated its last
+	// result can also queue its completion and return. Nothing observable marks that moment.
+	static readonly TimeSpan WorkerGrace = TimeSpan.FromMilliseconds(250);
+
+	[AvaloniaTest]
+	public async Task A_Fetch_Stays_Loading_Until_Its_Results_Have_Reached_The_Children()
+	{
+		// The worker posts every result to the UI thread separately, so it can be done while
+		// its results are still queued. A caller that waits for IsLoading to turn false must
+		// find all of the results then, not the part that happened to be delivered.
+
+		var (_, vm) = await TestHarness.BootAsync();
+		var types = CoreLibTypes(vm, 3);
+
+		using var enumerated = new ManualResetEventSlim();
+		IEnumerable<ISymbol> Results()
+		{
+			foreach (var type in types)
+				yield return type;
+			enumerated.Set();
+		}
+
+		var search = new AnalyzerSearchTreeNode(types[0], new StubAnalyzer(Results), "Stub");
+		search.IsExpanded = true;
+
+		// From here to the first await this test occupies the UI thread, so nothing the worker
+		// posts can run.
+		enumerated.Wait(TimeSpan.FromSeconds(30)).Should().BeTrue("the analyzer must run to its end");
+		SpinWait.SpinUntil(() => !search.IsLoading, WorkerGrace).Should().BeFalse(
+			"the results are still queued for the UI thread, so the fetch is not over");
+		search.Children.OfType<AnalyzerEntityTreeNode>().Should().BeEmpty(
+			"the UI thread was blocked, so no result can have been delivered yet");
+
+		await Waiters.WaitForAsync(() => !search.IsLoading);
+
+		search.Children.Should().HaveCount(types.Count, "the placeholder is gone and every result is in");
+		search.Children.OfType<AnalyzerEntityTreeNode>().Select(n => n.Member).Should().Equal(types);
+	}
+
+	[AvaloniaTest]
+	public async Task A_Cancelled_Fetch_That_Finishes_Late_Does_Not_End_The_Fetch_That_Replaced_It()
+	{
+		// Collapsing cancels a fetch, but a worker that had already run to its end has its
+		// completion queued for the UI thread by then. That completion belongs to the cancelled
+		// fetch and must leave the fetch started by the next expand alone.
+
+		var (_, vm) = await TestHarness.BootAsync();
+		var types = CoreLibTypes(vm, 1);
+
+		using var firstEnumerated = new ManualResetEventSlim();
+		using var releaseSecond = new ManualResetEventSlim();
+		IEnumerable<ISymbol> Results()
+		{
+			if (!firstEnumerated.IsSet)
+			{
+				firstEnumerated.Set();
+				yield break;
+			}
+			releaseSecond.Wait(TimeSpan.FromSeconds(30));
+			yield return types[0];
+		}
+
+		var search = new AnalyzerSearchTreeNode(types[0], new StubAnalyzer(Results), "Stub");
+		search.IsExpanded = true;
+		firstEnumerated.Wait(TimeSpan.FromSeconds(30)).Should().BeTrue("the first fetch must run to its end");
+		Thread.Sleep(WorkerGrace);
+
+		search.IsExpanded = false;
+		search.IsExpanded = true;
+		Dispatcher.UIThread.RunJobs();
+
+		search.IsLoading.Should().BeTrue("the second fetch has not produced its result yet");
+		search.Children.Should().ContainSingle("the running fetch still shows its placeholder");
+
+		releaseSecond.Set();
+		await Waiters.WaitForAsync(() => !search.IsLoading);
+
+		search.Children.Should().ContainSingle("the placeholder made way for the one result");
+		search.Children.OfType<AnalyzerEntityTreeNode>().Select(n => n.Member).Should().Equal(types);
+	}
+
+	static IReadOnlyList<ITypeDefinition> CoreLibTypes(MainWindowViewModel vm, int count)
+	{
+		var module = vm.AssemblyTreeModel.FindCoreLib().LoadedAssembly.GetMetadataFileOrNull();
+		module.Should().NotBeNull();
+		var typeSystem = module!.GetTypeSystemOrNull();
+		typeSystem.Should().NotBeNull();
+		return typeSystem!.MainModule.TopLevelTypeDefinitions.Take(count).ToList();
+	}
+
+	/// <summary>
+	/// An analyzer that returns whatever the test hands it, which lets the test decide when a
+	/// fetch produces its results and when it ends.
+	/// </summary>
+	sealed class StubAnalyzer(Func<IEnumerable<ISymbol>> analyze) : IAnalyzer
+	{
+		public bool Show(ISymbol? symbol) => true;
+
+		public IEnumerable<ISymbol> Analyze(ISymbol analyzedSymbol, AnalyzerContext context) => analyze();
 	}
 }
