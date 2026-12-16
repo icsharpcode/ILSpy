@@ -172,8 +172,7 @@ namespace ICSharpCode.Decompiler.TypeSystem
 		public IReadOnlyList<ITypeParameter> TypeParameters => genericType.TypeParameters;
 
 		/// <summary>
-		/// Gets the definition of the generic type.
-		/// For <c>ParameterizedType</c>, this method never returns null.
+		/// Gets the definition of the generic type, or null if the generic type could not be resolved.
 		/// </summary>
 		public ITypeDefinition GetDefinition()
 		{
