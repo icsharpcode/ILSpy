@@ -548,7 +548,8 @@ namespace ICSharpCode.Decompiler.TypeSystem
 				method = declaringTypeDefinition != null ? FindMethod(declaringTypeDefinition, name, signature) : null;
 				if (method == null)
 				{
-					method = CreateFakeMethod(declaringType, name, signature);
+					// The fake method also belongs to the definition; Specialize() below substitutes the type arguments.
+					method = CreateFakeMethod(declaringType.GetDefinitionOrUnknown() ?? declaringType, name, signature);
 				}
 			}
 			if (classTypeArguments != null || methodTypeArguments != null)
@@ -662,7 +663,9 @@ namespace ICSharpCode.Decompiler.TypeSystem
 		}
 
 		/// <summary>
-		/// Create a dummy IMethod from the specified MethodReference
+		/// Create a dummy IMethod with the specified signature. As in <see cref="ResolveMethod(IType, string, MethodSignature{IType})"/>,
+		/// the signature is that of the method as a member of <paramref name="declaringType"/>,
+		/// so the type arguments of a parameterized type are already substituted in it.
 		/// </summary>
 		IMethod CreateFakeMethod(IType declaringType, string name, MethodSignature<IType> signature)
 		{
@@ -683,11 +686,7 @@ namespace ICSharpCode.Decompiler.TypeSystem
 					typeParameters.Add(new DefaultTypeParameter(m, i));
 				}
 				m.TypeParameters = typeParameters;
-				substitution = new TypeParameterSubstitution(declaringType.TypeArguments, typeParameters);
-			}
-			else if (declaringType.TypeArguments.Count > 0)
-			{
-				substitution = declaringType.GetSubstitution();
+				substitution = new TypeParameterSubstitution(null, typeParameters);
 			}
 
 			m.ReturnType = ApplyAttributesAndSubstitutionToType(signature.ReturnType, substitution);
