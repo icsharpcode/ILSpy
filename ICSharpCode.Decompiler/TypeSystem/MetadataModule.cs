@@ -535,22 +535,15 @@ namespace ICSharpCode.Decompiler.TypeSystem
 			else
 			{
 				var declaringType = ResolveDeclaringType(memberRef.Parent, context);
-				var declaringTypeDefinition = declaringType.GetDefinition();
 				if (declaringType.TypeArguments.Count > 0)
 				{
 					classTypeArguments = declaringType.TypeArguments;
 				}
 				// Note: declaringType might be parameterized, but the signature is for the original method definition.
-				// We'll have to search the member directly on declaringTypeDefinition.
-				string name = metadata.GetString(memberRef.Name);
-				signature = memberRef.DecodeMethodSignature(TypeProvider,
-					new GenericContext(declaringTypeDefinition?.TypeParameters));
-				method = declaringTypeDefinition != null ? FindMethod(declaringTypeDefinition, name, signature) : null;
-				if (method == null)
-				{
-					// The fake method also belongs to the definition; Specialize() below substitutes the type arguments.
-					method = CreateFakeMethod(declaringType.GetDefinitionOrUnknown() ?? declaringType, name, signature);
-				}
+				// We'll have to resolve the method on the definition; Specialize() below substitutes the type arguments.
+				IType definition = declaringType.GetDefinitionOrUnknown() ?? declaringType;
+				signature = memberRef.DecodeMethodSignature(TypeProvider, new GenericContext(definition.TypeParameters));
+				method = ResolveMethod(definition, metadata.GetString(memberRef.Name), signature);
 			}
 			if (classTypeArguments != null || methodTypeArguments != null)
 			{
