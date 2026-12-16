@@ -18,17 +18,39 @@ and `dnx` pick the matching one, so the command above is all you need.
 Installing or updating needs the .NET SDK 10.0.100 or newer on every platform, because older SDKs cannot
 read the pointer package.
 
+## Commands
+
+`ilspycmd <command> [options] <assemblies>` selects what to do with a command; `ilspycmd <command> --help`
+lists the options of that command. `-o|--outputdir` and `--disable-updatecheck` are valid with every command.
+
+| Command | What it does | Without a command |
+| --- | --- | --- |
+| `decompile` | Decompile to C#: the whole assembly, a type (`-t`) or member(s) (`-m`) | (default) |
+| `decompile project` | Decompile as a compilable project, one source file per type | `-p` |
+| `decompile il` | Show IL code, optionally with `--sequence-points` | `-il`, `--il-sequence-points` |
+| `decompile types list` | List types, optionally filtered with `--kind` | `-l <kinds>` |
+| `decompile resources list` | List embedded resources | `--list-resources` |
+| `decompile resources extract <name>` | Extract one resource; BAML is decompiled to XAML | `--resource <name>` |
+| `dump table <table>` | Dump a metadata table, optionally as `--json` | `--dump-table <table>` |
+| `dump pdb` | Dump the debug information of the PDB, optionally as `--json` | `--dump-pdb` |
+| `dump package` | Dump the files of a single-file bundle into a folder | `-d` |
+| `pdb generate` | Generate a Portable PDB from the decompiled code | `-genpdb` |
+| `diagram create` | Generate the HTML diagrammer (`--include`, `--exclude`, `--report-excluded`, `--docs`, `--strip-namespaces`) | `--generate-diagrammer` and `--generate-diagrammer-*` |
+
+The form without a command, `ilspycmd [options] <assemblies>`, remains supported. Its options are the ones
+the root help lists.
+
 Help output (`ilspycmd --help`):
 
 ``` text
-ilspycmd: 11.2.0.10068
-ICSharpCode.Decompiler: 11.2.0.10068
+ilspycmd: 11.3.0.10309
+ICSharpCode.Decompiler: 11.3.0.10309
 
 Description:
   dotnet tool for decompiling .NET assemblies and generating portable PDBs
 
 Usage:
-  ilspycmd <Assembly file name(s)>... [options]
+  ilspycmd <Assembly file name(s)>... [command] [options]
 
 Arguments:
   <Assembly file name(s)>  The list of assemblies that is being decompiled. This argument is mandatory.
@@ -69,38 +91,54 @@ Options:
   --generate-diagrammer-strip-namespaces <namespace>  Optional space-separated namespace names that are removed for brevity from XML documentation comments. Note that the order matters: e.g. replace 'System.Collections' before 'System' to remove both of them completely.
   -h, --help                                          Show help and usage information
 
+Commands:
+  decompile <Assembly file name(s)>  Decompile assemblies to C#: the whole assembly, one type, or the member(s) a reference names.
+  dump                               Dump metadata tables, debug information, or the files of single-file bundles.
+  pdb                                Generate PDB files.
+  diagram                            Generate diagrams of the types of assemblies.
+
 Remarks:
-  -o is valid with every option and required when using -p or -d.
+  Run 'ilspycmd <command> --help' for the options of a command.
+  The options listed above belong to the form without a command, 'ilspycmd [options] <assemblies>',
+  which remains supported. There, -o is valid with every option and required when using -p or -d.
 
 Examples:
     Decompile assembly to console out.
-        ilspycmd sample.dll
+        ilspycmd decompile sample.dll
 
     Decompile assembly to destination directory (single C# file).
-        ilspycmd -o c:\decompiled sample.dll
+        ilspycmd decompile -o c:\decompiled sample.dll
 
     Decompile assembly to destination directory, create a project file, one source file per type.
-        ilspycmd -p -o c:\decompiled sample.dll
+    BAML resources become XAML Page items.
+        ilspycmd decompile project -o c:\decompiled sample.dll
 
     Decompile assembly to destination directory, create a project file, one source file per type,
     into nicely nested directories.
-        ilspycmd --nested-directories -p -o c:\decompiled sample.dll
+        ilspycmd decompile project --nested-directories -o c:\decompiled sample.dll
 
     Generate a HTML diagrammer containing all type info into a folder next to the input assembly
-        ilspycmd sample.dll --generate-diagrammer
+        ilspycmd diagram create sample.dll
 
     Generate a HTML diagrammer containing filtered type info into a custom output folder
     (including types in the LightJson namespace while excluding types in nested LightJson.Serialization namespace)
-        ilspycmd sample.dll --generate-diagrammer -o c:\diagrammer --generate-diagrammer-include LightJson\\..+ --generate-diagrammer-exclude LightJson\\.Serialization\\..+
+        ilspycmd diagram create sample.dll -o c:\diagrammer --include LightJson\\..+ --exclude LightJson\\.Serialization\\..+
 
     List all embedded resources in a WPF assembly (including BAML entries inside .g.resources containers).
-        ilspycmd sample.dll --list-resources
+        ilspycmd decompile resources list sample.dll
 
     Extract a single resource. If the name ends with .baml, the output is decompiled XAML; otherwise raw bytes.
-        ilspycmd sample.dll --resource sample.g.resources/mainwindow.baml -o c:\decompiled
+        ilspycmd decompile resources extract sample.g.resources/mainwindow.baml sample.dll -o c:\decompiled
 
-    Decompile assembly as a compilable project. BAML resources become XAML Page items.
-        ilspycmd sample.dll -p -o c:\decompiled
+    The same requests without a command.
+        ilspycmd sample.dll
+        ilspycmd -o c:\decompiled sample.dll
+        ilspycmd -p -o c:\decompiled sample.dll
+        ilspycmd --nested-directories -p -o c:\decompiled sample.dll
+        ilspycmd sample.dll --generate-diagrammer
+        ilspycmd sample.dll --generate-diagrammer -o c:\diagrammer --generate-diagrammer-include LightJson\\..+ --generate-diagrammer-exclude LightJson\\.Serialization\\..+
+        ilspycmd sample.dll --list-resources
+        ilspycmd sample.dll --resource sample.g.resources/mainwindow.baml -o c:\decompiled
 ```
 
 ## Generate HTML diagrammers
