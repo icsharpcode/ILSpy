@@ -5,6 +5,44 @@ Branch: `nativeaot-recovery`. Started 2026-12-18 10:10 CET.
 This is a running log: what was asked, what was read, what was tried, what worked, what did not.
 Sections are in chronological order; the summary at the top is rewritten as the work progresses.
 
+## Summary (rewritten last, 11:05)
+
+**Question.** In 2025 the ILSpy developer meeting set NativeAOT aside as "too much guess work in
+native code for basically what would be too little information for .NET developers". Is that
+still the right call?
+
+**Short answer.** The first half no longer holds, the second half holds for method bodies only.
+
+| Recovered from the stripped, published `ilspycmd` 11.3 (linux-x64, .NET 10), nothing else as input | Result | Checked against |
+|---|---|---|
+| Managed functions with their real name (type, method, signature, assembly) | 50,584 of 50,588 (99.99%) | symbols of a rebuilt, unstripped twin |
+| MethodTables (types incl. generic instantiations and arrays) | 35,081 of 35,081, 0 false positives, 35,071 named | same |
+| String literals / embedded resources | 10,136 / 11 files | resources byte-identical |
+| Interface call sites resolved to interface + slot | 20,443 | - |
+| Native runtime helpers named from a donor build | 533 of 533 right (same runtime flavor) | symbols |
+| Original IL methods whose code can be located | `ilspycmd` 98%, `ICSharpCode.Decompiler` 65% (the rest was trimmed or inlined away) | the IL assemblies |
+| Run time | about 2 seconds | |
+
+What comes out of it, in increasing distance from the binary:
+
+1. TSV tables of everything (`naot dump`).
+2. The same binary **with a symbol table again** - gdb backtraces and `objdump -d` show .NET names.
+3. A **Ghidra** project whose decompiler output reads like the C# it came from (section 3.11).
+4. **ECMA-335 assemblies that ILSpy opens**: 72 assemblies, 6,262 types, 33,194 method declarations,
+   32,971 of them annotated with their native code address (section 3.14).
+
+Where the guessing really is:
+
+- Not in the names. They come from tables the runtime itself reads; three independent
+  cross-checks (name hash, unwind data, symbols of the twin) agree.
+- In **the format**. It is an implementation detail of ILC, changes with every .NET release
+  without a version marker, and a reader has to be maintained per runtime version. This harness
+  reads .NET 10 and would need work for .NET 11.
+- In **the bodies**. There is no IL. Devirtualization, inlining and body folding remove
+  source-level structure for good. A native decompiler with all names applied is the ceiling.
+- In what the developer **switched off**. `StackTraceSupport=false` removes almost all method
+  names (23% left). Type names, hierarchies, layouts and string literals survive every switch.
+
 ## 0. The prompt
 
 > We talked about recovering information from NativeAOT images in
@@ -266,9 +304,9 @@ findings changed how I describe my own work, so they belong here rather than in 
 
 Lessons:
 
-- **MethodTable discovery differs everywhere else.** All of these start from roots (TypeMap,
-  InvokeMap, generics hashtable...) and crawl pointers. Nobody scans for the TypeManager
-  indirection field as I do in 3.4. The crawl cannot find a type nothing points at; the scan can.
+- **MethodTable discovery differs everywhere else.** All of the tools the agent read start from
+  roots (TypeMap, InvokeMap, generics hashtable...) and crawl pointers; none scans for the
+  TypeManager indirection field as I do in 3.4. The crawl cannot find a type nothing points at; the scan can.
 - **The name hash changed in .NET 11** from `Hash("Ns.Name")` to `Hash(ns) ^ Hash(name)`, and the
   header rows from 24 to 16 bytes. My harness is .NET 8-10 only; this is where it would break.
 - **Nobody writes symbols back** into the binary or generates PDB/DWARF, and **nobody lifts to IL
@@ -278,7 +316,7 @@ Lessons:
 - "REA" from the prompt is almost certainly [morluto/rea](https://github.com/morluto/rea), which
   wraps Washi's Ghidra plugin and explicitly does not claim C# reconstruction.
 
-## 3. Experiments (10:20 - ...)
+## 3. Experiments (10:20 - 11:00)
 
 Everything below is reproducible with `TestTools/naot` (a console app, run by hand):
 
@@ -326,7 +364,7 @@ what makes the next steps reliable.
 The module header (`RTR\0`, version 16.0 = .NET 10) is found by a signature scan over data
 sections; 34 section rows give the address of every table used below.
 
-### 3.3 The cheap 93%: stack trace map joined with embedded metadata
+### 3.3 The cheap 87%: stack trace map joined with embedded metadata
 
 Section 327 maps code addresses to method handles; section 313 is the `Internal.Metadata.NativeFormat`
 blob (1.16 MB, 71 assemblies with versions, 5,441 type definitions). I copied the runtime's own
@@ -382,7 +420,7 @@ Besides the name, each MethodTable gives: base type, interface list, instance si
 offsets (from the GCDesc in front of it), vtable with code addresses, sealed vtable, dispatch map
 (interface slot -> implementing slot), finalizer.
 
-### 3.5 From 93% to 99.99%: naming the code the maps omit
+### 3.5 From 87% to 99.99%: naming the code the maps omit
 
 Each step was driven by the list of "not recovered" symbols that `score` prints.
 
@@ -476,7 +514,7 @@ The sample was built three ways and scored against its own symbols:
 | Variant | Method names | MethodTables found / named | String literals |
 |---|---|---|---|
 | default | 2,627 of 2,629 (99.9%) | 1,059 / 1,055 | 765 |
-| `StackTraceSupport=false` | 536 of 2,305 (23.3%), mostly "type + slot number" | 1,013 / 1,008 | - |
+| `StackTraceSupport=false` | 536 of 2,305 (23.3%), mostly "type + slot number" | 1,013 / 1,008 | 764 |
 | the above + `UseSystemResourceKeys`, `DebuggerSupport=false`, size optimization, body folding | 569 of 2,416 (23.6%) | 989 / 984 | 763 |
 
 - `StackTraceSupport=false` empties the stack trace map (4 bytes) and with it almost all method
@@ -487,3 +525,270 @@ The sample was built three ways and scored against its own symbols:
 - String literals survive everything. `"shapes-demo: the quick brown fox"` is a `const` and sits
   in the frozen region of all three.
 - `Main` stays named in all variants (it is in the invoke map).
+
+### 3.9 The native half: runtime helpers from a donor build
+
+`RhpNewFast`, `RhpAssignRef`, `RhpThrowEx` - the helpers every managed method calls - are native
+code, and the image says nothing about them. The analysts' answer is a *donor*: a binary with
+symbols that contains the same code (FLIRT, WARP, x64.ooo's instruction signatures).
+
+For NativeAOT the donor is trivially available: the native runtime is linked from the same
+prebuilt static libraries into every application built with the same ILCompiler package. Any
+hello world with `StripSymbols=false` will do.
+
+What I had to learn:
+
+- My first attempt matched whole functions as delimited by unwind data and found **76**. The C++
+  part of the runtime is compiled without unwind tables; only the assembly helpers have them.
+  A stripped binary simply does not say where its native functions start.
+- So function starts are discovered instead: every call target reached from managed code and every
+  code pointer in data is a start; a function matched there contributes its own call targets.
+  Matching compares the bytes with rip-relative displacements and outgoing branch targets blanked.
+- Blanking call targets makes `SystemNative_Unlink` and `SystemNative_ShmUnlink` identical - thin
+  wrappers that differ only in the libc function they call. Keeping a hash of the *imported
+  symbol* behind the PLT stub in place of the blanked bytes fixed that.
+- A donor with a different GC flavor produces namesakes: ilspycmd links the server GC, the sample
+  the workstation GC, and `WKS::GCHeap::GetNow` matches `SVR::GCHeap::GetNow`.
+
+| Subject | Donor | Named | Exactly right |
+|---|---|---|---|
+| sample (any variant) | unstripped ilspycmd build | 533 - 537 | all |
+| ilspycmd | unstripped sample | 622 | 592 (the other 30 are WKS/SVR namesakes) |
+
+That is about 40% of the native symbols, but it is the 40% that managed code calls.
+
+### 3.10 A stripped binary gets its symbols back
+
+Nobody in the prior art writes names back into the binary. It is one `objcopy` call:
+`naot dump` writes a response file with one `--add-symbol` per function, MethodTable, string
+literal and dispatch cell; `objcopy @symbols.objcopy ilspycmd ilspycmd.resym` takes 0.17 s for
+122,059 symbols, and the result still runs. Then the ordinary toolbox works:
+
+```
+$ gdb ./shapes.resym          (the sample, stripped, re-symbolized)
+#0  Shapes.Program.TotalArea(System.Collections.Generic.IEnumerable`1<Shapes.IShape>,Shapes.Verbosity) ()
+#1  Shapes.Program.Main(System.String[]) ()
+#2  System.Runtime.RuntimeObjectFactory.InvokeClosedStaticThunk ()
+#3  __libc_start_call_main () from /lib64/libc.so.6
+
+$ objdump -d shapes.resym
+  lea    0x43742(%rip),%r11    # <interface System.Collections.Generic.IEnumerable`1<Shapes.IShape> slot 1 _ GetEnumerator()>
+  lea    0x4bc61(%rip),%rsi    # <MethodTable for Shapes.Rectangle>
+  lea    0x3f305(%rip),%rsi    # <"circle">
+  call   e5dd0 <System.String.Concat(System.String,System.String)>
+```
+
+Frame #2 is wrong, and instructively so: `objcopy --add-symbol` cannot set a symbol size, so gdb
+attributes one of the four unnamed functions (`MainMethodWrapper`) to the symbol in front of it.
+A proper implementation would write the symbol table itself, with sizes from the unwind data.
+
+### 3.11 Chaining Ghidra
+
+`TestTools/naot/ghidra/NaotImport.java` is a Ghidra script with two jobs: before analysis it
+writes the **rehydrated** data into the (empty) `.hydrated` block and labels every address from
+`labels.tsv`; after analysis it writes the decompiler output of selected functions. Headless,
+on the stripped sample: 40 seconds, 2,631 functions and 2,080 data addresses labeled.
+
+Ghidra's output for `Shapes.Program.TotalArea`, unedited:
+
+```c
+double Shapes_Program_TotalArea_System_Collections_Generic_IEnumerable_1<Shapes_IShape>_Shapes_Verbosity_
+                 (undefined8 param_1,int param_2)
+{
+  local_20 = 0.0;
+  uVar1 = (*interface_System_Collections_Generic_IEnumerable_1<Shapes_IShape>_slot_1___GetEnumerator__)();
+  while( true ) {
+    iVar4 = (*interface_System_Collections_IEnumerator_slot_0___MoveNext__)(uVar1);
+    if (iVar4 == 0) break;
+    puVar2 = (undefined8 *)(*interface_System_Collections_Generic_IEnumerator_1<Shapes_IShape>_slot_1___get_Current__)(uVar1);
+    if (param_2 == 2) {
+      if ((undefined *)*puVar2 == &MethodTable_for_Shapes_Rectangle) {
+        puVar5 = &_rectangle_;
+      }
+      else {
+        puVar5 = &_circle_;
+      }
+      uVar3 = System_String_Concat_System_String_System_String_(&_adding__,puVar5);
+      System_Console_WriteLine_System_String_(uVar3);
+    }
+    if ((undefined *)*puVar2 == &MethodTable_for_Shapes_Rectangle) {
+      dVar6 = (double)puVar2[2] * (double)puVar2[3];
+    }
+    else {
+      dVar6 = (double)puVar2[2] * (double)puVar2[2] * _DAT_0012bcb8;
+    }
+    local_20 = local_20 + dVar6;
+  }
+  (*interface_System_IDisposable_slot_0___Dispose__)(uVar1);
+  return local_20;
+}
+```
+
+The original:
+
+```csharp
+static double TotalArea(IEnumerable<IShape> shapes, Verbosity verbosity)
+{
+	double total = 0;
+	foreach (var shape in shapes)
+	{
+		if (verbosity == Verbosity.Loud)
+			Console.WriteLine("adding " + shape.Name);
+		total += shape.Area();
+	}
+	return total;
+}
+```
+
+This is the most instructive pair of the day. Everything Ghidra shows is true, and it is more
+than the C# says: the compiler knew that only `Circle` and `Rectangle` implement `IShape` and
+inlined `Name` and `Area()` of both. A person reads the C out of it in a minute. A *decompiler to
+C#* would have to un-inline, re-virtualize and re-invent `shape.Name` - that is the guesswork the
+2025 decision was about, and it is real. But it is a different problem from "what is at this
+address", which is solved.
+
+Lessons from the plumbing: Ghidra needs a JDK, not a JRE (the host had only a JRE; it ran in the
+build container). Without the rehydrated bytes Ghidra sees `.hydrated` as uninitialized memory
+and cannot follow a single vtable.
+
+### 3.12 Windows PE: three wrong assumptions
+
+I had written the PE code paths blind, from the runtime sources, before running them. Running
+`ilspycmd.exe` (win-x64, 21.6 MB) found three mistakes in a row:
+
+1. I assumed MethodTables and tables on Windows hold full pointers where ELF has 32-bit relative
+   ones. Wrong: relative pointers are used on every 64-bit target. Result of the mistake:
+   0 MethodTables found.
+2. The offset of ILC's block behind `UNWIND_INFO`: the unwind codes are only padded to a 4-byte
+   boundary when a handler follows. Result of the mistake: an assertion in the varint decoder.
+3. Funclets do not carry a link to their method on Windows; the runtime walks back to the closest
+   root function.
+
+And one pleasant surprise: the PE merges managed code into `.text`, but its debug directory still
+holds the linker's **section contribution record** (type 13, "POGO"), which lists
+`.managedcode$I`, `.unbox$M` and even `.modules$I` (the pointer to the module header) with
+address and size. No heuristic needed.
+
+After the fixes, same code as for ELF: 53,306 of 53,308 unwind ranges attributed to a named
+method, 34,805 MethodTables (34,796 named), 9,857 strings, 20,280 dispatch cells, 11
+resources. There is no unstripped Windows twin, so these numbers are not scored; they are
+plausible next to the ELF ones (56,517 / 35,081 / 10,136 / 20,443).
+
+Lesson: three of three unverified code paths were wrong. "Written from the spec" is not "works".
+
+### 3.13 How much of the original program is in there?
+
+`naot coverage` compares against the IL assemblies that went into the build: for every type, is
+there a MethodTable or a metadata record of that name; for every method with a body (overloads
+counted once), is there a code address of that name.
+
+| Assembly | Types | as MethodTable | Methods | Code located |
+|---|---|---|---|---|
+| ilspycmd | 38 | 38 (100%) | 211 | 207 (98.1%) |
+| ICSharpCode.BamlDecompiler | 167 | 167 (100%) | 884 | 874 (98.9%) |
+| ICSharpCode.Decompiler | 1,689 | 1,268 (75.1%) | 14,379 | 9,308 (64.7%) |
+| McMaster.Extensions.CommandLineUtils | 256 | 173 (67.6%) | 1,133 | 423 (37.3%) |
+| Mono.Cecil | 350 | 187 (53.4%) | 2,754 | 978 (35.5%) |
+| System.Linq | 119 | 62 (52.1%) | 1,141 | 468 (41.0%) |
+| System.Reflection.Metadata | 526 | 190 (36.1%) | 3,236 | 1,012 (31.3%) |
+| ICSharpCode.ILSpyX | 280 | 81 (28.9%) | 1,730 | 442 (25.5%) |
+| System.Private.Xml | 1,707 | 311 (18.2%) | 15,466 | 1,732 (11.2%) |
+
+The missing part is not a recovery failure: it is not in the binary. Trimming removed what is
+unreachable, and inlining removed small methods as separate bodies. The application's own
+assemblies are nearly complete; libraries shrink to what the application uses.
+
+### 3.14 The ILSpy-shaped output: ECMA-335 assemblies
+
+`naot emit` writes one metadata-only assembly per original assembly with
+`System.Reflection.Metadata`: types with flags, base type, interfaces, nesting and generic
+parameters; fields with constants; methods with signatures and parameter names; properties with
+their accessors. Methods have no body; `[NativeCode("0x...", "source, size")]` says where the
+machine code is, once per instantiation. Types that the metadata only *refers* to, but whose
+methods are in the stack trace map, are synthesized from those methods.
+
+For the published ilspycmd: 72 assemblies, 6,262 types, 33,194 methods, 32,971 with an address.
+
+The pleasing part: the test subject decompiles its own recovered metadata. `ilspycmd`
+(the stripped AOT binary) on the emitted `ilspycmd.dll`:
+
+```csharp
+namespace ICSharpCode.ILSpyCmd;
+internal class ILSpyCmdProgram
+{
+	private struct <OnExecuteAsync>d__118 : IAsyncStateMachine
+	{
+		public int <>1__state;
+		public AsyncTaskMethodBuilder<int> <>t__builder;
+		public ILSpyCmdProgram <>4__this;
+		public CommandLineApplication app;
+		private TaskAwaiter<PackageCheckResult> <>u__1;
+		[NativeCode("0x743160", "InvokeMap, 2050 bytes")]
+		private extern void MoveNext();
+	}
+	private const string generateDiagrammerCmd = "--generate-diagrammer";
+	private readonly IHostEnvironment _env;
+	private readonly List<DecompilerException> decompilationErrors;
+	...
+```
+
+The whole recovered `ICSharpCode.Decompiler.dll` decompiles to 31,238 lines of declarations in
+0.7 s without an error. What the two outputs look like depends on reflection: `ilspycmd.dll` is
+complete down to private fields because the command line parser reflects over it;
+the sample's `Shapes.Circle` is an empty class, because nothing reflects over it and its
+methods were inlined.
+
+Not emitted (the data is in the metadata, I did not write the code): custom attributes, events,
+generic constraints, explicit layout, method implementations. NAOTomy does these for Windows.
+
+## 4. So, was the 2025 decision right?
+
+> "too much guess work in native code for basically what would be too little information for .NET developers"
+
+**"Too much guess work"** - for *locating and naming things*, no. With stack traces on (the
+default), a deterministic reader names 99.99% of the functions and every type, and it can prove
+it. The heuristics I needed (the MethodTable scan, vtable slot naming, the `GetThunk` jump table)
+were all validated as exact against ground truth; they are guesses only in the sense that
+nothing documents them.
+
+**"Too little information"** - it depends on what the developer wants:
+
+- *What is in this binary, which types, which methods, which strings, which resources, where?*
+  Fully answerable, in a form ILSpy already knows how to show.
+- *What does this method do?* Answerable by reading annotated disassembly or Ghidra output.
+  Readable, but it is native-code reading.
+- *Give me the C# back.* No. And unlike IL, not because nobody wrote the decompiler yet.
+
+**What it would cost ILSpy.** The real price is not in this log's experiments; it is the format.
+The embedded metadata schema, the module header, the name hash and the MethodTable layout all
+changed between .NET 8, 9, 10 and 11, with no version field in the metadata blob itself. The
+runtime's reader is internal and has to be copied per release (ILSpy #3649 says the same).
+A feature built on it is a subscription, not a purchase.
+
+**What I would propose**, if anything: not "decompile NativeAOT", but the ReadyToRun plugin's
+big brother - open a NativeAOT executable, show assemblies / types / members from the embedded
+metadata in the tree, show annotated disassembly as the "language". Sections 3.3 to 3.7 and 3.14
+are that feature in prototype form, about 3,200 lines without the vendored reader. And a second,
+smaller thing that nobody has: write the symbols back (3.10), which answers the open question in
+#3649 ("which PDB format, for which consumer?") with "none - a symbol table".
+
+## 5. What I did not do
+
+- **.NET 8, 9, 11.** Only .NET 10 images were run. The header reader knows the .NET 8-10 row
+  layout; the metadata reader is the .NET 10 one.
+- **arm64, Mach-O.** x64 only; the disassembler-based parts (thunks, donor matching, dispatch
+  call sites) are x64-specific.
+- **Windows scoring.** No unstripped twin, see 3.12.
+- **GC info, generic dictionaries, statics.** aot-atlas shows these are decodable. They would
+  give local variable liveness, the meaning of dictionary lookups in shared generic code, and
+  names for `static data (.bss)` in the disassembly.
+- **Field layout** beyond the 368 reflection-visible fields. The GC descriptor plus the field
+  list in the metadata plus the runtime's layout algorithm would give most of it, as a guess.
+- **Types for Ghidra.** The script applies names only. Prototypes and struct types from the
+  recovered signatures would improve the output a lot.
+- **Symbol sizes** in the re-symbolized ELF (3.10).
+- **The four unnamed functions** and the ten unnamed MethodTables.
+- Forums that could not be searched (unknowncheats, guidedhacking, reddit).
+
+Time used: research 10:11 - 10:38 (27 min of the hour), experiments 10:20 - 11:05 (45 min of the
+four hours), running in parallel with the research agents.

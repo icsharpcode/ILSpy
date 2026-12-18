@@ -10,10 +10,11 @@ in-repo test suite cannot: it decompiles fixtures we wrote, these decompile what
 | `decompdiff.cs` | Did a change make the *output* better or worse? (readability across two builds) |
 | `nuget-top.ps1` | Where do I get a corpus? (downloads the most-downloaded packages) |
 | `allocview.cs` | Where did the *allocations* go? (bytes by type and by area, as a flamegraph) |
+| `naot/` | What can be recovered from a *Native AOT* binary? (research harness, see [naot/README.md](naot/README.md)) |
 
-They are [file-based apps](https://learn.microsoft.com/dotnet/core/whats-new/dotnet-10/sdk#file-based-apps):
-single `.cs` files run directly by the SDK, no project, no solution entry. They are not built by
-`ILSpy.slnx` and not run by CI. Requirements: the .NET SDK from `global.json` (or newer) and, for
+All but `naot` (a project of its own, because it vendors runtime sources) are [file-based apps](https://learn.microsoft.com/dotnet/core/whats-new/dotnet-10/sdk#file-based-apps):
+single `.cs` files run directly by the SDK, no project, no solution entry. None of them is built by
+`ILSpy.slnx` or run by CI. Requirements: the .NET SDK from `global.json` (or newer) and, for
 the sweep script, PowerShell 7 (`pwsh`) - both cross-platform.
 
 `Directory.Build.props` / `Directory.Packages.props` in this folder are intentionally near-empty:

@@ -159,15 +159,14 @@ static class Unwind
 			uint begin = img.U32(p), end = img.U32(p + 4), unwind = img.U32(p + 8);
 			if (begin == 0 && end == 0)
 				continue;
-			// UNWIND_INFO: version/flags, prolog size, code count, frame register, codes padded
-			// to an even count, then a handler RVA if a handler flag is set. ILC appends its own
-			// block behind that.
+			// UNWIND_INFO: version/flags, prolog size, code count, frame register, the codes, and
+			// a handler RVA (aligned to 4) if a handler flag is set. ILC appends its own block behind that.
 			int flags = img.U8(unwind) >> 3, codes = img.U8(unwind + 2);
-			ulong lsda = unwind + 4 + 2ul * (ulong)((codes + 1) & ~1);
 			if ((flags & 4) != 0) // chained
 				continue;
+			ulong lsda = unwind + 4 + 2ul * (ulong)codes;
 			if ((flags & 3) != 0)
-				lsda += 4;
+				lsda = ((lsda + 3) & ~3ul) + 4;
 			result.Add(new Function { Start = begin, Size = end - begin, Lsda = lsda });
 		}
 		return result;
@@ -188,9 +187,9 @@ static class Unwind
 		f.ReversePInvoke = (flags & 0x08) != 0;
 		if ((flags & 3) != 0)
 		{
-			ulong mainLsda = Ref(p);
-			f.Parent = f.Start - img.U32(p + 4);
-			_ = mainLsda;
+			// ELF: pointer to the method's block, then the distance to the method's start.
+			// PE has neither; there a funclet belongs to the closest method in front of it.
+			f.Parent = img.IsPE ? ulong.MaxValue : f.Start - img.U32(p + 4);
 			return;
 		}
 		if ((flags & 0x10) != 0)
@@ -198,7 +197,7 @@ static class Unwind
 			ulong data = Ref(p);
 			p += 4;
 			if (img.Contains(data, 8) && (img.U8(data) & 1) != 0)
-				f.StubTarget = Ref(data + 1);
+				f.StubTarget = img.RelPtr32(data + 1);
 		}
 		if ((flags & 0x04) != 0)
 		{

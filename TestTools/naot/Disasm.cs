@@ -52,8 +52,9 @@ sealed unsafe class Annotator
 				if (iface >= mt.Interfaces.Length || mt.Interfaces[iface] == 0)
 					continue;
 				ulong target = impl < mt.VTable.Length ? mt.VTable[impl]
-					: mt.SealedVTable != 0 ? (img.IsPE ? img.U64(mt.SealedVTable + (ulong)(impl - mt.VTable.Length) * 8) : img.RelPtr32(mt.SealedVTable + (ulong)(impl - mt.VTable.Length) * 4)) : 0;
-				if (target != 0 && r.Names.TryGetValue(r.ResolveStub(target), out var name) && name.Source is CodeSource.StackTrace or CodeSource.InvokeMap)
+					: mt.SealedVTable != 0 ? img.RelPtr32(mt.SealedVTable + (ulong)(impl - mt.VTable.Length) * 4) : 0;
+				if (target != 0 && r.Names.TryGetValue(r.ResolveStub(target), out var name) && name.Source is CodeSource.StackTrace or CodeSource.InvokeMap
+					&& !name.Member.StartsWith('.')) // a constructor here is a folded body's other name
 					InterfaceSlots.TryAdd((InterfaceKey(mt.Interfaces[iface]), slot), name.Member);
 			}
 		}
@@ -69,11 +70,6 @@ sealed unsafe class Annotator
 		var img = r.Img;
 		ulong InterfaceOf(ulong cell)
 		{
-			if (img.IsPE)
-			{
-				ulong v = img.U64(cell + 8);
-				return (v & 3) == 1 ? v & ~3UL : 0;
-			}
 			int rel = img.I32(cell + 8);
 			if ((rel & 3) != 3 || img.U32(cell + 12) != 0)
 				return 0;
@@ -127,7 +123,7 @@ sealed unsafe class Annotator
 			var name = r.NameOf(body, out f);
 			ulong start = f == null ? body : f.Start;
 			string text = name != null ? name.Name + (f.Parent != 0 ? " [funclet]" : "")
-				: body >= r.ManagedCode.Start && body < r.UnboxStubs.End ? $"sub_{start:x}" : $"native_{start:x}";
+				: r.IsManaged(body) ? $"sub_{start:x}" : $"native_{start:x}";
 			return body == start ? text : $"{text}+0x{body - start:x}";
 		}
 		if (a >= r.Mod[RtrSection.GCStaticRegion].Start && a < r.Mod[RtrSection.GCStaticRegion].End)
@@ -180,7 +176,7 @@ static partial class Commands
 	{
 		var a = new Annotator(r);
 		Console.WriteLine($"; {a.Cells.Count} interface dispatch cells, {a.InterfaceSlots.Count} interface slots with a known name, resolver stub at 0x{a.DispatchStub:x}");
-		foreach (var f in r.Functions.Where(f => f.Parent == 0 && f.Start >= r.ManagedCode.Start && f.Start < r.UnboxStubs.End
+		foreach (var f in r.Functions.Where(f => f.Parent == 0 && r.IsManaged(f.Start)
 			&& (r.Names.TryGetValue(f.Start, out var n) ? n.Name.Contains(filter, StringComparison.Ordinal) : $"sub_{f.Start:x}" == filter)).Take(max))
 			a.Disassemble(f, Console.Out);
 	}

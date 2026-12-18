@@ -32,6 +32,8 @@ sealed unsafe class Image
 	public byte* Mem;
 	public ulong Size;
 	public List<Section> Sections = new();
+	/// <summary>PE only: linker section contributions, finer than <see cref="Sections"/>, if the file still lists them.</summary>
+	public List<Section> Contributions = new();
 	public int RelativeRelocs;
 	/// <summary>Every location known to hold an absolute pointer: relocation targets and rehydrated pointers.</summary>
 	public HashSet<ulong> PointerSlots = new();
@@ -41,6 +43,8 @@ sealed unsafe class Image
 	public Dictionary<ulong, string> Symbols = new();
 	/// <summary>All of them, including several names for one address.</summary>
 	public List<(ulong Rva, string Name)> AllSymbols = new();
+	/// <summary>Size the symbol table records for the symbol at an address, where it records one.</summary>
+	public Dictionary<ulong, ulong> SymbolSizes = new();
 
 	public static Image Load(string path)
 	{
@@ -206,6 +210,8 @@ sealed unsafe class Image
 					string name = Encoding.UTF8.GetString(File, nameOff, nameEnd - nameOff);
 					Symbols.TryAdd(value, name);
 					AllSymbols.Add((value, name));
+					if (F64(e + 16) is var symSize and not 0)
+						SymbolSizes[value] = symSize;
 				}
 			}
 		}
@@ -247,6 +253,24 @@ sealed unsafe class Image
 				}
 			}
 			b += blockSize;
+		}
+		// Debug directory is data directory 6. Its entry of type 13 is the linker's list of section
+		// contributions, which survives in release builds and still says where ".managedcode$I"
+		// and ".unbox$M" went inside the merged .text section.
+		uint dbgRva = F32(opt + 112 + 6 * 8), dbgSize = F32(opt + 112 + 6 * 8 + 4);
+		for (ulong d = dbgRva; d + 28 <= dbgRva + dbgSize && Contains(d, 28); d += 28)
+		{
+			if (U32(d + 12) != 13)
+				continue;
+			ulong p = U32(d + 20) + 4ul, end = U32(d + 20) + (ulong)U32(d + 16);
+			while (p + 9 <= end && Contains(p, 9))
+			{
+				ulong nameEnd = p + 8;
+				while (nameEnd < end && U8(nameEnd) != 0)
+					nameEnd++;
+				Contributions.Add(new Section(Encoding.ASCII.GetString(Span(p + 8, (int)(nameEnd - p - 8))), U32(p), U32(p + 4), U32(p + 4), false, false));
+				p = (nameEnd + 4) & ~3ul;
+			}
 		}
 		// Export directory is data directory 0.
 		uint expRva = F32(opt + 112);

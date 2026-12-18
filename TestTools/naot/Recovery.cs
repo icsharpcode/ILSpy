@@ -34,6 +34,8 @@ enum CodeSource
 	TypeData,
 	/// <summary>Invocation thunk a delegate type's GetThunk method hands out, identified by its switch index.</summary>
 	DelegateThunk,
+	/// <summary>Native function identical to a named function of a donor binary built with the same runtime.</summary>
+	Donor,
 }
 
 sealed class CodeName
@@ -44,7 +46,7 @@ sealed class CodeName
 	public bool Hidden;
 	/// <summary>Instantiations of the owning generic type known to use this body, from vtables.</summary>
 	public List<string> Instantiations;
-	public string Name => Type + "." + Member;
+	public string Name => Type.Length == 0 ? Member : Type + "." + Member;
 }
 
 /// <summary>Everything recovered from one image.</summary>
@@ -73,9 +75,17 @@ sealed unsafe class Recovery
 		}
 		r.Functions = Unwind.Read(r.Img);
 		r.FindCodeRanges();
+		ulong root = 0;
 		foreach (var f in r.Functions)
-			if (f.Start >= r.ManagedCode.Start && f.Start < r.UnboxStubs.End)
-				Unwind.ReadManagedInfo(r.Img, f);
+		{
+			if (!r.IsManaged(f.Start))
+				continue;
+			Unwind.ReadManagedInfo(r.Img, f);
+			if (f.Parent == ulong.MaxValue)
+				f.Parent = root;
+			else if (f.Parent == 0)
+				root = f.Start;
+		}
 
 		foreach (var b in r.Bodies)
 		{
@@ -126,6 +136,13 @@ sealed unsafe class Recovery
 				UnboxStubs = (ub.Rva, ub.Rva + ub.Size);
 			return;
 		}
+		if (Img.Contributions.FirstOrDefault(c => c.Name == ".managedcode$I") is { } pmc)
+		{
+			ManagedCode = (pmc.Rva, pmc.Rva + pmc.Size);
+			if (Img.Contributions.FirstOrDefault(c => c.Name == ".unbox$M") is { } pub)
+				UnboxStubs = (pub.Rva, pub.Rva + pub.Size);
+			return;
+		}
 		// shortcut: without the ELF section names (PE merges them into .text) the managed range is
 		// taken from the lowest and highest method the stack trace map names; unboxing stubs are
 		// placed right behind managed code.
@@ -136,6 +153,9 @@ sealed unsafe class Recovery
 		ManagedCode = (lo, last?.End ?? hi);
 		UnboxStubs = (ManagedCode.End, Img.SectionOf(lo) is { } text ? text.Rva + text.Size : ManagedCode.End);
 	}
+
+	/// <summary>Whether an address lies in compiled managed code or in the unboxing stubs; the two ranges need not touch.</summary>
+	public bool IsManaged(ulong rva) => rva >= ManagedCode.Start && rva < ManagedCode.End || rva >= UnboxStubs.Start && rva < UnboxStubs.End;
 
 	public Function FunctionAt(ulong rva)
 	{

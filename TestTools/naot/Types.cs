@@ -82,7 +82,6 @@ sealed unsafe class TypeRecovery
 	readonly Image img;
 	readonly RtrModule mod;
 	readonly Metadata md;
-	readonly bool relPtrs;
 	public readonly SortedDictionary<ulong, MethodTable> Tables = new();
 	public int HashChecked, HashAgreed, Rejected;
 
@@ -90,11 +89,11 @@ sealed unsafe class TypeRecovery
 	{
 		(this.img, this.mod, this.md) = (img, mod, md);
 		// ILC emits 32-bit relative pointers in its data structures everywhere but on Windows.
-		relPtrs = !img.IsPE;
 	}
 
-	ulong OptPtr(ulong at) => relPtrs ? (img.I32(at) == 0 ? 0 : img.RelPtr32(at)) : img.U64(at);
-	int OptSize => relPtrs ? 4 : 8;
+	// The fields behind the interface list are 32-bit self-relative pointers on every 64-bit target.
+	ulong OptPtr(ulong at) => img.I32(at) == 0 ? 0 : img.RelPtr32(at);
+	const int OptSize = 4;
 
 	static bool ValidElementType(int et) => et is >= 0x01 and <= 0x10 or 0x12 or >= 0x14 and <= 0x1b;
 
@@ -250,7 +249,7 @@ sealed unsafe class TypeRecovery
 	public ulong ExternalReference(RtrSection table, uint index)
 	{
 		ulong start = mod[table].Start;
-		return (relPtrs ? img.RelPtr32(start + index * 4ul) : img.U64(start + index * 8ul)) & ~1ul;
+		return img.RelPtr32(start + index * 4ul) & ~1ul;
 	}
 
 	static int Rotl(int value, int shift) => (int)(((uint)value << shift) | ((uint)value >> (32 - shift)));

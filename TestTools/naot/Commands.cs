@@ -30,7 +30,7 @@ static partial class Commands
 		Console.WriteLine($"managed code 0x{r.ManagedCode.Start:x}..0x{r.ManagedCode.End:x}, unboxing stubs 0x{r.UnboxStubs.Start:x}..0x{r.UnboxStubs.End:x}");
 		Console.WriteLine($"stack trace map: {r.Bodies.Count} bodies; invoke map: {r.InvokeMapEntries} entries; exact generic method instantiations: {r.ExactInstantiationEntries}");
 
-		var managed = r.Functions.Where(f => f.Start >= r.ManagedCode.Start && f.Start < r.ManagedCode.End).ToList();
+		var managed = r.Functions.Where(f => r.IsManaged(f.Start)).ToList();
 		long bytes = managed.Sum(f => (long)f.Size), namedBytes = 0;
 		int named = 0, funclets = 0;
 		var bySource = new SortedDictionary<CodeSource, (int Count, long Bytes)>();
@@ -120,6 +120,17 @@ static partial class Commands
 		Console.WriteLine($"  not recovered: {total - named}, by kind of symbol:");
 		foreach (var (category, count) in missed.OrderByDescending(kv => kv.Value).Take(25))
 			Console.WriteLine($"    {count,6}  {category,-34} e.g. {missedSamples[category]}");
+		// Native code: a donor name must be exactly a symbol of the unstripped twin. The twins are
+		// linked alike, so native code sits at the same addresses.
+		var donorNames = r.Names.Values.Where(n => n.Source == CodeSource.Donor).ToList();
+		if (donorNames.Count > 0)
+		{
+			var nativeTruth = truth.AllSymbols.Where(x => truth.SectionOf(x.Rva) is { Exec: true, Name: not ("__managedcode" or "__unbox") }).ToLookup(x => x.Rva, x => x.Name);
+			var wrong = donorNames.Where(n => !nativeTruth[n.Rva].Contains(n.Member)).ToList();
+			Console.WriteLine($"native code: {nativeTruth.Count} addresses with a symbol; donor named {donorNames.Count}, {donorNames.Count - wrong.Count} exactly right");
+			foreach (var n in wrong.Take(8))
+				Console.WriteLine($"    0x{n.Rva:x} {n.Member}   truth: {string.Join(" ", nativeTruth[n.Rva])}");
+		}
 		var truthHydrated = truth.SectionByName(".hydrated");
 		if (truthHydrated != null && r.Mod.Hydrated.End != 0)
 		{
@@ -167,15 +178,6 @@ static partial class Commands
 				return "contains " + marker;
 		int sep = symbol.LastIndexOf("__", StringComparison.Ordinal);
 		return sep > 0 ? "method named " + symbol[(sep + 2)..] : "other";
-	}
-}
-
-static partial class Commands
-{
-	public static void Unnamed(Recovery r)
-	{
-		foreach (var t in r.Types.Tables.Values.Where(t => t.Name == null))
-			Console.WriteLine($"{t.Rva:x16} {t.KindName} flags={t.Flags:x8} size={t.BaseSize} vt={t.VTable.Length} if={t.Interfaces.Length} hash={t.Hash:x8} related={t.Related:x}");
 	}
 }
 
@@ -240,6 +242,34 @@ static partial class Commands
 			foreach (var f in fields.OrderBy(f => f.Owner, StringComparer.Ordinal).ThenBy(f => f.Offset))
 				w.WriteLine($"{Tsv(f.Owner)}\t{Tsv(f.Name)}\t{Tsv(f.Type)}\t{f.Storage}\t{(f.Offset < 0 ? "" : f.Offset)}\t{(f.Address == 0 ? "" : $"0x{f.Address:x}")}");
 		}
+		// Every address with a meaning, for tools that label a binary. Two consumers:
+		// "objcopy @symbols.objcopy <image> <copy>" puts the names back into the ELF symbol table,
+		// and ghidra/NaotImport.java reads labels.tsv together with the rehydrated data.
+		var annotator = new Annotator(r);
+		var labels = new List<(ulong Rva, string Kind, string Name)>();
+		labels.AddRange(r.Names.Values.Select(n => (n.Rva, "function", n.Name)));
+		labels.AddRange(r.Types.Tables.Values.Where(t => t.Name != null).Select(t => (t.Rva, "object", "MethodTable for " + t.Name)));
+		labels.AddRange(frozen.Select(o => (o.Rva, "object", annotator.Describe(o.Rva))));
+		labels.AddRange(annotator.Cells.Keys.Select(c => (c, "object", annotator.Describe(c))));
+		using (var w = new StreamWriter(Path.Combine(dir, "symbols.objcopy")))
+		using (var tsv = new StreamWriter(Path.Combine(dir, "labels.tsv")))
+		{
+			foreach (var (rva, kind, name) in labels)
+			{
+				if (r.Img.SectionOf(rva) is not { } s)
+					continue;
+				string clean = Tsv(name);
+				// objcopy splits its argument at '=', and response files treat quotes and backslashes specially
+				string symbol = string.Concat(clean.Select(c => c is '=' or '\\' or '\'' or < ' ' or > '~' ? '_' : c));
+				w.WriteLine($"--add-symbol '{symbol}={s.Name}:0x{rva - s.Rva:x},{kind},global'");
+				tsv.WriteLine($"0x{rva:x}\t{kind}\t{clean}");
+			}
+		}
+		if (r.Mod.Hydrated.End > r.Mod.Hydrated.Start)
+		{
+			File.WriteAllBytes(Path.Combine(dir, "hydrated.bin"), r.Img.Span(r.Mod.Hydrated.Start, (int)(r.Mod.Hydrated.End - r.Mod.Hydrated.Start)).ToArray());
+			File.WriteAllText(Path.Combine(dir, "hydrated.rva"), $"0x{r.Mod.Hydrated.Start:x}\n");
+		}
 		var resources = Objects.ReadResources(r);
 		foreach (var res in resources)
 		{
@@ -249,5 +279,69 @@ static partial class Commands
 		}
 		Console.WriteLine($"{dir}: {r.Names.Count} named code addresses, {r.Types.Tables.Count} types, {frozen.Count(o => o.Text != null)} strings, " +
 			$"{frozen.Count(o => o.Text == null)} other frozen objects, {fields.Count} field locations, {resources.Count} resources ({resources.Sum(x => (long)x.Length)} bytes)");
+	}
+}
+
+static partial class Commands
+{
+	/// <summary>Removes the generic argument list a composed name ends with; names of compiler-generated members also contain angle brackets.</summary>
+	internal static string StripArguments(string name)
+	{
+		if (!name.EndsWith('>'))
+			return name;
+		int depth = 0;
+		for (int i = name.Length - 1; i > 0; i--)
+		{
+			if (name[i] == '>')
+				depth++;
+			else if (name[i] == '<' && --depth == 0)
+				return name[..i];
+		}
+		return name;
+	}
+
+	/// <summary>
+	/// How much of an IL assembly can be located in the native image: for every type and every
+	/// method with a body, whether the recovery knows a MethodTable or a code address of that name.
+	/// Overloads count as one method.
+	/// </summary>
+	public static void Coverage(Recovery r, IEnumerable<string> assemblies)
+	{
+		var types = r.Types.Tables.Values.Where(t => t.Name != null).Select(t => StripArguments(t.Name)).ToHashSet();
+		var methods = new HashSet<string>();
+		foreach (var n in r.Names.Values)
+		{
+			int paren = n.Member.IndexOf('(', 1);
+			methods.Add(StripArguments(n.Type) + "::" + StripArguments(paren > 0 ? n.Member[..paren] : n.Member));
+		}
+		var metadataTypes = r.TypeDefinitions.Select(r.Md.TypeName).ToHashSet();
+		Console.WriteLine($"{"assembly",-36} {"types",6} {"as MethodTable",15} {"in metadata",12} {"methods",8} {"code located",13}");
+		foreach (string path in assemblies)
+		{
+			using var pe = new System.Reflection.PortableExecutable.PEReader(File.OpenRead(path));
+			var md = System.Reflection.Metadata.PEReaderExtensions.GetMetadataReader(pe);
+			string TypeName(System.Reflection.Metadata.TypeDefinitionHandle h)
+			{
+				var t = md.GetTypeDefinition(h);
+				string name = md.GetString(t.Name), ns = md.GetString(t.Namespace);
+				var outer = t.GetDeclaringType();
+				return !outer.IsNil ? TypeName(outer) + "." + name : ns.Length > 0 ? ns + "." + name : name;
+			}
+			int typeCount = 0, typeTables = 0, typeMetadata = 0, methodCount = 0, methodFound = 0;
+			foreach (var h in md.TypeDefinitions)
+			{
+				string type = TypeName(h);
+				if (type == "<Module>")
+					continue;
+				typeCount++;
+				typeTables += types.Contains(type) ? 1 : 0;
+				typeMetadata += metadataTypes.Contains(type) ? 1 : 0;
+				var bodies = md.GetTypeDefinition(h).GetMethods().Select(md.GetMethodDefinition).Where(m => m.RelativeVirtualAddress != 0)
+					.Select(m => md.GetString(m.Name)).Distinct().ToList();
+				methodCount += bodies.Count;
+				methodFound += bodies.Count(m => methods.Contains(type + "::" + m));
+			}
+			Console.WriteLine($"{Path.GetFileNameWithoutExtension(path),-36} {typeCount,6} {typeTables,8} {100.0 * typeTables / Math.Max(1, typeCount),5:f1}% {typeMetadata,6} {100.0 * typeMetadata / Math.Max(1, typeCount),4:f0}% {methodCount,8} {methodFound,7} {100.0 * methodFound / Math.Max(1, methodCount),4:f1}%");
+		}
 	}
 }
