@@ -468,6 +468,7 @@ Mistakes worth recording:
 | Interface call sites | 20,443 dispatch cells | no table in .NET 10: a cell is a pointer to the resolver stub followed by a tagged relative pointer to the interface MethodTable; the slot number terminates each run |
 | Interface slot names | 597 | dispatch maps: the name of the implementing method names the interface slot |
 | EH clauses | per method | LSDA: try range, handler funclet, caught type as MethodTable |
+| Blocks of static fields with their owning type | 9,008 | class constructor context map (310, also gives 431 static constructors) and the statics table of generic instantiations (334); the first entries checked agree with the `__GCSTATICS...` symbols |
 
 Only 368 fields have a location because the field map covers reflection-visible fields only. The
 metadata has *names and types* for many more fields, but no offsets; the GC descriptor says which
@@ -568,7 +569,7 @@ literal and dispatch cell; `objcopy @symbols.objcopy ilspycmd ilspycmd.resym` ta
 $ gdb ./shapes.resym          (the sample, stripped, re-symbolized)
 #0  Shapes.Program.TotalArea(System.Collections.Generic.IEnumerable`1<Shapes.IShape>,Shapes.Verbosity) ()
 #1  Shapes.Program.Main(System.String[]) ()
-#2  System.Runtime.RuntimeObjectFactory.InvokeClosedStaticThunk ()
+#2  sub_1417f0 ()
 #3  __libc_start_call_main () from /lib64/libc.so.6
 
 $ objdump -d shapes.resym
@@ -578,9 +579,12 @@ $ objdump -d shapes.resym
   call   e5dd0 <System.String.Concat(System.String,System.String)>
 ```
 
-Frame #2 is wrong, and instructively so: `objcopy --add-symbol` cannot set a symbol size, so gdb
-attributes one of the four unnamed functions (`MainMethodWrapper`) to the symbol in front of it.
-A proper implementation would write the symbol table itself, with sizes from the unwind data.
+Frame #2 first came out as `System.Runtime.RuntimeObjectFactory.InvokeClosedStaticThunk`, which is
+wrong and instructive: `objcopy --add-symbol` cannot set a symbol size, so gdb attributed one of
+the unnamed functions (`MainMethodWrapper`) to the named symbol in front of it. Every unnamed
+managed function now gets a `sub_<address>` placeholder. Native code still has the problem, since
+its function starts are unknown (3.9). A proper implementation would write the symbol table
+itself, with sizes from the unwind data.
 
 ### 3.11 Chaining Ghidra
 
@@ -779,14 +783,16 @@ smaller thing that nobody has: write the symbols back (3.10), which answers the 
 - **arm64, Mach-O.** x64 only; the disassembler-based parts (thunks, donor matching, dispatch
   call sites) are x64-specific.
 - **Windows scoring.** No unstripped twin, see 3.12.
-- **GC info, generic dictionaries, statics.** aot-atlas shows these are decodable. They would
-  give local variable liveness, the meaning of dictionary lookups in shared generic code, and
-  names for `static data (.bss)` in the disassembly.
+- **GC info, generic dictionaries.** aot-atlas shows these are decodable. They would give local
+  variable liveness and the meaning of dictionary lookups in shared generic code.
+- **Individual static fields.** Blocks of statics have an owner (3.6), but only for types with a
+  lazy static constructor and for generic instantiations; `Shape.Created` in the sample is still
+  just `static data (.bss)`.
 - **Field layout** beyond the 368 reflection-visible fields. The GC descriptor plus the field
   list in the metadata plus the runtime's layout algorithm would give most of it, as a guess.
 - **Types for Ghidra.** The script applies names only. Prototypes and struct types from the
   recovered signatures would improve the output a lot.
-- **Symbol sizes** in the re-symbolized ELF (3.10).
+- **Symbol sizes** in the re-symbolized ELF, and starts of native functions (3.10).
 - **The four unnamed functions** and the ten unnamed MethodTables.
 - Forums that could not be searched (unknowncheats, guidedhacking, reddit).
 

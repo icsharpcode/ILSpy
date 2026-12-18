@@ -16,7 +16,7 @@ dotnet bin/Debug/net10.0/naot.dll <command> ...
 | command | output |
 |---|---|
 | `info <image>` | module header, section table, how much code and how many types were identified, by source |
-| `dump <image> <dir> [donor]` | `methods.tsv`, `types.tsv`, `strings.tsv`, `frozen-objects.tsv`, `fields.tsv`, extracted `resources/`, plus `labels.tsv`, `symbols.objcopy` and `hydrated.bin` for other tools |
+| `dump <image> <dir> [donor]` | `methods.tsv`, `types.tsv`, `strings.tsv`, `frozen-objects.tsv`, `fields.tsv`, `statics.tsv`, extracted `resources/`, plus `labels.tsv`, `symbols.objcopy` and `hydrated.bin` for other tools |
 | `disasm <image> <name> [donor]` | disassembly of the methods whose name contains `<name>`, every address annotated with what it is |
 | `emit <image> <dir>` | one ECMA-335 assembly per original assembly, declarations only, openable in ILSpy; `[NativeCode]` gives the code address |
 | `coverage <image> <il.dll>...` | per original IL assembly: how many of its types and methods can be located in the image |

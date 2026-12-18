@@ -21,6 +21,7 @@ sealed unsafe class Annotator
 {
 	readonly Recovery r;
 	readonly Dictionary<ulong, FrozenObject> frozen;
+	readonly SortedList<ulong, StaticsBase> statics = new();
 	public readonly Dictionary<ulong, DispatchCell> Cells = new();
 	/// <summary>Interface method names, borrowed from the methods implementing the slot.</summary>
 	public readonly Dictionary<(ulong Interface, int Slot), string> InterfaceSlots = new();
@@ -30,6 +31,8 @@ sealed unsafe class Annotator
 	{
 		this.r = r;
 		frozen = Objects.ReadFrozen(r).ToDictionary(o => o.Rva);
+		foreach (var x in Objects.ReadStatics(r))
+			statics[x.Address] = x;
 		ReadDispatchMaps();
 		FindDispatchCells();
 	}
@@ -96,6 +99,21 @@ sealed unsafe class Annotator
 		}
 	}
 
+	/// <summary>Index of the last statics block at or below an address, or -1.</summary>
+	int LowerBound(ulong a)
+	{
+		int lo = 0, hi = statics.Count - 1;
+		while (lo <= hi)
+		{
+			int mid = (lo + hi) / 2;
+			if (statics.Keys[mid] <= a)
+				lo = mid + 1;
+			else
+				hi = mid - 1;
+		}
+		return hi;
+	}
+
 	string TypeName(ulong mt) => r.Types.Tables.TryGetValue(mt, out var t) && t.Name != null ? t.Name : $"MT_{mt:x}";
 
 	static string Quote(string s) => "\"" + (s.Length > 80 ? s[..80] + "..." : s).Replace("\\", "\\\\").Replace("\n", "\\n").Replace("\r", "\\r").Replace("\"", "\\\"") + "\"";
@@ -126,8 +144,14 @@ sealed unsafe class Annotator
 				: r.IsManaged(body) ? $"sub_{start:x}" : $"native_{start:x}";
 			return body == start ? text : $"{text}+0x{body - start:x}";
 		}
+		if (statics.TryGetValue(a, out var block))
+			return $"{block.Kind} statics of {TypeName(block.OwnerTable)}";
 		if (a >= r.Mod[RtrSection.GCStaticRegion].Start && a < r.Mod[RtrSection.GCStaticRegion].End)
 			return "GC statics base";
+		// A field inside a block of non-GC statics; where a block ends is not recorded.
+		int below = LowerBound(a);
+		if (below >= 0 && statics.Values[below] is { Kind: "non-GC" } near && a - near.Address < 0x100 && img.SectionOf(a) == img.SectionOf(near.Address))
+			return $"static field at +0x{a - near.Address:x} of {TypeName(near.OwnerTable)}?";
 		if (img.PointerSlots.Contains(a) && Describe(img.U64(a)) is { } pointee)
 			return "-> " + pointee;
 		return img.SectionOf(a) is { Write: true } s ? $"static data ({s.Name})" : null;

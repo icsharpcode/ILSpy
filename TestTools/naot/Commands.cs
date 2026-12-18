@@ -242,6 +242,15 @@ static partial class Commands
 			foreach (var f in fields.OrderBy(f => f.Owner, StringComparer.Ordinal).ThenBy(f => f.Offset))
 				w.WriteLine($"{Tsv(f.Owner)}\t{Tsv(f.Name)}\t{Tsv(f.Type)}\t{f.Storage}\t{(f.Offset < 0 ? "" : f.Offset)}\t{(f.Address == 0 ? "" : $"0x{f.Address:x}")}");
 		}
+		var statics = Objects.ReadStatics(r);
+		using (var w = new StreamWriter(Path.Combine(dir, "statics.tsv")))
+		{
+			w.WriteLine("address\tkind\towner\tcctor");
+			foreach (var x in statics.OrderBy(x => x.Address))
+				w.WriteLine($"0x{x.Address:x}\t{x.Kind}\t{Tsv(r.Types.Tables.TryGetValue(x.OwnerTable, out var owner) ? owner.Name : null)}\t{(x.ClassConstructor == 0 ? "" : $"0x{x.ClassConstructor:x}")}");
+		}
+		Console.WriteLine($"statics blocks with a known owner: {statics.Count} ({statics.Count(x => r.Types.Tables.ContainsKey(x.OwnerTable))} owners resolve to a MethodTable; " +
+			$"{statics.Count(x => x.ClassConstructor != 0 && r.IsManaged(x.ClassConstructor))} static constructors, {statics.Count(x => x.ClassConstructor != 0 && r.IsManaged(x.ClassConstructor) && !r.Names.ContainsKey(x.ClassConstructor))} of them not named otherwise)");
 		// Every address with a meaning, for tools that label a binary. Two consumers:
 		// "objcopy @symbols.objcopy <image> <copy>" puts the names back into the ELF symbol table,
 		// and ghidra/NaotImport.java reads labels.tsv together with the rehydrated data.
@@ -249,6 +258,10 @@ static partial class Commands
 		var labels = new List<(ulong Rva, string Kind, string Name)>();
 		labels.AddRange(r.Names.Values.Select(n => (n.Rva, "function", n.Name)));
 		labels.AddRange(r.Types.Tables.Values.Where(t => t.Name != null).Select(t => (t.Rva, "object", "MethodTable for " + t.Name)));
+		// Unnamed managed functions get a placeholder, so that a debugger does not attribute their
+		// code to the named function in front of them.
+		labels.AddRange(r.Functions.Where(f => f.Parent == 0 && r.IsManaged(f.Start) && !r.Names.ContainsKey(f.Start)).Select(f => (f.Start, "function", $"sub_{f.Start:x}")));
+		labels.AddRange(statics.Select(x => (x.Address, "object", annotator.Describe(x.Address))));
 		labels.AddRange(frozen.Select(o => (o.Rva, "object", annotator.Describe(o.Rva))));
 		labels.AddRange(annotator.Cells.Keys.Select(c => (c, "object", annotator.Describe(c))));
 		using (var w = new StreamWriter(Path.Combine(dir, "symbols.objcopy")))

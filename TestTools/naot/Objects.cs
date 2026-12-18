@@ -37,8 +37,54 @@ record Resource(string Assembly, string Name, ulong Rva, int Length);
 /// </summary>
 record FieldLocation(ulong OwnerTable, string Owner, string Name, string Type, string Storage, int Offset, ulong Address);
 
+/// <summary>Start of the static fields of one type; <see cref="Kind"/> is "non-GC", "GC" or "thread".</summary>
+record StaticsBase(ulong Address, ulong OwnerTable, string Kind, ulong ClassConstructor);
+
 static unsafe class Objects
 {
+	/// <summary>
+	/// Which type a block of static fields belongs to. Two tables know: the class constructor
+	/// context map (types with a lazily run static constructor; the constructor's address sits
+	/// right in front of the type's non-GC statics) and the statics table of generic instantiations.
+	/// </summary>
+	public static List<StaticsBase> ReadStatics(Recovery r)
+	{
+		var result = new List<StaticsBase>();
+		NativeHashtable.AllEntriesEnumerator Entries(RtrSection id)
+		{
+			var (start, end) = r.Mod[id];
+			return new NativeHashtable(new NativeParser(new NativeReader(r.Img.Mem + start, (uint)(end - start)), 0)).EnumerateAllEntries();
+		}
+		if (r.Mod.Has(RtrSection.CCtorContextMap))
+		{
+			var e = Entries(RtrSection.CCtorContextMap);
+			for (var p = e.GetNext(); !p.IsNull; p = e.GetNext())
+			{
+				ulong type = r.Types.ExternalReference(RtrSection.CommonFixupsTable, p.GetUnsigned());
+				ulong statics = r.Types.ExternalReference(RtrSection.CommonFixupsTable, p.GetUnsigned());
+				ulong cctor = r.Img.Contains(statics - 8, 8) && r.Img.PointerSlots.Contains(statics - 8) ? r.Img.U64(statics - 8) : 0;
+				result.Add(new StaticsBase(statics, type, "non-GC", cctor));
+			}
+		}
+		if (r.Mod.Has(RtrSection.StaticsInfoHashtable) && r.Mod.Has(RtrSection.NativeStatics))
+		{
+			var e = Entries(RtrSection.StaticsInfoHashtable);
+			for (var p = e.GetNext(); !p.IsNull; p = e.GetNext())
+			{
+				ulong type = r.Types.ExternalReference(RtrSection.NativeReferences, p.GetUnsigned());
+				// a bag: (kind, value) pairs up to kind 0
+				for (uint kind = p.GetUnsigned(); kind != 0; kind = p.GetUnsigned())
+				{
+					uint value = p.GetUnsigned();
+					string name = kind switch { 0x42 => "non-GC", 0x43 => "GC", 0x49 => "thread", _ => null };
+					if (name != null)
+						result.Add(new StaticsBase(r.Types.ExternalReference(RtrSection.NativeStatics, value), type, name, 0));
+				}
+			}
+		}
+		return result;
+	}
+
 	/// <summary>
 	/// Walks the frozen object region: objects lie back to back, each an object header, a
 	/// MethodTable pointer and the contents, so every object's size follows from its type.
