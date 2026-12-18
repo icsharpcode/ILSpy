@@ -58,6 +58,10 @@ namespace ICSharpCode.ILSpy.ReadyToRun
 		{
 		}
 
+		public void MarkDefinitionStart()
+		{
+		}
+
 		public void MarkFoldEnd()
 		{
 		}
