@@ -77,6 +77,8 @@ static partial class Commands
 		var missedSamples = new Dictionary<string, string>();
 		var disagreements = new List<string>();
 		var bySource = new SortedDictionary<CodeSource, (int Named, int Agree)>();
+		// Identical bodies are folded, so one address can carry several symbols; any of them is right.
+		var aliases = truth.AllSymbols.ToLookup(x => x.Rva, x => x.Name);
 		foreach (var (address, symbol) in truth.Symbols)
 		{
 			if (address < truthManaged.Rva || address >= truthManaged.Rva + truthManaged.Size)
@@ -101,10 +103,9 @@ static partial class Commands
 			if (generic > 0)
 				type = type[..generic];
 			string simpleType = Sanitize(type[(type.LastIndexOf('.') + 1)..]);
-			string sanitized = Sanitize(symbol);
-			bool ok = name.Source == CodeSource.VTableSlot
+			bool ok = type.StartsWith("<reflection>", StringComparison.Ordinal) ? symbol.Contains("<DynamicInvoke>") : aliases[address].Select(Sanitize).Any(sanitized => name.Source == CodeSource.VTableSlot
 				? sanitized.Contains(simpleType)
-				: sanitized.Contains(method) && sanitized.Contains(simpleType);
+				: sanitized.Contains(method) && sanitized.Contains(simpleType));
 			bySource.TryGetValue(name.Source, out var s);
 			bySource[name.Source] = (s.Named + 1, s.Agree + (ok ? 1 : 0));
 			if (ok)
@@ -126,6 +127,27 @@ static partial class Commands
 			var expected = truth.AllSymbols.Where(kv => kv.Name.StartsWith("_ZTV", StringComparison.Ordinal) && kv.Rva >= truthHydrated.Rva).Select(kv => (ulong)((long)kv.Rva + shift)).ToHashSet();
 			int found = expected.Count(r.Types.Tables.ContainsKey);
 			Console.WriteLine($"MethodTables: ground truth {expected.Count}, found {found}, missed {expected.Count - found}, extra {r.Types.Tables.Keys.Count(k => !expected.Contains(k))}");
+			int namedTables = 0, agreeTables = 0;
+			var wrong = new List<string>();
+			foreach (var (address, symbol) in truth.AllSymbols)
+			{
+				if (!symbol.StartsWith("_ZTV", StringComparison.Ordinal) || !r.Types.Tables.TryGetValue((ulong)((long)address + shift), out var mt) || mt.Name == null)
+					continue;
+				namedTables++;
+				// compare the simple name of the type (or of the generic definition / array element)
+				string simple = mt.Name;
+				int lt = simple.IndexOf('<');
+				if (lt > 0)
+					simple = simple[..lt];
+				simple = Sanitize(simple.TrimEnd('[', ']', ',', '*', '&'));
+				simple = simple[(simple.LastIndexOf('_', Math.Max(0, simple.Length - 2)) + 1)..];
+				if (Sanitize(symbol).Contains(simple) || Primitive(simple) is { } alias && symbol.Contains(alias))
+					agreeTables++;
+				else if (wrong.Count < 12)
+					wrong.Add($"    0x{mt.Rva:x8} {mt.Source,-9} {mt.Name}\n               truth: {symbol}");
+			}
+			Console.WriteLine($"  named {namedTables}; simple name agrees with the symbol for {agreeTables} ({100.0 * agreeTables / Math.Max(1, namedTables):f2}%)");
+			wrong.ForEach(Console.WriteLine);
 			foreach (var g in expected.Where(a => !r.Types.Tables.ContainsKey(a) && r.Img.Contains(a, 0x40)).GroupBy(r.Types.Explain).OrderByDescending(g => g.Count()).Take(8))
 				Console.WriteLine($"    {g.Count(),6} missed: {g.Key}  e.g. 0x{g.First():x}");
 		}
@@ -134,6 +156,10 @@ static partial class Commands
 			Console.WriteLine(d);
 	}
 
+	static string Primitive(string name) => name switch {
+		"Byte" => "UInt8", "SByte" => "Int8", "Boolean" => "Bool", "IntPtr" => "IntPtr", "UIntPtr" => "UIntPtr", _ => null,
+	};
+
 	static string Categorize(string symbol)
 	{
 		foreach (var marker in new[] { "<unbox>", "__unbox_", "unbox_", "__GenericLookupFromDict", "__GenericLookupFromType", "GenericLookup", "__InstantiatingStub", "Instantiating", "__DelegateThunk", "__Stub", "__RawCalliHelper", "__CalliMarshallingMethodThunk", "_DelegateInvoke", "__DynamicInvoke", "__PInvoke", "__StartupCodeMain", "__managed__", "__ValueTypeGetFieldHelper", "__GetFieldHelper", "__SetFieldHelper", "__Canon", "___c__", "_d__", "__b__", "__g__", "__cctor", "__ctor", "$" })
@@ -141,5 +167,87 @@ static partial class Commands
 				return "contains " + marker;
 		int sep = symbol.LastIndexOf("__", StringComparison.Ordinal);
 		return sep > 0 ? "method named " + symbol[(sep + 2)..] : "other";
+	}
+}
+
+static partial class Commands
+{
+	public static void Unnamed(Recovery r)
+	{
+		foreach (var t in r.Types.Tables.Values.Where(t => t.Name == null))
+			Console.WriteLine($"{t.Rva:x16} {t.KindName} flags={t.Flags:x8} size={t.BaseSize} vt={t.VTable.Length} if={t.Interfaces.Length} hash={t.Hash:x8} related={t.Related:x}");
+	}
+}
+
+static partial class Commands
+{
+	/// <summary>Escapes separators, control characters and unpaired surrogates, which string literals may contain.</summary>
+	static string Tsv(string s)
+	{
+		if (s == null)
+			return "";
+		var sb = new System.Text.StringBuilder(s.Length);
+		for (int i = 0; i < s.Length; i++)
+		{
+			char c = s[i];
+			if (char.IsHighSurrogate(c) && i + 1 < s.Length && char.IsLowSurrogate(s[i + 1]))
+				sb.Append(c).Append(s[++i]);
+			else if (c == '\\')
+				sb.Append("\\\\");
+			else if (c < ' ' || char.IsSurrogate(c) || c == 0x7f)
+				sb.Append($"\\u{(int)c:x4}");
+			else
+				sb.Append(c);
+		}
+		return sb.ToString();
+	}
+
+	/// <summary>Writes everything recovered as tab-separated tables, plus the embedded resources.</summary>
+	public static void Dump(Recovery r, string dir)
+	{
+		Directory.CreateDirectory(dir);
+		using (var w = new StreamWriter(Path.Combine(dir, "methods.tsv")))
+		{
+			w.WriteLine("rva\tsize\tsource\tassembly\ttype\tmember\tinstantiations");
+			foreach (var n in r.Names.Values)
+				w.WriteLine($"0x{n.Rva:x}\t{r.FunctionAt(n.Rva)?.Size}\t{n.Source}\t{n.Scope}\t{Tsv(n.Type)}\t{Tsv(n.Member)}\t{Tsv(n.Instantiations == null ? "" : string.Join(" | ", n.Instantiations.Distinct()))}");
+		}
+		using (var w = new StreamWriter(Path.Combine(dir, "types.tsv")))
+		{
+			w.WriteLine("rva\tkind\tbasesize\tsource\tname\tbase\tinterfaces\tvtable\trefoffsets");
+			string N(ulong a) => a == 0 ? "" : r.Types.Tables.TryGetValue(a, out var t) && t.Name != null ? t.Name : $"MT_{a:x}";
+			foreach (var t in r.Types.Tables.Values)
+				w.WriteLine($"0x{t.Rva:x}\t{t.KindName}\t{t.BaseSize}\t{t.Source}\t{Tsv(t.Name)}\t{Tsv(t.IsParameterized || t.IsArray ? "" : N(t.Related))}\t{Tsv(string.Join(" | ", t.Interfaces.Select(N)))}\t" +
+					string.Join(" ", t.VTable.Select(v => $"0x{v:x}")) + "\t" + string.Join(" ", t.RefOffsets));
+		}
+		var frozen = Objects.ReadFrozen(r);
+		using (var w = new StreamWriter(Path.Combine(dir, "strings.tsv")))
+		{
+			w.WriteLine("rva\tlength\ttext");
+			foreach (var o in frozen.Where(o => o.Text != null))
+				w.WriteLine($"0x{o.Rva:x}\t{o.Length}\t{Tsv(o.Text)}");
+		}
+		using (var w = new StreamWriter(Path.Combine(dir, "frozen-objects.tsv")))
+		{
+			w.WriteLine("rva\tsize\tlength\ttype");
+			foreach (var o in frozen.Where(o => o.Text == null))
+				w.WriteLine($"0x{o.Rva:x}\t{o.Size}\t{(o.Length < 0 ? "" : o.Length)}\t{Tsv(o.Type.Name)}");
+		}
+		var fields = Objects.ReadFields(r);
+		using (var w = new StreamWriter(Path.Combine(dir, "fields.tsv")))
+		{
+			w.WriteLine("owner\tname\ttype\tstorage\toffset\taddress");
+			foreach (var f in fields.OrderBy(f => f.Owner, StringComparer.Ordinal).ThenBy(f => f.Offset))
+				w.WriteLine($"{Tsv(f.Owner)}\t{Tsv(f.Name)}\t{Tsv(f.Type)}\t{f.Storage}\t{(f.Offset < 0 ? "" : f.Offset)}\t{(f.Address == 0 ? "" : $"0x{f.Address:x}")}");
+		}
+		var resources = Objects.ReadResources(r);
+		foreach (var res in resources)
+		{
+			string target = Path.Combine(dir, "resources", res.Assembly.Split(',')[0], res.Name.Replace('/', '_').Replace('\\', '_'));
+			Directory.CreateDirectory(Path.GetDirectoryName(target));
+			File.WriteAllBytes(target, r.Img.Span(res.Rva, res.Length).ToArray());
+		}
+		Console.WriteLine($"{dir}: {r.Names.Count} named code addresses, {r.Types.Tables.Count} types, {frozen.Count(o => o.Text != null)} strings, " +
+			$"{frozen.Count(o => o.Text == null)} other frozen objects, {fields.Count} field locations, {resources.Count} resources ({resources.Sum(x => (long)x.Length)} bytes)");
 	}
 }

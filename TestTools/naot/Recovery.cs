@@ -32,6 +32,8 @@ enum CodeSource
 	VTableSlot,
 	/// <summary>Static constructor or finalizer referenced from type data.</summary>
 	TypeData,
+	/// <summary>Invocation thunk a delegate type's GetThunk method hands out, identified by its switch index.</summary>
+	DelegateThunk,
 }
 
 sealed class CodeName
@@ -95,6 +97,7 @@ sealed unsafe class Recovery
 		r.ReadInvokeMap();
 		r.ReadExactInstantiations();
 		r.NameFromTypeData();
+		r.NameDelegateThunks();
 		return r;
 	}
 
@@ -199,8 +202,7 @@ sealed unsafe class Recovery
 			var method = new Handle(HandleType.Method, (int)p.GetUnsigned()).ToMethodHandle(Md.Reader);
 			ulong owner = Types.ExternalReference(RtrSection.CommonFixupsTable, p.GetUnsigned());
 			ulong entry = (flags & 0x20) != 0 ? Types.ExternalReference(RtrSection.CommonFixupsTable, p.GetUnsigned()) : 0;
-			if ((flags & 0x80) == 0)
-				p.GetUnsigned(); // invoke stub
+			ulong invokeStub = (flags & 0x80) == 0 ? Types.ExternalReference(RtrSection.CommonFixupsTable, p.GetUnsigned()) : 0;
 			string genericArgs = null;
 			if ((flags & 0x02) != 0)
 			{
@@ -210,6 +212,10 @@ sealed unsafe class Recovery
 				genericArgs = "<" + string.Join(",", args) + ">";
 			}
 			InvokeMapEntries++;
+			// One compiler-generated stub per signature shape marshals reflection arguments; it has
+			// no name of its own, so it is labeled with the first method found to use it.
+			if (invokeStub != 0 && !Names.ContainsKey(invokeStub))
+				Names[invokeStub] = new CodeName { Rva = invokeStub, Type = "<reflection>", Member = $"DynamicInvoke stub (e.g. for {TypeNameAt(owner)}.{Md.MethodSignature(method, genericArgs)})", Scope = "", Source = CodeSource.TypeData };
 			if (entry == 0)
 				continue;
 			AddName(entry, new CodeName { Type = TypeNameAt(owner), Member = Md.MethodSignature(method, genericArgs), Scope = ScopeOfTable(owner), Source = CodeSource.InvokeMap });
@@ -269,7 +275,8 @@ sealed unsafe class Recovery
 		{
 			if (mt.Name == null)
 				continue;
-			if (mt.Finalizer != 0)
+			// A type without a finalizer of its own points at the one it inherits.
+			if (mt.Finalizer != 0 && !(Types.Tables.TryGetValue(mt.Related, out var parent) && parent.Finalizer == mt.Finalizer))
 				AddName(mt.Finalizer, new CodeName { Type = mt.Name, Member = "Finalize()", Scope = ScopeOfTable(mt.Rva), Source = CodeSource.TypeData });
 			for (int i = 0; i < mt.VTable.Length; i++)
 			{
@@ -279,7 +286,9 @@ sealed unsafe class Recovery
 				ulong body = ResolveStub(slot);
 				if (Names.TryGetValue(body, out var known))
 				{
-					if (known.Source is CodeSource.StackTrace or CodeSource.InvokeMap)
+					// Only a body owned by this very type speaks for the slot: unrelated bodies end up
+					// in vtables too, when identical code was folded or a removed body was replaced.
+					if (known.Source is CodeSource.StackTrace or CodeSource.InvokeMap && (mt.Name == known.Type || mt.Name.StartsWith(known.Type + "<", StringComparison.Ordinal)))
 						slotNames.TryAdd(SlotKey(mt, i), known.Member);
 					if (mt.IsGeneric && known.Source == CodeSource.StackTrace && mt.Name.StartsWith(known.Type + "<", StringComparison.Ordinal))
 						(known.Instantiations ??= new List<string>()).Add(mt.Name);
@@ -303,6 +312,92 @@ sealed unsafe class Recovery
 		foreach (var f in Functions)
 			if (f.StubTarget != 0 && !Names.ContainsKey(f.Start) && Names.TryGetValue(f.StubTarget, out var target))
 				Names[f.Start] = new CodeName { Rva = f.Start, Type = target.Type, Member = target.Member + " [unboxing stub]", Scope = target.Scope, Source = CodeSource.UnboxingStub };
+	}
+
+	static readonly string[] ThunkNames = {
+		"InvokeMulticastThunk", "InvokeClosedStaticThunk", "InvokeOpenStaticThunk",
+		"InvokeInstanceClosedOverGenericMethodThunk", "InvokeOpenInstanceThunk", "InvokeObjectArrayThunk",
+	};
+
+	/// <summary>
+	/// Every delegate type overrides Delegate.GetThunk(int), the only virtual method System.Delegate
+	/// introduces. Its body is a switch over the thunk kind that returns the address of the matching
+	/// compiler-generated thunk, so walking the jump table names up to six thunks per delegate type.
+	/// </summary>
+	void NameDelegateThunks()
+	{
+		var byName = Types.Tables.Values.Where(t => t.Name is "System.Object" or "System.Delegate").ToLookup(t => t.Name);
+		if (byName["System.Object"].FirstOrDefault() is not { } obj || byName["System.Delegate"].FirstOrDefault() is not { } del || del.VTable.Length != obj.VTable.Length + 1)
+			return;
+		int slot = obj.VTable.Length;
+		var seen = new HashSet<ulong>();
+		foreach (var mt in Types.Tables.Values)
+		{
+			if (mt.Name == null || mt.VTable.Length <= slot || mt == del || !DerivesFrom(mt, del))
+				continue;
+			ulong getThunk = mt.VTable[slot];
+			if (!seen.Add(getThunk) || FunctionAt(getThunk) is not { } f || f.Start != getThunk)
+				continue;
+			if (!Names.TryGetValue(getThunk, out var known) || known.Source is CodeSource.VTableSlot or CodeSource.VTableOverride)
+				Names[getThunk] = new CodeName { Rva = getThunk, Type = mt.Name, Member = "GetThunk(System.Int32)", Scope = ScopeOfTable(mt.Rva), Source = CodeSource.VTableOverride };
+			var thunks = ThunkTargets(f);
+			for (int i = 0; i < thunks.Length && i < ThunkNames.Length; i++)
+				if (thunks[i] != 0 && !Names.ContainsKey(thunks[i]) && FunctionAt(thunks[i])?.Start == thunks[i])
+					Names[thunks[i]] = new CodeName { Rva = thunks[i], Type = mt.Name, Member = ThunkNames[i], Scope = ScopeOfTable(mt.Rva), Source = CodeSource.DelegateThunk };
+		}
+	}
+
+	bool DerivesFrom(MethodTable mt, MethodTable ancestor)
+	{
+		for (int guard = 0; guard < 64 && mt != null; guard++)
+		{
+			if (mt == ancestor)
+				return true;
+			if (mt.IsParameterized || mt.IsArray || mt.Related == 0)
+				return false;
+			Types.Tables.TryGetValue(mt.Related, out mt);
+		}
+		return false;
+	}
+
+	/// <summary>
+	/// Decodes "cmp index, max; ja; lea table; mov off, [table+index*4]; lea base; add; jmp" and
+	/// returns what each case loads into the return register (0 where a case returns null).
+	/// </summary>
+	ulong[] ThunkTargets(Function f)
+	{
+		var decoder = Iced.Intel.Decoder.Create(64, new Iced.Intel.ByteArrayCodeReader(Img.Span(f.Start, (int)f.Size).ToArray()), f.Start);
+		int max = -1;
+		ulong table = 0, anchor = 0;
+		while (decoder.IP < f.End && anchor == 0)
+		{
+			decoder.Decode(out var instr);
+			if (instr.Mnemonic == Iced.Intel.Mnemonic.Cmp && instr.Op1Kind is Iced.Intel.OpKind.Immediate8to32 or Iced.Intel.OpKind.Immediate32 && max < 0)
+				max = (int)instr.Immediate32;
+			else if (instr.Mnemonic == Iced.Intel.Mnemonic.Lea && instr.IsIPRelativeMemoryOperand)
+			{
+				if (table == 0)
+					table = instr.IPRelativeMemoryAddress;
+				else
+					anchor = instr.IPRelativeMemoryAddress;
+			}
+			else if (instr.FlowControl is Iced.Intel.FlowControl.Return or Iced.Intel.FlowControl.IndirectBranch)
+				break;
+		}
+		if (max is < 0 or > 16 || anchor == 0 || Img.IsCode(table) || !Img.Contains(table, (ulong)(max + 1) * 4))
+			return Array.Empty<ulong>();
+		var result = new ulong[max + 1];
+		for (int i = 0; i <= max; i++)
+		{
+			ulong target = (ulong)((long)anchor + Img.I32(table + (ulong)i * 4));
+			if (target < f.Start || target >= f.End)
+				return Array.Empty<ulong>();
+			var at = Iced.Intel.Decoder.Create(64, new Iced.Intel.ByteArrayCodeReader(Img.Span(target, (int)(f.End - target)).ToArray()), target);
+			at.Decode(out var first);
+			if (first.Mnemonic == Iced.Intel.Mnemonic.Lea && first.IsIPRelativeMemoryOperand && first.Op0Register == Iced.Intel.Register.RAX)
+				result[i] = first.IPRelativeMemoryAddress;
+		}
+		return result;
 	}
 
 	/// <summary>The named method a code address belongs to, following funclets to their method.</summary>

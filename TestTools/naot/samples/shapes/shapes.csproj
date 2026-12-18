@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Small Native AOT subject with known content, built in several hardening variants to see
+       what each switch removes from the image. Not part of any solution. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <PublishAot>true</PublishAot>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <StripSymbols>false</StripSymbols>
+    <IlcGenerateMapFile>true</IlcGenerateMapFile>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Variant)' == 'nostacktrace'">
+    <StackTraceSupport>false</StackTraceSupport>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Variant)' == 'hardened'">
+    <StackTraceSupport>false</StackTraceSupport>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <DebuggerSupport>false</DebuggerSupport>
+    <OptimizationPreference>Size</OptimizationPreference>
+    <IlcFoldIdenticalMethodBodies>true</IlcFoldIdenticalMethodBodies>
+    <EventSourceSupport>false</EventSourceSupport>
+  </PropertyGroup>
+
+</Project>

@@ -330,7 +330,12 @@ sealed unsafe class TypeRecovery
 			if (mt.Source != NameSource.None || mt.IsGeneric || mt.IsParameterized || mt.IsFunctionPointer || mt.IsArray)
 				continue;
 			if (!byHash.TryGetValue(mt.Hash, out var candidates))
+			{
+				// The placeholder for "any reference type" in shared generic code is not in the metadata.
+				if (mt.Hash == (uint)NameHash("System.__Canon") && mt.VTable.Length == 0)
+					(mt.Name, mt.Source) = ("System.__Canon", NameSource.Hash);
 				continue;
+			}
 			var matching = candidates.Where(c => KindMatches(mt, c)).ToList();
 			if (matching.Count == 0)
 				continue;

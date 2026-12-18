@@ -17,6 +17,8 @@ if (args.Length < 2)
 	Console.Error.WriteLine("""
 		usage: naot <command> <image> [args]
 		  info     <image>                  module header, sections, recovery summary
+		  dump     <image> <dir>            write methods, types, strings, fields as TSV and extract resources
+		  disasm   <image> <name> [max]     annotated disassembly of the methods whose name contains <name>
 		  score    <image> <unstripped>     compare recovered names with the symbols of an unstripped build
 		""");
 	return 2;
@@ -26,6 +28,15 @@ switch (args[0])
 {
 	case "info":
 		Commands.Info(Recovery.Load(args[1]));
+		return 0;
+	case "dump":
+		Commands.Dump(Recovery.Load(args[1]), args[2]);
+		return 0;
+	case "disasm":
+		Commands.Disasm(Recovery.Load(args[1]), args[2], args.Length > 3 ? int.Parse(args[3]) : 5);
+		return 0;
+	case "unnamed":
+		Commands.Unnamed(Recovery.Load(args[1]));
 		return 0;
 	case "score":
 		Commands.Score(Recovery.Load(args[1]), Image.Load(args[2]));

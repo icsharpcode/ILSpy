@@ -250,3 +250,240 @@ independent implementations agree on the format. So the plan is not "discover a 
 4. Produce something **ILSpy-shaped** rather than labels for a disassembler.
 5. Chain a native decompiler (Ghidra) behind it and see what the bodies look like once every
    call target and type has a name.
+
+### 2.7 Addendum: deep read of the closest prior art (agent report, 10:38)
+
+A fifth research agent read the source of the tools closest to what I was about to build. Its
+findings changed how I describe my own work, so they belong here rather than in a footnote.
+
+| Tool | What it does beyond "names from the stack trace map" | Limits |
+|---|---|---|
+| [NAOTomy](https://github.com/tom9011/NAOTomy) (2026-12, MIT) | Same join as below (TypeMap + InvokeMap + stack trace map + FieldAccessMap + name hash), vtable and sealed-vtable slot attribution, frozen strings, and **dummy ECMA-335 assemblies** per scope with re-encoded custom attributes and `[Address]` attributes. Verified against the MSVC linker map. | win-x64 PE only, .NET 10/11 only, no rehydration |
+| [aot-atlas](https://github.com/SUT0L/aot-atlas) (2026-09, no license) | The deepest one: unwind trailer, EH clauses, full GcInfo decoder (differentially tested against the runtime's), generic dictionaries via NativeLayout, control flow with receiver tracking, startup-code interpretation to find the managed range and the classlib helper table. | PE x64 only; no accuracy numbers; code cannot be reused |
+| [Corvus](https://github.com/Albasha0x0/Corvus) (2026-10, Apache-2.0) | The only one that claims ELF and Mach-O with rehydration. Finds .NET 10 dispatch cells without a table (cluster of tagged relative pointers). | Mostly read from doc comments |
+| [disrobe](https://github.com/1-3-7/disrobe) (2026-05, Rust) | Applies ELF relative relocations, extracts resources, lifts leaf methods to pseudo-C with managed signatures, mines constructors for field offsets. | No rehydration seen; ELF tests are synthetic |
+| [dotsider](https://github.com/willibrandon/dotsider) (2026-07, MIT) | Created *because of* ILSpy #3649; clean-room metadata reader for .NET 8-11, rehydrates literal data only. | Names and strings only |
+
+Lessons:
+
+- **MethodTable discovery differs everywhere else.** All of these start from roots (TypeMap,
+  InvokeMap, generics hashtable...) and crawl pointers. Nobody scans for the TypeManager
+  indirection field as I do in 3.4. The crawl cannot find a type nothing points at; the scan can.
+- **The name hash changed in .NET 11** from `Hash("Ns.Name")` to `Hash(ns) ^ Hash(name)`, and the
+  header rows from 24 to 16 bytes. My harness is .NET 8-10 only; this is where it would break.
+- **Nobody writes symbols back** into the binary or generates PDB/DWARF, and **nobody lifts to IL
+  or C#**. ILSpy #3649 stalled exactly on "which PDB format, for which consumer?".
+- The one idea that names code the maps omit is the *donor* approach of the malware analysts
+  (FLIRT/WARP/instruction signatures built from a reference build with symbols).
+- "REA" from the prompt is almost certainly [morluto/rea](https://github.com/morluto/rea), which
+  wraps Washi's Ghidra plugin and explicitly does not claim C# reconstruction.
+
+## 3. Experiments (10:20 - ...)
+
+Everything below is reproducible with `TestTools/naot` (a console app, run by hand):
+
+```
+naot info   <image>              header, sections, recovery summary
+naot dump   <image> <dir>        methods / types / strings / frozen objects / fields as TSV, resources as files
+naot disasm <image> <name>       annotated disassembly
+naot score  <image> <unstripped> compare with the symbols of an unstripped build of the same code
+```
+
+### 3.1 Ground truth, or: how to know that a recovered name is right
+
+A recovery tool that prints 40,000 names looks impressive and proves nothing. I needed an oracle.
+
+- The published `ilspycmd` 11.3.0.10298 (linux-x64) is the *subject*: stripped, 20.8 MB, exactly
+  one symbol (`DotNetRuntimeDebugHeader`).
+- I rebuilt the same commit (`fd0a28d0f`) with the same ILCompiler (10.0.16) in a Fedora container,
+  with `StripSymbols=false`, a map file and an mstat file. The `__managedcode` section of my build
+  has exactly the size of the published one (0x92fac6 bytes) and differs only in rip-relative
+  displacements, so offsets within managed code line up 1:1. ILC is deterministic enough for that.
+- `objcopy --strip-debug --strip-unneeded` of my build gives a second stripped subject whose data
+  sections line up with the unstripped twin as well (needed to score MethodTables: `.hydrated`
+  differs by 64 bytes between the published binary and my build).
+- `score` then walks the ELF symbols of the unstripped twin: is there a recovered name at this
+  address, and do its type and method name occur in the mangled symbol?
+
+Lesson: the build had three traps unrelated to NativeAOT (lock files need the RID switch; Roslyn
+strong-name signing needs SHA-1, which the container's crypto policy forbids; a leftover
+zero-byte DLL after a crash). An oracle costs an hour, and it was the best hour spent.
+
+### 3.2 Loading a stripped ELF: relocations first, then rehydration
+
+A NativeAOT ELF is a PIE. Two things stand between the file and readable data:
+
+1. `R_X86_64_RELATIVE` relocations (5,176 of them) - the loader maps the segments and applies them.
+2. **Dehydrated data.** Almost everything with pointers in it (MethodTables, frozen objects,
+   dispatch cells; 5.8 MB) is *not in the file*. Section 207 holds a 2.9 MB command stream that
+   the startup code replays into the zero-filled `.hydrated` section: `Copy`, `ZeroFill`,
+   `PtrReloc`, `RelPtr32Reloc` and two inline variants, with a fixup table behind the stream.
+
+Replaying it takes about 40 lines. The by-product matters more than the bytes: **the set of
+locations where a pointer was written** (relocation targets plus rehydration relocs). That set is
+what makes the next steps reliable.
+
+The module header (`RTR\0`, version 16.0 = .NET 10) is found by a signature scan over data
+sections; 34 section rows give the address of every table used below.
+
+### 3.3 The cheap 93%: stack trace map joined with embedded metadata
+
+Section 327 maps code addresses to method handles; section 313 is the `Internal.Metadata.NativeFormat`
+blob (1.16 MB, 71 assemblies with versions, 5,441 type definitions). I copied the runtime's own
+MIT-licensed reader instead of writing one (`TestTools/naot/vendor/runtime`).
+
+Result on ilspycmd: **43,855 method bodies** with declaring type, name, full signature and
+assembly, in about a second. That alone names 86.7% of the 50,588 function symbols.
+
+What the map leaves out, and why:
+
+- methods that are already in the reflection invoke map (they are found there instead),
+- bodies folded into an identical one,
+- everything compiler-generated: unboxing stubs, delegate thunks, reflection invoke stubs.
+
+### 3.4 Types: 35,081 of 35,081 MethodTables, 0 false positives
+
+There is no table of all MethodTables. The TypeMap covers only the 5,172 types that have metadata;
+ilspycmd has 35,081 (generic instantiations, arrays, canonical forms).
+
+My approach: every MethodTable has, behind its vtable and interface list, a relative pointer to the
+module's TypeManager indirection cell (section 204). So: for every 8-aligned address in `.hydrated`,
+compute where that field would be from the vtable and interface counts, and check whether it
+points at the cell.
+
+The first version found 35,081 real ones **plus garbage** (an "interface" with 60,000 vtable
+slots, which then mis-named thousands of functions as its virtual methods). The second version
+required every vtable entry to be a code pointer and rejected 23,485 real ones. Two facts I had to
+learn from the rejects:
+
+- the vtable slot of a generic instantiation can hold a pointer to its **generic dictionary**
+  (data, not code),
+- interface slots may legitimately be null.
+
+The rule that works: every non-null related-type, vtable and interface entry must sit **on a
+location where a pointer was written** (3.2), and candidates that reference a non-MethodTable are
+removed until nothing changes. Scored against the `_ZTV*` symbols of the unstripped twin:
+found 35,081, missed 0, extra 0.
+
+Naming them:
+
+| Source | Count | How |
+|---|---|---|
+| TypeMap | 5,172 | MethodTable -> metadata handle |
+| Composed | 29,898 | generic definition + arguments, array/pointer/byref + element, all read from the MethodTable itself |
+| Name hash | 1 | `System.__Canon`, which has no metadata; the stored hash equals the hash of the name |
+| unnamed | 10 | types with neither metadata nor structure, e.g. `StepLimitReachedException` (only ever thrown), `Boxed_TypedReference` |
+
+Every named type agrees with its symbol (35,071 of 35,071). The stored name hash agrees with the
+hash computed from the metadata name for all 5,172 TypeMap entries, so the hash is an independent
+check of the TypeMap, not just a fallback.
+
+Besides the name, each MethodTable gives: base type, interface list, instance size, GC reference
+offsets (from the GCDesc in front of it), vtable with code addresses, sealed vtable, dispatch map
+(interface slot -> implementing slot), finalizer.
+
+### 3.5 From 93% to 99.99%: naming the code the maps omit
+
+Each step was driven by the list of "not recovered" symbols that `score` prints.
+
+| Step | Source of the name | Bodies |
+|---|---|---|
+| Reflection invoke map (306) | entry point of reflection-callable methods, with exact generic arguments | 1,956 |
+| Unwind data | An unboxing stub's LSDA has an "associated data" pointer to the method it forwards to | 1,679 |
+| VTable slots | A slot's method name is known if *any* override in the hierarchy is named: the introducing ancestor and slot index identify the method | 1,338 |
+| Delegate thunks | Every delegate type overrides `Delegate.GetThunk(int)`, the only virtual `System.Delegate` adds. Its body is a `switch` compiled to a jump table whose cases return the six thunk addresses. Decode the table, name the thunks by index | 1,274 |
+| Type data | finalizers; reflection `DynamicInvoke` stubs (labeled with a method that uses them) | 484 |
+
+Final score, stripped twin against its symbols:
+
+```
+ground truth: 50588 distinct symbol addresses in managed code
+  recovered a name for 50584 (99.99%); name agrees with the symbol for 50516 (99.87% of named)
+MethodTables: ground truth 35081, found 35081, missed 0, extra 0
+```
+
+The 68 "disagreements" are mangling aliases (`System.Byte` is `UInt8` in ILC's mangling). The four
+unnamed bodies are `__StartupCodeMain`, `MainMethodWrapper` and two folded constructors. On the
+published binary the same run attributes 56,517 of 56,521 unwind ranges (methods plus their
+catch/finally funclets) and 100.0% of the 9.19 MB of managed code to a named method.
+
+Mistakes worth recording:
+
+- Propagating slot names blindly named every delegate's `GetThunk` after `ThrowBodyRemoved()`,
+  because folding puts unrelated bodies into the same slot of sibling types. A name only speaks
+  for a slot if the named body belongs to the type that owns the vtable.
+- Inherited vtable slots and inherited finalizers must not be attributed to the derived type.
+- The scorer itself was wrong twice (it kept one symbol per address although folded bodies carry
+  several; it compared `.hydrated` offsets across two builds that differ by 64 bytes). A wrong
+  oracle is worse than none - both showed up as implausible numbers, not as crashes.
+
+### 3.6 Everything that is not a method name
+
+`naot dump` on the published ilspycmd:
+
+| What | Count | Source |
+|---|---|---|
+| String literals | 10,136 | frozen object region (206): walk object by object, size from the MethodTable |
+| Other frozen objects | 5,504 | same walk: 430 `RuntimeType`, 308 preallocated delegates, arrays, boxed constants |
+| Embedded resources | 11 files, 157,979 bytes | sections 324/325; e.g. the Mermaid HTML template of ILSpyX, byte-identical |
+| Field locations | 368 | FieldAccessMap (309): offset of instance fields, statics base of static fields |
+| Interface call sites | 20,443 dispatch cells | no table in .NET 10: a cell is a pointer to the resolver stub followed by a tagged relative pointer to the interface MethodTable; the slot number terminates each run |
+| Interface slot names | 597 | dispatch maps: the name of the implementing method names the interface slot |
+| EH clauses | per method | LSDA: try range, handler funclet, caught type as MethodTable |
+
+Only 368 fields have a location because the field map covers reflection-visible fields only. The
+metadata has *names and types* for many more fields, but no offsets; the GC descriptor says which
+offsets hold references. Field layout is where real guessing would start.
+
+### 3.7 Reading a method body
+
+With all of the above, a disassembly reads very differently. `naot disasm` on a small sample
+(`TestTools/naot/samples/shapes`), stripped binary, nothing but the image as input:
+
+```
+; Shapes.Program.TotalArea(System.Collections.Generic.IEnumerable`1<Shapes.IShape>,Shapes.Verbosity)
+;   try 0x12f928..0x12f9c6 -> handler 0x12f9e2 kind 1
+  lea     r11, [rel 173060h]     ; interface System.Collections.Generic.IEnumerable`1<Shapes.IShape> slot 1 = GetEnumerator()
+  call    qword [r11]
+  ...
+  lea     r11, [rel 172D00h]     ; interface System.Collections.IEnumerator slot 0 = MoveNext()
+  call    qword [r11]
+  ...
+  lea     rsi, [rel 17B5B8h]     ; typeof Shapes.Rectangle
+  cmp     [r15], rsi
+  je      short 000000000012F965h
+  lea     rsi, [rel 16EC68h]     ; "circle"
+  jmp     short 000000000012F96Ch
+  lea     rsi, [rel 170110h]     ; "rectangle"
+  lea     rdi, [rel 16E3F0h]     ; "adding "
+  call    00000000000E5DD0h      ; System.String.Concat(System.String,System.String)
+  call    00000000000DF840h      ; System.Console.WriteLine(System.String)
+  ...
+  movsd   xmm0, [r15+10h]
+  mulsd   xmm0, [r15+18h]        ; Rectangle.Area() inlined: width * height
+```
+
+This is also the honest picture of what a "decompiler" would face: the `foreach` is there, the
+`finally` is there, the strings are there - but `shape.Name` and `shape.Area()` are gone. The
+compiler proved that only `Circle` and `Rectangle` implement `IShape`, replaced both interface
+calls by a type check and inlined the bodies. The source-level structure is not in the binary
+any more; no amount of metadata brings it back.
+
+### 3.8 What a developer can take away: the hardening variants
+
+The sample was built three ways and scored against its own symbols:
+
+| Variant | Method names | MethodTables found / named | String literals |
+|---|---|---|---|
+| default | 2,627 of 2,629 (99.9%) | 1,059 / 1,055 | 765 |
+| `StackTraceSupport=false` | 536 of 2,305 (23.3%), mostly "type + slot number" | 1,013 / 1,008 | - |
+| the above + `UseSystemResourceKeys`, `DebuggerSupport=false`, size optimization, body folding | 569 of 2,416 (23.6%) | 989 / 984 | 763 |
+
+- `StackTraceSupport=false` empties the stack trace map (4 bytes) and with it almost all method
+  names. What remains are entry points of reflection-visible methods and "virtual slot n of type T".
+- **Type names, base types, interfaces, instance sizes and GC layouts survive every switch**: the
+  hardened binary still names `Shapes.Circle : Shapes.Shape, Shapes.IShape`, 32 bytes, one
+  reference at offset 8, and `Shapes.Registry<string, Shapes.Shape>`.
+- String literals survive everything. `"shapes-demo: the quick brown fox"` is a `const` and sits
+  in the frozen region of all three.
+- `Main` stays named in all variants (it is in the invoke map).
