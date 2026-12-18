@@ -263,8 +263,13 @@ namespace ICSharpCode.ILSpy.ReadyToRun
 							}
 							else if (result.readyToRunReader.OwnerCompositeExecutable != null)
 							{
-								string compositeModuleName = Path.GetFileNameWithoutExtension(result.readyToRunReader.OwnerCompositeExecutable);
-								PEFile compositeFile = assembly.GetAssemblyResolver().ResolveModule(assembly.GetMetadataFileOrNull(), compositeModuleName) as PEFile;
+								string compositeFileName = Path.GetFileName(result.readyToRunReader.OwnerCompositeExecutable);
+								var resolver = assembly.GetAssemblyResolver();
+								var mainModule = assembly.GetMetadataFileOrNull();
+								// Modules on disk resolve by file name, while modules in a single-file bundle
+								// resolve by name without the ".dll" extension.
+								PEFile compositeFile = (resolver.ResolveModule(mainModule, compositeFileName)
+									?? resolver.ResolveModule(mainModule, Path.GetFileNameWithoutExtension(compositeFileName))) as PEFile;
 								if (compositeFile == null)
 								{
 									result.readyToRunReader = null;
@@ -273,7 +278,7 @@ namespace ICSharpCode.ILSpy.ReadyToRun
 								else
 								{
 									ReadOnlyMemory<byte> compositeContent = compositeFile.Reader.GetEntireImage().GetContent().AsMemory();
-									result.compositeReadyToRunReader = new ReadyToRunReader(new ReadyToRunAssemblyResolver(assembly), compositeModuleName, compositeContent);
+									result.compositeReadyToRunReader = new ReadyToRunReader(new ReadyToRunAssemblyResolver(assembly), compositeFile.FileName, compositeContent);
 								}
 
 							}
