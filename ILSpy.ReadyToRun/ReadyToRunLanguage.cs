@@ -316,7 +316,11 @@ namespace ICSharpCode.ILSpy.ReadyToRun
 
 			public IAssemblyMetadata FindAssembly(string simpleName, string parentFile)
 			{
-				return GetAssemblyMetadata(assemblyResolver.ResolveModule(loadedAssembly.GetMetadataFileOrNull(), simpleName));
+				var mainModule = loadedAssembly.GetMetadataFileOrNull();
+				// Modules on disk resolve by file name, while modules in a single-file bundle
+				// resolve by name without the ".dll" extension.
+				return GetAssemblyMetadata(assemblyResolver.ResolveModule(mainModule, simpleName + ".dll")
+					?? assemblyResolver.ResolveModule(mainModule, simpleName));
 			}
 
 			private IAssemblyMetadata GetAssemblyMetadata(MetadataFile module)
