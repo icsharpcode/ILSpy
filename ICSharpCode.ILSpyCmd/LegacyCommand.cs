@@ -75,7 +75,7 @@ Examples:
 		public static async Task<int> InvokeAsync(string[] args)
 		{
 			var command = new LegacyCommand();
-			ParseResult result = command.Parse(command.PrepareForTokenizer(command.RewriteAttachedPdbFile(args)), new ParserConfiguration {
+			ParseResult result = command.Parse(command.PrepareForTokenizer(args), new ParserConfiguration {
 				// -il, -lv, -ds, -genpdb and -usepdb are aliases in their own right, and -pd is a
 				// mistake, not -p -d.
 				EnablePosixBundling = false,
@@ -240,25 +240,21 @@ Examples:
 
 		/// <summary>
 		/// "-usepdb:file", "-usepdb=file" and the long spellings become the hidden file option, with
-		/// the delimiter kept. Every other token stays as it is, including a bare "-usepdb" that
-		/// follows an option taking a value: that is the option's value, as it always was.
+		/// the delimiter kept. Every other token stays as it is, including a bare "-usepdb".
 		/// </summary>
-		string[] RewriteAttachedPdbFile(string[] args)
+		string RewriteAttachedPdbFile(string arg)
 		{
-			string[] spellings = [usePdb.Name, .. usePdb.Aliases];
-			return args.Select(arg => {
-				foreach (string spelling in spellings)
-				{
-					if (arg.Length > spelling.Length && arg.StartsWith(spelling, StringComparison.Ordinal) && arg[spelling.Length] is ':' or '=')
-						return usePdbFile.Name + arg[spelling.Length..];
-				}
-				return arg;
-			}).ToArray();
+			foreach (string spelling in usePdb.Aliases.Append(usePdb.Name))
+			{
+				if (arg.Length > spelling.Length && arg.StartsWith(spelling, StringComparison.Ordinal) && arg[spelling.Length] is ':' or '=')
+					return usePdbFile.Name + arg[spelling.Length..];
+			}
+			return arg;
 		}
 
 		/// <summary>
-		/// Respells the three kinds of token that System.CommandLine's tokenizer would read
-		/// differently from what they say, so that each one keeps its plain meaning.
+		/// Respells the tokens that System.CommandLine's tokenizer would read differently from
+		/// what they say, so that each one keeps its plain meaning.
 		/// </summary>
 		string[] PrepareForTokenizer(string[] args)
 		{
@@ -271,8 +267,10 @@ Examples:
 			var prepared = new List<string>(args.Length + 1) { Name };
 			bool onlyBracketedSoFar = true;
 			bool isOptionValue = false;
-			foreach (string arg in args)
+			foreach (string token in args)
 			{
+				// The token after an option that takes a value is that value, however it is spelled.
+				string arg = isOptionValue ? token : RewriteAttachedPdbFile(token);
 				if (onlyBracketedSoFar && arg.StartsWith('[') && arg.EndsWith(']'))
 				{
 					// "[name]" ahead of every other token is a directive, and one the command does
@@ -282,6 +280,15 @@ Examples:
 					continue;
 				}
 				onlyBracketedSoFar = false;
+				if (isOptionValue && arg.Length > 0)
+				{
+					// On its own, a value such as "-t=x" or "--" is read as an option with a value
+					// of its own or as the end of the options. Attached to its option, it is split
+					// off at the first delimiter and not read any further.
+					prepared[^1] += "=" + arg;
+					isOptionValue = false;
+					continue;
+				}
 				if (!isOptionValue && arg.Length > 1 && arg[^1] is ':' or '=' && valueOptions.Contains(arg[..^1]))
 				{
 					// "-o=" and "-o:" attach an empty value. The tokenizer drops it, and the option
@@ -290,7 +297,7 @@ Examples:
 					prepared.Add("");
 					continue;
 				}
-				// The token after an option that takes a value is that value and stays as it is.
+				// An empty value after its option stays a token of its own: attached, it is dropped.
 				isOptionValue = !isOptionValue && valueOptions.Contains(arg);
 				prepared.Add(arg);
 			}

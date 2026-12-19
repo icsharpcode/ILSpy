@@ -226,15 +226,20 @@ namespace ICSharpCode.ILSpyCmd.Tests
 
 		/// <summary>
 		/// The token after an option that takes a value is that value, whatever it looks like:
-		/// here "-usepdb" is the type name asked for, not the PDB switch.
+		/// each of these is the type name asked for, not a switch, not an option with an attached
+		/// value and not the end of the options.
 		/// </summary>
-		[Test]
-		public async Task OptionValueMayLookLikeAnOption()
+		[TestCase("-usepdb")]
+		[TestCase("-usepdb:x")]
+		[TestCase("-o=x")]
+		[TestCase("--type=x")]
+		[TestCase("--")]
+		public async Task OptionValueMayLookLikeAnOption(string value)
 		{
-			var result = await RunAsync(testAssemblyPath, "-t", "-usepdb");
+			var result = await RunAsync(testAssemblyPath, "-t", value);
 
 			Assert.That(result.ExitCode, Is.EqualTo(ProgramExitCodes.EX_DATAERR), result.Error);
-			Assert.That(result.Error, Does.Contain("'-usepdb'"));
+			Assert.That(result.Error, Does.Contain("'" + value + "'"));
 		}
 
 		/// <summary>An empty value attached with '=' or ':' is the option's value, not a missing one.</summary>
