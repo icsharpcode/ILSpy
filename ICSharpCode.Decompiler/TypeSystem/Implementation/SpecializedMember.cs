@@ -89,16 +89,15 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 				if (result != null)
 					return result;
 				IType definitionDeclaringType = baseMember.DeclaringType;
-				ITypeDefinition definitionDeclaringTypeDef = definitionDeclaringType as ITypeDefinition;
-				if (definitionDeclaringTypeDef != null && definitionDeclaringType.TypeParameterCount > 0)
+				if (definitionDeclaringType is ITypeDefinitionOrUnknown && definitionDeclaringType.TypeParameterCount > 0)
 				{
 					if (substitution.ClassTypeArguments != null && substitution.ClassTypeArguments.Count == definitionDeclaringType.TypeParameterCount)
 					{
-						result = new ParameterizedType(definitionDeclaringTypeDef, substitution.ClassTypeArguments);
+						result = new ParameterizedType(definitionDeclaringType, substitution.ClassTypeArguments);
 					}
 					else
 					{
-						result = new ParameterizedType(definitionDeclaringTypeDef, definitionDeclaringTypeDef.TypeParameters).AcceptVisitor(substitution);
+						result = new ParameterizedType(definitionDeclaringType, definitionDeclaringType.TypeParameters).AcceptVisitor(substitution);
 					}
 				}
 				else if (definitionDeclaringType != null)
