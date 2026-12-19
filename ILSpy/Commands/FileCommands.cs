@@ -37,6 +37,7 @@ using ICSharpCode.ILSpy.NuGetFeeds;
 using ICSharpCode.ILSpy.Processes;
 using ICSharpCode.ILSpy.TreeNodes;
 using ICSharpCode.ILSpy.Views;
+using ICSharpCode.ILSpyX.FileLoaders;
 
 namespace ICSharpCode.ILSpy.Commands
 {
@@ -69,7 +70,7 @@ namespace ICSharpCode.ILSpy.Commands
 				AllowMultiple = true,
 				FileTypeFilter = new[] {
 					new FilePickerFileType(".NET assemblies") {
-						Patterns = new[] { "*.dll", "*.exe", "*.winmd", "*.wasm" },
+						Patterns = InputPathExpander.LoadableExtensions.Select(extension => "*" + extension).ToArray(),
 					},
 					new FilePickerFileType("NuGet packages") { Patterns = new[] { "*.nupkg" } },
 					new FilePickerFileType("Portable PDB") { Patterns = new[] { "*.pdb" } },
