@@ -71,6 +71,10 @@ namespace ICSharpCode.ILSpyCmd
 			return LegacyCommand.InvokeAsync(args);
 		}
 
+		/// <summary>
+		/// The input files as absolute paths, with wildcard patterns already replaced by the
+		/// files they match.
+		/// </summary>
 		public string[] InputAssemblyNames { get; set; } = Array.Empty<string>();
 
 		public string OutputDirectory { get; set; }
@@ -175,7 +179,7 @@ namespace ICSharpCode.ILSpyCmd
 			foreach (string file in InputAssemblyNames)
 			{
 				if (!File.Exists(file))
-					return $"File '{file}' does not exist!";
+					return $"File '{EscapeControlChars(file)}' does not exist!";
 			}
 			if (!string.IsNullOrEmpty(InputPDBFile.Value) && !File.Exists(InputPDBFile.Value))
 				return $"File '{InputPDBFile.Value}' does not exist!";
@@ -194,6 +198,15 @@ namespace ICSharpCode.ILSpyCmd
 					return "--dump-package cannot be used unless --outputdir is also specified";
 			}
 			return FindOutputCollision();
+		}
+
+		/// <summary>
+		/// A file name comes from the file system, and a wildcard pattern can match names the
+		/// user did not type. Its control characters reach a terminal on standard error as \uXXXX.
+		/// </summary>
+		internal static string EscapeControlChars(string value)
+		{
+			return ControlCharEscaping.EscapeControlCharsIfNeeded(value, StderrIsTerminal);
 		}
 
 		/// <summary>
