@@ -274,8 +274,9 @@ namespace ICSharpCode.Decompiler.Documentation
 			}
 		}
 
-		static readonly string referenceAssembliesPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), @"Reference Assemblies\Microsoft\\Framework");
-		static readonly string frameworkPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), @"Microsoft.NET\Framework");
+		// Null on a host without a .NET Framework installation.
+		static readonly string referenceAssembliesPath = UniversalAssemblyResolver.GetSpecialFolderPath(Environment.SpecialFolder.ProgramFilesX86, @"Reference Assemblies\Microsoft\\Framework");
+		static readonly string frameworkPath = UniversalAssemblyResolver.GetSpecialFolderPath(Environment.SpecialFolder.Windows, @"Microsoft.NET\Framework");
 
 		static string FindXmlDocumentation(string assemblyFileName, TargetRuntime runtime)
 		{
@@ -283,35 +284,42 @@ namespace ICSharpCode.Decompiler.Documentation
 			switch (runtime)
 			{
 				case TargetRuntime.Net_1_0:
-					fileName = LookupLocalizedXmlDoc(Path.Combine(frameworkPath, "v1.0.3705", assemblyFileName));
+					fileName = LookupLocalizedXmlDoc(frameworkPath, "v1.0.3705", assemblyFileName);
 					break;
 				case TargetRuntime.Net_1_1:
-					fileName = LookupLocalizedXmlDoc(Path.Combine(frameworkPath, "v1.1.4322", assemblyFileName));
+					fileName = LookupLocalizedXmlDoc(frameworkPath, "v1.1.4322", assemblyFileName);
 					break;
 				case TargetRuntime.Net_2_0:
-					fileName = LookupLocalizedXmlDoc(Path.Combine(referenceAssembliesPath, "v3.5", assemblyFileName))
-						?? LookupLocalizedXmlDoc(Path.Combine(referenceAssembliesPath, @".NETFramework\v3.5\Profile\Client", assemblyFileName))
-						?? LookupLocalizedXmlDoc(Path.Combine(referenceAssembliesPath, "v3.0", assemblyFileName))
-						?? LookupLocalizedXmlDoc(Path.Combine(frameworkPath, "v2.0.50727", assemblyFileName));
+					fileName = LookupLocalizedXmlDoc(referenceAssembliesPath, "v3.5", assemblyFileName)
+						?? LookupLocalizedXmlDoc(referenceAssembliesPath, @".NETFramework\v3.5\Profile\Client", assemblyFileName)
+						?? LookupLocalizedXmlDoc(referenceAssembliesPath, "v3.0", assemblyFileName)
+						?? LookupLocalizedXmlDoc(frameworkPath, "v2.0.50727", assemblyFileName);
 					break;
 				case TargetRuntime.Net_4_0:
 				default:
-					fileName = LookupLocalizedXmlDoc(Path.Combine(referenceAssembliesPath, @".NETFramework\v4.8.1", assemblyFileName))
-						?? LookupLocalizedXmlDoc(Path.Combine(referenceAssembliesPath, @".NETFramework\v4.8", assemblyFileName))
-						?? LookupLocalizedXmlDoc(Path.Combine(referenceAssembliesPath, @".NETFramework\v4.7.2", assemblyFileName))
-						?? LookupLocalizedXmlDoc(Path.Combine(referenceAssembliesPath, @".NETFramework\v4.7.1", assemblyFileName))
-						?? LookupLocalizedXmlDoc(Path.Combine(referenceAssembliesPath, @".NETFramework\v4.7", assemblyFileName))
-						?? LookupLocalizedXmlDoc(Path.Combine(referenceAssembliesPath, @".NETFramework\v4.6.2", assemblyFileName))
-						?? LookupLocalizedXmlDoc(Path.Combine(referenceAssembliesPath, @".NETFramework\v4.6.1", assemblyFileName))
-						?? LookupLocalizedXmlDoc(Path.Combine(referenceAssembliesPath, @".NETFramework\v4.6", assemblyFileName))
-						?? LookupLocalizedXmlDoc(Path.Combine(referenceAssembliesPath, @".NETFramework\v4.5.2", assemblyFileName))
-						?? LookupLocalizedXmlDoc(Path.Combine(referenceAssembliesPath, @".NETFramework\v4.5.1", assemblyFileName))
-						?? LookupLocalizedXmlDoc(Path.Combine(referenceAssembliesPath, @".NETFramework\v4.5", assemblyFileName))
-						?? LookupLocalizedXmlDoc(Path.Combine(referenceAssembliesPath, @".NETFramework\v4.0", assemblyFileName))
-						?? LookupLocalizedXmlDoc(Path.Combine(frameworkPath, "v4.0.30319", assemblyFileName));
+					fileName = LookupLocalizedXmlDoc(referenceAssembliesPath, @".NETFramework\v4.8.1", assemblyFileName)
+						?? LookupLocalizedXmlDoc(referenceAssembliesPath, @".NETFramework\v4.8", assemblyFileName)
+						?? LookupLocalizedXmlDoc(referenceAssembliesPath, @".NETFramework\v4.7.2", assemblyFileName)
+						?? LookupLocalizedXmlDoc(referenceAssembliesPath, @".NETFramework\v4.7.1", assemblyFileName)
+						?? LookupLocalizedXmlDoc(referenceAssembliesPath, @".NETFramework\v4.7", assemblyFileName)
+						?? LookupLocalizedXmlDoc(referenceAssembliesPath, @".NETFramework\v4.6.2", assemblyFileName)
+						?? LookupLocalizedXmlDoc(referenceAssembliesPath, @".NETFramework\v4.6.1", assemblyFileName)
+						?? LookupLocalizedXmlDoc(referenceAssembliesPath, @".NETFramework\v4.6", assemblyFileName)
+						?? LookupLocalizedXmlDoc(referenceAssembliesPath, @".NETFramework\v4.5.2", assemblyFileName)
+						?? LookupLocalizedXmlDoc(referenceAssembliesPath, @".NETFramework\v4.5.1", assemblyFileName)
+						?? LookupLocalizedXmlDoc(referenceAssembliesPath, @".NETFramework\v4.5", assemblyFileName)
+						?? LookupLocalizedXmlDoc(referenceAssembliesPath, @".NETFramework\v4.0", assemblyFileName)
+						?? LookupLocalizedXmlDoc(frameworkPath, "v4.0.30319", assemblyFileName);
 					break;
 			}
 			return fileName;
+		}
+
+		static string LookupLocalizedXmlDoc(string frameworkDirectory, string versionDirectory, string assemblyFileName)
+		{
+			if (frameworkDirectory == null)
+				return null;
+			return LookupLocalizedXmlDoc(Path.Combine(frameworkDirectory, versionDirectory, assemblyFileName));
 		}
 
 		/// <summary>

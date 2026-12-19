@@ -185,6 +185,24 @@ namespace ICSharpCode.Decompiler.Tests
 		}
 
 		[Test]
+		public void GacPathsAreNotRelativeToTheWorkingDirectory()
+		{
+			// Without a Windows directory there is no GAC. A relative path would make the lookup
+			// find files below whatever directory the decompiler is started in.
+			Assert.That(UniversalAssemblyResolver.GetGacPaths(), Has.All.Matches<string>(Path.IsPathRooted));
+		}
+
+		[Test]
+		public void SpecialFolderPathsAreNotRelativeToTheWorkingDirectory(
+			[Values(Environment.SpecialFolder.Windows, Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86)] Environment.SpecialFolder folder)
+		{
+			// A host without the folder has no .NET Framework, Compact Framework or Silverlight
+			// directory below it. A relative path would make the lookup find files below whatever
+			// directory the decompiler is started in.
+			Assert.That(UniversalAssemblyResolver.GetSpecialFolderPath(folder, "Microsoft.NET"), Is.Null.Or.Matches<string>(Path.IsPathRooted));
+		}
+
+		[Test]
 		public void PathLikeAssemblyReferenceNamesAreNotProbedInTheGac()
 		{
 			// The project writers ask the GAC directly through AssemblyReferenceClassifier.IsGacAssembly.

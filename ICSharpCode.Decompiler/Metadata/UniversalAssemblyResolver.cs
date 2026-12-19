@@ -506,14 +506,14 @@ namespace ICSharpCode.Decompiler.Metadata
 		/// </summary>
 		string? ResolveSilverlight(IAssemblyReference name, Version? version)
 		{
-			string[] targetFrameworkSearchPaths = {
-				Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Microsoft Silverlight"),
-				Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Microsoft Silverlight")
+			string?[] targetFrameworkSearchPaths = {
+				GetSpecialFolderPath(Environment.SpecialFolder.ProgramFiles, "Microsoft Silverlight"),
+				GetSpecialFolderPath(Environment.SpecialFolder.ProgramFilesX86, "Microsoft Silverlight")
 			};
 
 			foreach (var baseDirectory in targetFrameworkSearchPaths)
 			{
-				if (!Directory.Exists(baseDirectory))
+				if (baseDirectory == null || !Directory.Exists(baseDirectory))
 					continue;
 				var versionDirectory = Path.Combine(baseDirectory, FindClosestVersionDirectory(baseDirectory, version));
 				var file = SearchDirectory(name, versionDirectory);
@@ -805,17 +805,19 @@ namespace ICSharpCode.Decompiler.Metadata
 
 			if (publicKeyToken == "969db8053d3322ac")
 			{
-				string programFiles = Environment.Is64BitOperatingSystem ?
-					Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86) :
-					Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+				var programFiles = Environment.Is64BitOperatingSystem ?
+					Environment.SpecialFolder.ProgramFilesX86 :
+					Environment.SpecialFolder.ProgramFiles;
 				string cfPath = $@"Microsoft.NET\SDK\CompactFramework\v{version.Major}.{version.Minor}\WindowsCE\";
-				string cfBasePath = Path.Combine(programFiles, cfPath);
-				if (Directory.Exists(cfBasePath))
+				string? cfBasePath = GetSpecialFolderPath(programFiles, cfPath);
+				if (cfBasePath != null && Directory.Exists(cfBasePath))
 					return cfBasePath;
 			}
 			else
 			{
-				string rootPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "Microsoft.NET");
+				string? rootPath = GetSpecialFolderPath(Environment.SpecialFolder.Windows, "Microsoft.NET");
+				if (rootPath == null)
+					return null;
 				string[] frameworkPaths = new[] {
 					Path.Combine(rootPath, "Framework"),
 					Path.Combine(rootPath, "Framework64")
@@ -856,13 +858,27 @@ namespace ICSharpCode.Decompiler.Metadata
 			return path;
 		}
 
+		/// <summary>
+		/// Combines a special folder with a path below it. Returns null on a host without that
+		/// folder: <see cref="Environment.GetFolderPath(Environment.SpecialFolder)"/> yields an
+		/// empty string there (the Windows and Program Files directories on Linux and macOS), and
+		/// combining that gives a path relative to the working directory.
+		/// </summary>
+		internal static string? GetSpecialFolderPath(Environment.SpecialFolder folder, params string[] paths)
+		{
+			string root = Environment.GetFolderPath(folder);
+			if (string.IsNullOrEmpty(root))
+				return null;
+			return Path.Combine(root, Path.Combine(paths));
+		}
+
 		public static List<string> GetGacPaths()
 		{
 			if (decompilerRuntime == DecompilerRuntime.Mono)
 				return GetDefaultMonoGacPaths();
 
 			var paths = new List<string>(2);
-			var windir = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+			var windir = GetSpecialFolderPath(Environment.SpecialFolder.Windows);
 			if (windir == null)
 				return paths;
 
