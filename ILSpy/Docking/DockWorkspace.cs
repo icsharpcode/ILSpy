@@ -39,6 +39,7 @@ using Dock.Model.Core.Events;
 
 using ICSharpCode.Decompiler.Metadata;
 using ICSharpCode.Decompiler.TypeSystem;
+using ICSharpCode.Decompiler.Util;
 using ICSharpCode.ILSpyX;
 using ICSharpCode.ILSpyX.TreeView;
 
@@ -452,13 +453,56 @@ namespace ICSharpCode.ILSpy.Docking
 		/// <see cref="TextView.DecompilerTabPageModel.IsStaticContent"/> themselves.
 		/// </summary>
 		IEnumerable<TextView.DecompilerTabPageModel> AllDecompilerTabs()
+			=> AllContentTabs().Select(tab => tab.Content).OfType<TextView.DecompilerTabPageModel>();
+
+		IEnumerable<ContentTabPage> AllContentTabs()
 		{
 			if (Layout is not IDockable root)
 				return [];
 			return FlattenDocumentDocks(root)
-				.SelectMany(dock => dock.VisibleDockables?.OfType<ContentTabPage>() ?? Enumerable.Empty<ContentTabPage>())
-				.Select(tab => tab.Content)
-				.OfType<TextView.DecompilerTabPageModel>();
+				.SelectMany(dock => dock.VisibleDockables?.OfType<ContentTabPage>() ?? Enumerable.Empty<ContentTabPage>());
+		}
+
+		/// <summary>
+		/// Brackets a rebuild of the assembly tree that replaces its nodes: call before the nodes
+		/// are replaced, dispose once the new ones are in place. Every tab is then rebound to the
+		/// node at the path its previous node had, so it shows the same member from a node that is
+		/// part of the tree. A selection the tree re-establishes inside the bracket is not a
+		/// navigation: the active tab stays active and the preview tab keeps its own content.
+		/// </summary>
+		internal IDisposable RebindTabsAcrossTreeRebuild()
+		{
+			static string[]?[] PathsOf(IEnumerable<SharpTreeNode> nodes)
+				=> nodes.Select(AssemblyTreeModel.GetPathForNode).ToArray();
+
+			var tabs = AllContentTabs().Select(tab => (
+				tab,
+				source: AssemblyTreeModel.GetPathForNode(tab.SourceNode),
+				nodes: UnwrapDecompilerTab(tab) is { IsStaticContent: false } content ? PathsOf(content.CurrentNodes) : null)).ToArray();
+			var shown = lastShownNodes is null ? null : PathsOf(lastShownNodes);
+			syncingTreeFromActiveTab = true;
+			return new CallbackOnDispose(() => {
+				// A node without a parent has an empty path, which would resolve to the tree root.
+				ILSpyTreeNode[] Resolve(string[]?[] paths) => paths
+					.Select(path => path is { Length: > 0 } ? assemblyTreeModel.FindNodeByPath(path, returnBestMatch: true) : null)
+					.OfType<ILSpyTreeNode>().ToArray();
+				try
+				{
+					foreach (var (tab, source, nodes) in tabs)
+					{
+						if (source != null)
+							tab.SourceNode = Resolve([source]).FirstOrDefault();
+						if (nodes != null)
+							UnwrapDecompilerTab(tab)!.CurrentNodes = Resolve(nodes);
+					}
+					lastShownNodes = shown is null ? null : Resolve(shown);
+					SyncTreeSelectionFromActiveTab();
+				}
+				finally
+				{
+					syncingTreeFromActiveTab = false;
+				}
+			});
 		}
 
 		// Set true while syncing the tree's selection FROM the active tab so the
@@ -492,6 +536,11 @@ namespace ICSharpCode.ILSpy.Docking
 			// Carve-out tab → active: pull the tree's selection over to whatever entity the
 			// new active tab is showing. Fires on user-driven tab clicks (via the dock model's
 			// ActiveDockable setter) and on programmatic SetActiveDockable calls.
+			SyncTreeSelectionFromActiveTab();
+		}
+
+		void SyncTreeSelectionFromActiveTab()
+		{
 			if (factory.Documents?.ActiveDockable is not ContentTabPage tab)
 				return;
 			// Restore the tab's FULL selection. A decompiler tab carries its node(s) in

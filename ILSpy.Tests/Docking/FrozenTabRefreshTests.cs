@@ -26,6 +26,7 @@ using AwesomeAssertions;
 
 using ICSharpCode.ILSpy;
 using ICSharpCode.ILSpy.AppEnv;
+using ICSharpCode.ILSpy.AssemblyTree;
 using ICSharpCode.ILSpy.Docking;
 using ICSharpCode.ILSpy.Languages;
 using ICSharpCode.ILSpy.TextView;
@@ -117,5 +118,54 @@ public class FrozenTabRefreshTests
 
 		frozen.Text.Should().NotBe(frozenBefore,
 			"the frozen tab must re-render with the new indentation setting");
+	}
+
+	[AvaloniaTest]
+	public async Task Switching_The_Language_Version_On_A_Frozen_Tab_Keeps_Every_Tab_On_Its_Own_Node()
+	{
+		var (frozen, preview, vm) = await BootWithFrozenAndPreviewTabsAsync();
+		var docs = vm.DockWorkspace.Documents!;
+		var frozenPage = docs.VisibleDockables!.OfType<ContentTabPage>().Single(t => t.Content == frozen);
+		vm.DockWorkspace.Factory.SetActiveDockable(frozenPage);
+		var tabCount = docs.VisibleDockables!.Count;
+		var frozenPath = AssemblyTreeModel.GetPathForNode(frozen.CurrentNode);
+		var previewPath = AssemblyTreeModel.GetPathForNode(preview.CurrentNode);
+		var staleFrozenNode = frozen.CurrentNode;
+
+		var languageService = AppComposition.Current.GetExport<LanguageService>();
+		var originalVersion = languageService.CurrentVersion;
+		try
+		{
+			// C# 1 switches off the language features that map onto TypeSystemOptions, so the
+			// tree is rebuilt and every node below an assembly is replaced.
+			languageService.CurrentVersion = languageService.CurrentLanguage.LanguageVersions.First();
+			await Waiters.WaitForAsync(
+				() => !frozen.IsDecompiling && !preview.IsDecompiling,
+				description: "both tabs to settle after the language version change");
+
+			using var _ = Assert.EnterMultipleScope();
+			Assert.That(docs.ActiveDockable, Is.SameAs(frozenPage),
+				"changing the version while a frozen tab is active must not move the user to another tab");
+			Assert.That(docs.VisibleDockables!.Count, Is.EqualTo(tabCount),
+				"the tree rebuild must not spawn a preview tab for the re-established selection");
+			Assert.That(frozen.CurrentNode, Is.Not.SameAs(staleFrozenNode),
+				"the frozen tab must be rebound to the rebuilt tree's node, not keep the detached one");
+			Assert.That(AssemblyTreeModel.GetPathForNode(frozen.CurrentNode), Is.EqualTo(frozenPath),
+				"the frozen tab must still show the member it was frozen on");
+			Assert.That(AssemblyTreeModel.GetPathForNode(preview.CurrentNode), Is.EqualTo(previewPath),
+				"the preview tab must keep its own member instead of adopting the frozen tab's");
+			Assert.That(vm.AssemblyTreeModel.SelectedItem, Is.SameAs(frozen.CurrentNode),
+				"the tree selection must follow the active frozen tab's rebound node");
+			Assert.That(frozen.Text, Does.Contain(nameof(DecompileSample.Describe)).And.Not.Contain(nameof(DecompileSample.Twice)),
+				"the frozen tab must show its own member's code after the re-decompile");
+			Assert.That(preview.Text, Does.Contain(nameof(DecompileSample.Twice)),
+				"the preview tab must show its own member's code after the re-decompile");
+			Assert.That(frozenPage.SourceNode, Is.SameAs(frozen.CurrentNode),
+				"the tab's source node must be rebound along with its content");
+		}
+		finally
+		{
+			languageService.CurrentVersion = originalVersion;
+		}
 	}
 }
