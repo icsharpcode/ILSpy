@@ -535,21 +535,15 @@ namespace ICSharpCode.Decompiler.TypeSystem
 			else
 			{
 				var declaringType = ResolveDeclaringType(memberRef.Parent, context);
-				var declaringTypeDefinition = declaringType.GetDefinition();
 				if (declaringType.TypeArguments.Count > 0)
 				{
 					classTypeArguments = declaringType.TypeArguments;
 				}
 				// Note: declaringType might be parameterized, but the signature is for the original method definition.
-				// We'll have to search the member directly on declaringTypeDefinition.
-				string name = metadata.GetString(memberRef.Name);
-				signature = memberRef.DecodeMethodSignature(TypeProvider,
-					new GenericContext(declaringTypeDefinition?.TypeParameters));
-				method = declaringTypeDefinition != null ? FindMethod(declaringTypeDefinition, name, signature) : null;
-				if (method == null)
-				{
-					method = CreateFakeMethod(declaringType, name, signature);
-				}
+				// We'll have to resolve the method on the definition; Specialize() below substitutes the type arguments.
+				IType definition = declaringType.GetDefinitionOrUnknown() ?? declaringType;
+				signature = memberRef.DecodeMethodSignature(TypeProvider, new GenericContext(definition.TypeParameters));
+				method = ResolveMethod(definition, metadata.GetString(memberRef.Name), signature);
 			}
 			if (classTypeArguments != null || methodTypeArguments != null)
 			{
@@ -662,7 +656,9 @@ namespace ICSharpCode.Decompiler.TypeSystem
 		}
 
 		/// <summary>
-		/// Create a dummy IMethod from the specified MethodReference
+		/// Create a dummy IMethod with the specified signature. As in <see cref="ResolveMethod(IType, string, MethodSignature{IType})"/>,
+		/// the signature is that of the method as a member of <paramref name="declaringType"/>,
+		/// so the type arguments of a parameterized type are already substituted in it.
 		/// </summary>
 		IMethod CreateFakeMethod(IType declaringType, string name, MethodSignature<IType> signature)
 		{
@@ -683,11 +679,7 @@ namespace ICSharpCode.Decompiler.TypeSystem
 					typeParameters.Add(new DefaultTypeParameter(m, i));
 				}
 				m.TypeParameters = typeParameters;
-				substitution = new TypeParameterSubstitution(declaringType.TypeArguments, typeParameters);
-			}
-			else if (declaringType.TypeArguments.Count > 0)
-			{
-				substitution = declaringType.GetSubstitution();
+				substitution = new TypeParameterSubstitution(null, typeParameters);
 			}
 
 			m.ReturnType = ApplyAttributesAndSubstitutionToType(signature.ReturnType, substitution);
