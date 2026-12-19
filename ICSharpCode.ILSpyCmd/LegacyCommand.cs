@@ -24,6 +24,7 @@ using System.CommandLine.Invocation;
 using System.CommandLine.Parsing;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -72,7 +73,7 @@ Examples:
         ilspycmd sample.dll -p -o c:\decompiled
 ";
 
-		public static async Task<int> InvokeAsync(string[] args)
+		public static async Task<int> InvokeAsync(string[] args, CancellationToken cancellationToken = default)
 		{
 			var command = new LegacyCommand();
 			ParseResult result = command.Parse(command.PrepareForTokenizer(args), new ParserConfiguration {
@@ -90,7 +91,23 @@ Examples:
 				}
 				return ProgramExitCodes.EX_USAGE;
 			}
-			return await result.InvokeAsync();
+			// System.CommandLine's own SIGINT/SIGTERM handling expects the action to hand back its
+			// task at once. The action here works on the calling thread, and a second signal that
+			// arrives while it still does fails in the library with an unhandled exception. So
+			// the signals are handled here: they cancel the run, which then exits with the
+			// shell's code for the signal.
+			using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+			int? signalExitCode = null;
+			void OnSignal(PosixSignalContext context)
+			{
+				context.Cancel = true;
+				signalExitCode = context.Signal == PosixSignal.SIGINT ? 130 : 143;
+				cancellation.Cancel();
+			}
+			using var sigint = PosixSignalRegistration.Create(PosixSignal.SIGINT, OnSignal);
+			using var sigterm = PosixSignalRegistration.Create(PosixSignal.SIGTERM, OnSignal);
+			int exitCode = await result.InvokeAsync(new InvocationConfiguration { ProcessTerminationTimeout = null }, cancellation.Token);
+			return signalExitCode ?? exitCode;
 		}
 
 		readonly Argument<string[]> inputAssemblyNames = new("Assembly file name(s)") {
@@ -346,7 +363,7 @@ Examples:
 				StrippedNamespaces = result.GetValue(diagrammerStrippedNamespaces),
 				JsonOnly = result.GetValue(diagrammerJsonOnly),
 			};
-			return program.RunAsync();
+			return program.RunAsync(cancellationToken);
 		}
 
 		/// <summary>A switch that takes no value; "-p true" leaves "true" to the positional argument.</summary>

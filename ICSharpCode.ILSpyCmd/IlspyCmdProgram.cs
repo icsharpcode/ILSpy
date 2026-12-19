@@ -186,8 +186,11 @@ namespace ICSharpCode.ILSpyCmd
 			return null;
 		}
 
-		public async Task<int> RunAsync()
+		CancellationToken cancellationToken;
+
+		public async Task<int> RunAsync(CancellationToken cancellationToken)
 		{
+			this.cancellationToken = cancellationToken;
 			if (ValidateUsage() is { } usageError)
 			{
 				Console.Error.WriteLine(usageError);
@@ -243,6 +246,7 @@ namespace ICSharpCode.ILSpyCmd
 				{
 					foreach (var file in InputAssemblyNames)
 					{
+						cancellationToken.ThrowIfCancellationRequested();
 						var command = new GenerateHtmlDiagrammer {
 							Assembly = file,
 							OutputFolder = OutputDirectory,
@@ -275,7 +279,7 @@ namespace ICSharpCode.ILSpyCmd
 				Console.Error.WriteLine(ex.Message);
 				return ex.ExitCode;
 			}
-			catch (Exception ex)
+			catch (Exception ex) when (!(ex is OperationCanceledException && cancellationToken.IsCancellationRequested))
 			{
 				Console.Error.WriteLine(ex.ToString());
 				return ProgramExitCodes.EX_SOFTWARE;
@@ -286,7 +290,7 @@ namespace ICSharpCode.ILSpyCmd
 
 				if (null != updateCheckTask)
 				{
-					var checkResult = await updateCheckTask;
+					var checkResult = await updateCheckTask.WaitAsync(cancellationToken);
 					if (null != checkResult && checkResult.UpdateRecommendation)
 					{
 						Console.Error.WriteLine("You are not using the latest version of the tool, please update.");
@@ -297,6 +301,7 @@ namespace ICSharpCode.ILSpyCmd
 
 			int PerformPerFileAction(string fileName)
 			{
+				cancellationToken.ThrowIfCancellationRequested();
 				if (EntityTypes.Any())
 				{
 					var values = EntityTypes.SelectMany(v => v.Split(',', ';')).ToArray();
@@ -555,7 +560,8 @@ namespace ICSharpCode.ILSpyCmd
 				module = LoadInputModule(assemblyFileName, applyWinRTProjections: false);
 			}
 			return new CSharpDecompiler(module, resolver, settings) {
-				DebugInfoProvider = TryLoadPDB(module)
+				DebugInfoProvider = TryLoadPDB(module),
+				CancellationToken = cancellationToken
 			};
 		}
 
@@ -605,7 +611,7 @@ namespace ICSharpCode.ILSpyCmd
 				};
 
 				using var bamlStream = new MemoryStream(bamlBytes);
-				var xaml = ResourceExtensions.DecompileBaml(module, resolver, bamlStream, bamlSettings, CancellationToken.None);
+				var xaml = ResourceExtensions.DecompileBaml(module, resolver, bamlStream, bamlSettings, cancellationToken);
 				if (outputDirectory != null)
 				{
 					string xamlFile = PathUtilities.SanitizeRelativePath(Path.GetFileNameWithoutExtension(resourceName) + ".xaml");
@@ -667,7 +673,7 @@ namespace ICSharpCode.ILSpyCmd
 			CSharpDecompiler decompiler = GetDecompiler(assemblyFileName);
 			var module = decompiler.TypeSystem.MainModule.MetadataFile;
 			output.WriteLine($"// IL code: {module.Name}");
-			var disassembler = new ReflectionDisassembler(new PlainTextOutput(output), CancellationToken.None) {
+			var disassembler = new ReflectionDisassembler(new PlainTextOutput(output), cancellationToken) {
 				DebugInfo = decompiler.DebugInfoProvider,
 				ShowSequencePoints = ShowILSequencePointsFlag,
 			};
@@ -826,7 +832,9 @@ namespace ICSharpCode.ILSpyCmd
 			var errors = new List<DecompilerException>();
 			foreach (var method in methods)
 			{
-				var error = dumper.WriteMethod(decompiler, settings, method, transformCount, textOutput, CancellationToken.None);
+				// WriteMethod reports every exception as that method's failure, a cancellation too.
+				cancellationToken.ThrowIfCancellationRequested();
+				var error = dumper.WriteMethod(decompiler, settings, method, transformCount, textOutput, cancellationToken);
 				if (error != null)
 					errors.Add(error);
 			}
@@ -865,6 +873,7 @@ namespace ICSharpCode.ILSpyCmd
 
 		ProjectId DecompileAsProject(string assemblyFileName, string projectFileName)
 		{
+			cancellationToken.ThrowIfCancellationRequested();
 			var module = LoadInputModule(assemblyFileName);
 			var resolver = new UniversalAssemblyResolver(assemblyFileName, false, module.Metadata.DetectTargetFrameworkId());
 			foreach (var path in (ReferencePaths ?? Array.Empty<string>()))
@@ -880,10 +889,12 @@ namespace ICSharpCode.ILSpyCmd
 				ThrowOnAssemblyResolveErrors = settings.ThrowOnAssemblyResolveErrors
 			};
 			WholeProjectDecompiler decompiler = new BamlAwareWholeProjectDecompiler(settings, resolver, resolver,
-				debugInfo, bamlTypeSystem, bamlSettings);
+				debugInfo, bamlTypeSystem, bamlSettings) {
+				CancellationToken = cancellationToken
+			};
 			ProjectId projectId;
 			using (var projectFileWriter = new StreamWriter(File.Create(projectFileName)))
-				projectId = decompiler.DecompileProject(module, Path.GetDirectoryName(projectFileName), projectFileWriter);
+				projectId = decompiler.DecompileProject(module, Path.GetDirectoryName(projectFileName), projectFileWriter, cancellationToken);
 			ReportDecompilationErrors(assemblyFileName, decompiler.Errors);
 			return projectId;
 		}
@@ -1295,6 +1306,7 @@ namespace ICSharpCode.ILSpyCmd
 			var fileNameCounts = new Dictionary<string, int>(Platform.FileNameComparer);
 			foreach (var entry in package.Entries)
 			{
+				cancellationToken.ThrowIfCancellationRequested();
 				// An entry name is chosen by whoever built the bundle, so it only reaches the
 				// terminal with its control and formatting characters escaped.
 				string entryName = TextWriterTokenWriter.ConvertString(entry.Name);

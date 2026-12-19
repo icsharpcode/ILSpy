@@ -18,6 +18,7 @@
 
 using System;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 
 namespace ICSharpCode.ILSpyCmd.Tests
@@ -38,7 +39,16 @@ namespace ICSharpCode.ILSpyCmd.Tests
 		/// Runs ilspycmd with exactly these arguments, for the tests about the first token of the
 		/// command line. The caller passes --disable-updatecheck itself, after that token.
 		/// </summary>
-		public static async Task<(int ExitCode, string Output, string Error)> RunVerbatimAsync(params string[] args)
+		public static Task<(int ExitCode, string Output, string Error)> RunVerbatimAsync(params string[] args)
+		{
+			return RunVerbatimAsync(CancellationToken.None, args);
+		}
+
+		/// <summary>
+		/// Runs ilspycmd with exactly these arguments under a token that stands in for SIGINT and
+		/// SIGTERM, which reach the command as a cancellation of its token.
+		/// </summary>
+		public static async Task<(int ExitCode, string Output, string Error)> RunVerbatimAsync(CancellationToken cancellationToken, params string[] args)
 		{
 			var originalOut = Console.Out;
 			var originalError = Console.Error;
@@ -48,7 +58,7 @@ namespace ICSharpCode.ILSpyCmd.Tests
 			{
 				Console.SetOut(stdout);
 				Console.SetError(stderr);
-				int exitCode = await ILSpyCmdProgram.Main(args);
+				int exitCode = await LegacyCommand.InvokeAsync(args, cancellationToken);
 				return (exitCode, stdout.ToString(), stderr.ToString());
 			}
 			finally
