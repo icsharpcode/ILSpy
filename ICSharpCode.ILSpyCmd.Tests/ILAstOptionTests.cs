@@ -19,8 +19,14 @@
 // The --ilast options exist in debug builds only, so this fixture compiles away with them.
 #if DEBUG
 
+using System;
 using System.IO;
+using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
+
+using ICSharpCode.Decompiler;
+using ICSharpCode.Decompiler.CSharp;
 
 using NUnit.Framework;
 
@@ -52,6 +58,19 @@ namespace ICSharpCode.ILSpyCmd.Tests
 			Assert.That(result.ExitCode, Is.EqualTo(0), result.Error);
 			Assert.That(result.Output, Does.Contain(nameof(ILAstSample.SumLoop)));
 			Assert.That(result.Output, Does.Contain("ILFunction"));
+		}
+
+		/// <summary>A canceled dump stops; the method it was writing is not reported as a crashed one.</summary>
+		[Test]
+		public void CancellationIsNotAMethodFailure()
+		{
+			var settings = new DecompilerSettings();
+			var decompiler = new CSharpDecompiler(testAssemblyPath, settings);
+			var method = decompiler.TypeSystem.MainModule.TypeDefinitions.Single(t => t.Name == nameof(ILAstSample))
+				.Methods.Single(m => m.Name == nameof(ILAstSample.SumLoop));
+
+			Assert.Catch<OperationCanceledException>(() => new ILAstDumper().WriteMethod(decompiler, settings, method,
+				ILAstDumper.TransformCount, new PlainTextOutput(), new CancellationToken(canceled: true)));
 		}
 
 		// the loop of SumLoop is only recognised by HighLevelLoopTransform, at the very end of the

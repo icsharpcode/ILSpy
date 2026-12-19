@@ -831,8 +831,6 @@ namespace ICSharpCode.ILSpyCmd
 			var errors = new List<DecompilerException>();
 			foreach (var method in methods)
 			{
-				// WriteMethod reports every exception as that method's failure, a cancellation too.
-				cancellationToken.ThrowIfCancellationRequested();
 				var error = dumper.WriteMethod(decompiler, settings, method, transformCount, textOutput, cancellationToken);
 				if (error != null)
 					errors.Add(error);
