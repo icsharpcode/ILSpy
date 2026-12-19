@@ -296,18 +296,24 @@ namespace ICSharpCode.ILSpy.Docking
 				tab.CancelDecompilationCommand.Execute(null);
 				if (anyAlive)
 					continue;
-				if (ReferenceEquals(dockable, factory.MainTab))
-				{
-					// Persistent slot: empty it. The CurrentNodes setter unsubscribes from each
-					// node's PropertyChanged, so a delayed AssemblyTreeNode.RaisePropertyChanged
-					// post-Dispose has no listener to drag into a metadata read.
-					tab.CurrentNodes = System.Array.Empty<ILSpyTreeNode>();
-					dockable.SourceNode = null;
-				}
-				else
-				{
-					factory.CloseDockable(dockable);
-				}
+				ReleaseTab(dockable, tab);
+			}
+		}
+
+		// Takes a decompiler tab out of use once none of its nodes exists any longer.
+		void ReleaseTab(ViewModels.ContentTabPage dockable, TextView.DecompilerTabPageModel tab)
+		{
+			if (ReferenceEquals(dockable, factory.MainTab))
+			{
+				// Persistent slot: empty it. The CurrentNodes setter unsubscribes from each
+				// node's PropertyChanged, so a delayed AssemblyTreeNode.RaisePropertyChanged
+				// post-Dispose has no listener to drag into a metadata read.
+				tab.CurrentNodes = System.Array.Empty<ILSpyTreeNode>();
+				dockable.SourceNode = null;
+			}
+			else
+			{
+				factory.CloseDockable(dockable);
 			}
 		}
 
@@ -466,36 +472,64 @@ namespace ICSharpCode.ILSpy.Docking
 		/// <summary>
 		/// Brackets a rebuild of the assembly tree that replaces its nodes: call before the nodes
 		/// are replaced, dispose once the new ones are in place. Every tab is then rebound to the
-		/// node at the path its previous node had, so it shows the same member from a node that is
-		/// part of the tree. A selection the tree re-establishes inside the bracket is not a
-		/// navigation: the active tab stays active and the preview tab keeps its own content.
+		/// nodes the rebuilt tree has for what it shows. A node without such a counterpart is
+		/// dropped, and a decompiler tab left with none is released like one whose assembly was
+		/// unloaded. A selection the tree re-establishes inside the bracket is not a navigation:
+		/// the active tab stays active and the preview tab keeps its own content.
 		/// </summary>
 		internal IDisposable RebindTabsAcrossTreeRebuild()
 		{
-			static string[]?[] PathsOf(IEnumerable<SharpTreeNode> nodes)
-				=> nodes.Select(AssemblyTreeModel.GetPathForNode).ToArray();
+			bool IsInTree(SharpTreeNode node) => node.AncestorsAndSelf().Last() == assemblyTreeModel.Root;
+
+			// The path of a node outside the tree is cut short at its detached ancestor, so it
+			// names nothing in the tree and is not recorded.
+			(SharpTreeNode node, string[]? path)[] Capture(IEnumerable<SharpTreeNode> nodes)
+				=> nodes.Select(node => (node, IsInTree(node) ? AssemblyTreeModel.GetPathForNode(node) : null)).ToArray();
 
 			var tabs = AllContentTabs().Select(tab => (
 				tab,
-				source: AssemblyTreeModel.GetPathForNode(tab.SourceNode),
-				nodes: UnwrapDecompilerTab(tab) is { IsStaticContent: false } content ? PathsOf(content.CurrentNodes) : null)).ToArray();
-			var shown = lastShownNodes is null ? null : PathsOf(lastShownNodes);
+				source: tab.SourceNode is { } sourceNode ? Capture([sourceNode]) : null,
+				nodes: UnwrapDecompilerTab(tab) is { IsStaticContent: false } content ? Capture(content.CurrentNodes) : null)).ToArray();
+			var shown = lastShownNodes is null ? null : Capture(lastShownNodes);
 			syncingTreeFromActiveTab = true;
 			return new CallbackOnDispose(() => {
-				// A node without a parent has an empty path, which would resolve to the tree root.
-				ILSpyTreeNode[] Resolve(string[]?[] paths) => paths
-					.Select(path => path is { Length: > 0 } ? assemblyTreeModel.FindNodeByPath(path, returnBestMatch: true) : null)
-					.OfType<ILSpyTreeNode>().ToArray();
+				SharpTreeNode? Rebind(SharpTreeNode node, string[]? path)
+				{
+					if (IsInTree(node))
+						return node;
+					// A label does not identify a member: it changes with the type system options
+					// (dynamic/object, nint/IntPtr), and overloads whose parameter types share a
+					// simple name have the same one. The entity is looked up by metadata token
+					// instead. The path serves the nodes that have no entity or are not the
+					// entity's own node, and only where it matches in full: a partial match is an
+					// ancestor, which would turn a member's tab into its type's.
+					var member = (node as IMemberTreeNode)?.Member;
+					SharpTreeNode?[] candidates = [
+						member is null ? null : assemblyTreeModel.FindTreeNode(member),
+						path is null ? null : assemblyTreeModel.FindNodeByPath(path, returnBestMatch: false),
+					];
+					return candidates.FirstOrDefault(candidate => candidate?.GetType() == node.GetType()
+						&& (candidate as IMemberTreeNode)?.Member?.MetadataToken == member?.MetadataToken);
+				}
+
+				ILSpyTreeNode[] RebindAll((SharpTreeNode node, string[]? path)[] captured)
+					=> captured.Select(c => Rebind(c.node, c.path)).OfType<ILSpyTreeNode>().ToArray();
+
 				try
 				{
 					foreach (var (tab, source, nodes) in tabs)
 					{
 						if (source != null)
-							tab.SourceNode = Resolve([source]).FirstOrDefault();
-						if (nodes != null)
-							UnwrapDecompilerTab(tab)!.CurrentNodes = Resolve(nodes);
+							tab.SourceNode = RebindAll(source).FirstOrDefault();
+						if (nodes is not { Length: > 0 })
+							continue;
+						var content = UnwrapDecompilerTab(tab)!;
+						if (RebindAll(nodes) is { Length: > 0 } rebound)
+							content.CurrentNodes = rebound;
+						else
+							ReleaseTab(tab, content);
 					}
-					lastShownNodes = shown is null ? null : Resolve(shown);
+					lastShownNodes = shown is null ? null : RebindAll(shown);
 					SyncTreeSelectionFromActiveTab();
 				}
 				finally
