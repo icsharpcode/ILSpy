@@ -65,8 +65,13 @@ namespace ICSharpCode.ILSpy.Analyzers
 		/// <summary>The header string this row started with (e.g. "Used By").</summary>
 		public string AnalyzerHeader => headerText;
 
-		/// <summary>True while the background fetch is in flight.</summary>
-		public bool IsLoading => loadTask is { IsCompleted: false };
+		/// <summary>
+		/// True from the start of a fetch until the last of its results is in
+		/// <see cref="SharpTreeNode.Children"/>. The worker posts each result to the UI thread
+		/// separately, so it can be done while results are still queued; the trailing placeholder
+		/// is removed only behind the last of them, which makes it the marker of a running fetch.
+		/// </summary>
+		public bool IsLoading => Children.Count > 0 && Children[Children.Count - 1] is LoadingPlaceholderNode;
 
 		public override object Text => IsLoading || Children.Count == 0
 			? headerText
@@ -100,7 +105,7 @@ namespace ICSharpCode.ILSpy.Analyzers
 			var assemblyList = CurrentAssemblyList;
 			if (assemblyList == null)
 			{
-				FinishOnUIThread(error: new InvalidOperationException("no active assembly list"));
+				FinishOnUIThread(error: new InvalidOperationException("no active assembly list"), ct);
 				return;
 			}
 			var context = new AnalyzerContext {
@@ -123,7 +128,7 @@ namespace ICSharpCode.ILSpy.Analyzers
 						Children.Insert(index, child);
 					});
 				}
-				FinishOnUIThread(error: null);
+				FinishOnUIThread(error: null, ct);
 			}
 			catch (OperationCanceledException)
 			{
@@ -131,16 +136,20 @@ namespace ICSharpCode.ILSpy.Analyzers
 			}
 			catch (Exception ex)
 			{
-				FinishOnUIThread(error: ex);
+				FinishOnUIThread(error: ex, ct);
 			}
 		}
 
-		void FinishOnUIThread(Exception? error)
+		void FinishOnUIThread(Exception? error, CancellationToken ct)
 		{
 			Dispatcher.UIThread.Post(() => {
+				// A fetch can be cancelled after it queued this. The placeholder and the
+				// stopwatch then belong to the fetch that replaced it, or to none at all.
+				if (ct.IsCancellationRequested)
+					return;
 				stopwatch.Stop();
 				// Drop the placeholder if it's still the trailing child.
-				if (Children.Count > 0 && Children[Children.Count - 1] is LoadingPlaceholderNode)
+				if (IsLoading)
 					Children.RemoveAt(Children.Count - 1);
 				if (error != null)
 					Children.Add(new AnalyzerErrorNode(error));
