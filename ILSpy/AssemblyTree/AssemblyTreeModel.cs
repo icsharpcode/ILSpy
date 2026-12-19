@@ -317,6 +317,9 @@ namespace ICSharpCode.ILSpy.AssemblyTree
 			// restores the expansion too: revealing the selected node expands its ancestors on the way
 			// to centring it.
 			var path = GetPathForNode(SelectedItem);
+			// The open tabs hold nodes too, and the selection restored below must not be routed
+			// into the preview tab as if the user had navigated.
+			using var rebindTabs = AppEnv.AppComposition.TryGetExport<Docking.DockWorkspace>()?.RebindTabsAcrossTreeRebuild();
 			foreach (var assembly in Root.Children.OfType<TreeNodes.AssemblyTreeNode>())
 				assembly.ReloadChildren();
 			OnPropertyChanged(nameof(Root));
