@@ -91,23 +91,8 @@ Examples:
 				}
 				return ProgramExitCodes.EX_USAGE;
 			}
-			// System.CommandLine's own SIGINT/SIGTERM handling expects the action to hand back its
-			// task at once. The action here works on the calling thread, and a second signal that
-			// arrives while it still does fails in the library with an unhandled exception. So
-			// the signals are handled here: they cancel the run, which then exits with the
-			// shell's code for the signal.
-			using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-			int? signalExitCode = null;
-			void OnSignal(PosixSignalContext context)
-			{
-				context.Cancel = true;
-				signalExitCode = context.Signal == PosixSignal.SIGINT ? 130 : 143;
-				cancellation.Cancel();
-			}
-			using var sigint = PosixSignalRegistration.Create(PosixSignal.SIGINT, OnSignal);
-			using var sigterm = PosixSignalRegistration.Create(PosixSignal.SIGTERM, OnSignal);
-			int exitCode = await result.InvokeAsync(new InvocationConfiguration { ProcessTerminationTimeout = null }, cancellation.Token);
-			return signalExitCode ?? exitCode;
+			// The library's own SIGINT/SIGTERM handling is off: RunAsync handles the two signals.
+			return await result.InvokeAsync(new InvocationConfiguration { ProcessTerminationTimeout = null }, cancellationToken);
 		}
 
 		readonly Argument<string[]> inputAssemblyNames = new("Assembly file name(s)") {
@@ -321,7 +306,7 @@ Examples:
 			return prepared.ToArray();
 		}
 
-		Task<int> RunAsync(ParseResult result, CancellationToken cancellationToken)
+		async Task<int> RunAsync(ParseResult result, CancellationToken cancellationToken)
 		{
 			var program = new ILSpyCmdProgram {
 				InputAssemblyNames = result.GetValue(inputAssemblyNames),
@@ -363,7 +348,35 @@ Examples:
 				StrippedNamespaces = result.GetValue(diagrammerStrippedNamespaces),
 				JsonOnly = result.GetValue(diagrammerJsonOnly),
 			};
-			return program.RunAsync(cancellationToken);
+			// System.CommandLine's own SIGINT/SIGTERM handling expects the action to hand back its
+			// task at once. This one works on the calling thread, and a second signal that arrives
+			// while it still does fails in the library with an unhandled exception. So the signals
+			// are handled here, for as long as the program runs: they cancel it, and a run that
+			// was cut short exits with the shell's code for the signal.
+			// The source is not disposed, because a handler that was dispatched before its
+			// registration is disposed may cancel the source after that.
+			var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+			int? signalExitCode = null;
+			void OnSignal(PosixSignalContext context)
+			{
+				context.Cancel = true;
+				int exitCode = context.Signal == PosixSignal.SIGINT ? 130 : 143;
+				signalExitCode = exitCode;
+				cancellation.Cancel();
+				// Not all of the program looks at the token, and a write that nobody reads never
+				// returns to look at it. Past this grace period the process ends regardless.
+				Task.Delay(TimeSpan.FromSeconds(2)).ContinueWith(_ => Environment.Exit(exitCode));
+			}
+			using var sigint = PosixSignalRegistration.Create(PosixSignal.SIGINT, OnSignal);
+			using var sigterm = PosixSignalRegistration.Create(PosixSignal.SIGTERM, OnSignal);
+			try
+			{
+				return await program.RunAsync(cancellation.Token);
+			}
+			catch (OperationCanceledException) when (signalExitCode != null)
+			{
+				return signalExitCode.Value;
+			}
 		}
 
 		/// <summary>A switch that takes no value; "-p true" leaves "true" to the positional argument.</summary>
