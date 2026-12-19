@@ -157,6 +157,7 @@ public sealed class ReservedFileSystemNameTests
 	[TestCase("\u3042\u3044")] // Hiragana
 	[TestCase("\uc0ac\uc6a9\uc790")] // Hangul syllables
 	[TestCase("\u0645\u062d\u0645\u062f")] // Arabic
+	[TestCase("\u0645\u062d\u0645\u062f\u0661")] // Arabic followed by an Arabic-Indic digit
 	[TestCase("\u05e9\u05dc\u05d5\u05dd")] // Hebrew
 	[TestCase("\u0e01\u0e02")] // Thai
 	[TestCase("\u0915\u0916")] // Devanagari
@@ -182,6 +183,20 @@ public sealed class ReservedFileSystemNameTests
 	public void CasedScriptNamesRemainEscaped(string name)
 	{
 		Assert.That(PathUtilities.CleanUpDirectoryName(name), Is.EqualTo(name + "_"));
+	}
+
+	// The Arabic-Indic digits are caseless, but the best-fit mapping of Windows code
+	// page 1256 converts them to ASCII digits, so an ANSI API reads these as COM1 and LPT9.
+	[TestCase("COM\u0661")]
+	[TestCase("lpt\u0669")]
+	public void ArabicIndicDigitDeviceNamesRemainEscaped(string name)
+	{
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(PathUtilities.CleanUpFileName(name, ".cs"), Is.EqualTo(name + "_.cs"));
+			Assert.That(PathUtilities.CleanUpDirectoryName(name), Is.EqualTo(name + "_"));
+			Assert.That(PathUtilities.NamespaceToDirectoryPath(name + ".Foo"), Is.EqualTo(name + "_" + Sep + "Foo"));
+		}
 	}
 
 	[Test]

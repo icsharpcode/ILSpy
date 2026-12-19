@@ -438,13 +438,13 @@ namespace ICSharpCode.Decompiler.Util
 			while (index < value.Length)
 			{
 				char c = value[index];
-				if (c > 0x7f && IsPermanentlyCaseless(c))
+				if (c > 0x7f)
 				{
-					// A literally compared non-ASCII character cannot match an ASCII name.
-					return false;
-				}
-				else if (c > 0x7f)
-				{
+					if (IsPermanentlyCaseless(c))
+					{
+						// A literally compared non-ASCII character cannot match an ASCII name.
+						return false;
+					}
 					wildcardIndex = index++;
 					wildcardNameIndex = nameIndex;
 				}
@@ -472,13 +472,16 @@ namespace ICSharpCode.Decompiler.Util
 		/// Determines whether a character belongs to a script that is caseless in every
 		/// Unicode version, so no filesystem case folding can turn it into an ASCII
 		/// character. Only the large permanently caseless blocks are listed; cased
-		/// scripts and ranges with a compatibility decomposition stay wildcards.
+		/// scripts and ranges with a compatibility decomposition stay wildcards. So do
+		/// the Arabic-Indic digits U+0660 to U+0669, which the best-fit mapping of
+		/// Windows code page 1256 converts to the ASCII digits.
 		/// </summary>
 		/// <param name="c">The character to check.</param>
 		static bool IsPermanentlyCaseless(char c)
 		{
 			return c is (>= '\u0590' and <= '\u05ff') // Hebrew
-				or (>= '\u0600' and <= '\u06ff') // Arabic
+				or (>= '\u0600' and <= '\u065f') // Arabic, up to the Arabic-Indic digits
+				or (>= '\u066a' and <= '\u06ff') // Arabic, after the Arabic-Indic digits
 				or (>= '\u0750' and <= '\u077f') // Arabic Supplement
 				or (>= '\u08a0' and <= '\u08ff') // Arabic Extended-A
 				or (>= '\u0900' and <= '\u097f') // Devanagari
