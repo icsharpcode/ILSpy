@@ -28,6 +28,8 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 
+using ICSharpCode.ILSpyX.FileLoaders;
+
 namespace ICSharpCode.ILSpyCmd
 {
 	/// <summary>
@@ -45,6 +47,15 @@ Remarks:
   With several input files, one that cannot be processed does not keep the others from being
   processed; the exit code is that of the first input that failed. --generate-diagrammer,
   --resource and --dump-package take a single input file when -o is given.
+
+  Wildcards in the assembly file names are expanded by ilspycmd, the same way on every platform:
+  * matches within one file or directory name, ? matches one character and ** any number of
+  directories. [ and ] are ordinary characters. A pattern that does not spell out an extension,
+  such as * or *.*, only matches .dll, .exe, .winmd, .wasm and .nupkg files; *.pdb matches .pdb
+  files. A name that is an existing file is always taken as that file. The search does not enter
+  hidden directories, directories whose name starts with '.', symbolic links or junctions. It is
+  an error if a pattern matches nothing or more than 1000 files, is on a network share or network
+  drive, or has a '..' after its first wildcard.
 
 Examples:
     Decompile assembly to console out.
@@ -75,6 +86,9 @@ Examples:
 
     Decompile assembly as a compilable project. BAML resources become XAML Page items.
         ilspycmd sample.dll -p -o c:\decompiled
+
+    List the classes of every assembly below a directory.
+        ilspycmd c:\app\**\*.dll -l c
 ";
 
 		public static async Task<int> InvokeAsync(string[] args, CancellationToken cancellationToken = default)
@@ -100,8 +114,10 @@ Examples:
 		}
 
 		readonly Argument<string[]> inputAssemblyNames = new("Assembly file name(s)") {
-			Description = "The list of assemblies that is being decompiled. This argument is mandatory.",
+			Description = "The list of assemblies that is being decompiled. This argument is mandatory. " +
+				"The wildcards *, ? and ** (any number of directories) are expanded; see the remarks.",
 			Arity = ArgumentArity.OneOrMore,
+			CustomParser = ExpandInputFiles,
 		};
 
 		readonly Option<string> outputDirectory = Value("--outputdir", "-o", "directory",
@@ -242,6 +258,25 @@ Examples:
 			});
 
 			SetAction(RunAsync);
+		}
+
+		/// <summary>
+		/// Replaces the patterns among the input files with the files they match. This sees the
+		/// positional tokens only: the value of an option may contain a '*' and is never expanded.
+		/// An unmatched or rejected pattern is a parse error, so nothing is processed.
+		/// </summary>
+		static string[] ExpandInputFiles(ArgumentResult result)
+		{
+			var expansion = InputPathExpander.Expand(result.Tokens.Select(token => token.Value), Environment.CurrentDirectory);
+			foreach (string pattern in expansion.Unmatched)
+			{
+				result.AddError($"No input file matches '{ILSpyCmdProgram.EscapeControlChars(pattern)}'.");
+			}
+			foreach (var (pattern, reason) in expansion.Rejected)
+			{
+				result.AddError($"The pattern '{ILSpyCmdProgram.EscapeControlChars(pattern)}' was not expanded: {reason}.");
+			}
+			return expansion.Files.ToArray();
 		}
 
 		/// <summary>
