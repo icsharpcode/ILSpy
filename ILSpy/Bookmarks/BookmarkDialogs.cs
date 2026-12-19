@@ -53,7 +53,7 @@ namespace ICSharpCode.ILSpy.Bookmarks
 
 		// Shows a modal prompt with one button per choice; returns the chosen result, or null if the
 		// window was closed without a choice.
-		static async Task<string?> ShowChoiceAsync(string title, string message, params (string Label, string Result)[] choices)
+		public static async Task<string?> ShowChoiceAsync(string title, string message, params (string Label, string Result)[] choices)
 		{
 			var owner = UiContext.MainWindow;
 			if (owner == null)

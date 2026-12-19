@@ -2326,6 +2326,33 @@ namespace ICSharpCode.ILSpy.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to No file that ILSpy can open matches &apos;{0}&apos;..
+        /// </summary>
+        public static string InputPatternNoMatch {
+            get {
+                return ResourceManager.GetString("InputPatternNoMatch", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The pattern &apos;{0}&apos; was not expanded: {1}..
+        /// </summary>
+        public static string InputPatternRejected {
+            get {
+                return ResourceManager.GetString("InputPatternRejected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The wildcard patterns on the command line match {0} files. Load all of them?.
+        /// </summary>
+        public static string InputPatternsConfirmLoad {
+            get {
+                return ResourceManager.GetString("InputPatternsConfirmLoad", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Insert using declarations.
         /// </summary>
         public static string InsertUsingDeclarations {

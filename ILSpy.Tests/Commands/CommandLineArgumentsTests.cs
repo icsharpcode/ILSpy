@@ -27,6 +27,7 @@ using Avalonia.Headless.NUnit;
 using AwesomeAssertions;
 
 using ICSharpCode.ILSpy.AppEnv;
+using ICSharpCode.ILSpy.AssemblyTree;
 using ICSharpCode.ILSpy.Languages;
 using ICSharpCode.ILSpy.Metadata;
 using ICSharpCode.ILSpy.Metadata.CorTables;
@@ -271,6 +272,193 @@ public class CommandLineArgumentsTests
 		((object?)vm.AssemblyTreeModel.SelectedItem).Should().NotBeNull();
 		vm.AssemblyTreeModel.SelectedItem!.GetType().Should().Be(typeof(TypeTreeNode));
 		vm.AssemblyTreeModel.SelectedItem!.ToString().Should().Be(typeof(DecompileSample).FullName);
+	}
+
+	static string CreateTempDirectory(params string[] fileNames)
+	{
+		string dir = Path.Combine(Path.GetTempPath(), "ILSpyCommandLine_" + Guid.NewGuid().ToString("N"));
+		Directory.CreateDirectory(dir);
+		foreach (string name in fileNames)
+			File.WriteAllText(Path.Combine(dir, name), "");
+		return dir;
+	}
+
+	[Test]
+	public void A_Pattern_Is_Expanded_Against_The_Base_Directory()
+	{
+		string dir = CreateTempDirectory("a.dll", "b.dll", "b.pdb");
+		try
+		{
+			var args = CommandLineArguments.Create(new[] { "*" }, dir);
+
+			args.AssembliesToLoad.Should().Equal(Path.Combine(dir, "a.dll"), Path.Combine(dir, "b.dll"));
+			args.PatternsExpanded.Should().BeTrue();
+			args.UnmatchedPatterns.Should().BeEmpty();
+			args.RejectedPatterns.Should().BeEmpty();
+		}
+		finally
+		{
+			Directory.Delete(dir, recursive: true);
+		}
+	}
+
+	[Test]
+	public void Literal_Files_Do_Not_Count_As_An_Expanded_Pattern()
+	{
+		string dir = CreateTempDirectory("a.dll");
+		try
+		{
+			var args = CommandLineArguments.Create(new[] { "a.dll", "missing.dll" }, dir);
+
+			args.AssembliesToLoad.Should().Equal(Path.Combine(dir, "a.dll"), Path.Combine(dir, "missing.dll"));
+			args.PatternsExpanded.Should().BeFalse();
+		}
+		finally
+		{
+			Directory.Delete(dir, recursive: true);
+		}
+	}
+
+	[Test]
+	public void An_Option_Value_With_A_Wildcard_Is_Not_Expanded()
+	{
+		// Only the positional arguments are files. "m:*Foo" would match "m:xFoo.dll" as a pattern.
+		string dir = CreateTempDirectory("a.dll", "T.dll");
+		try
+		{
+			var args = CommandLineArguments.Create(new[] { "-s", "m:*Foo", "--navigateto", "T*", "--language", "*" }, dir);
+
+			args.Search.Should().Be("m:*Foo");
+			args.NavigateTo.Should().Be("T*");
+			args.Language.Should().Be("*");
+			args.AssembliesToLoad.Should().BeEmpty();
+			args.UnmatchedPatterns.Should().BeEmpty();
+			args.RejectedPatterns.Should().BeEmpty();
+		}
+		finally
+		{
+			Directory.Delete(dir, recursive: true);
+		}
+	}
+
+	[Test]
+	public void Unmatched_And_Rejected_Patterns_Are_Exposed()
+	{
+		string dir = CreateTempDirectory("a.dll");
+		try
+		{
+			var args = CommandLineArguments.Create(new[] { "nomatch*.dll", "*/../a.dll", "a.dll" }, dir);
+
+			args.AssembliesToLoad.Should().Equal(Path.Combine(dir, "a.dll"));
+			args.UnmatchedPatterns.Should().Equal(Path.Combine(dir, "nomatch*.dll"));
+			args.RejectedPatterns.Select(r => r.Pattern).Should().Equal("*/../a.dll");
+		}
+		finally
+		{
+			Directory.Delete(dir, recursive: true);
+		}
+	}
+
+	[AvaloniaTest]
+	public async Task Unmatched_And_Rejected_Patterns_Are_Reported()
+	{
+		// A pattern that loads nothing must say so: a launch that silently opens nothing looks
+		// like a launch that worked.
+
+		// Arrange - boot.
+		var window = AppComposition.Current.GetExport<MainWindow>();
+		window.Show();
+		var vm = (MainWindowViewModel)window.DataContext!;
+		await vm.AssemblyTreeModel.WaitForAssembliesAsync(minimumCount: 1);
+		string dir = CreateTempDirectory();
+		try
+		{
+			var args = CommandLineArguments.Create(new[] { "nomatch*.dll", "*/../a.dll" }, dir);
+
+			// Act.
+			await vm.AssemblyTreeModel.HandleCommandLineArgumentsAsync(args);
+
+			// Assert - a tab of its own names both patterns.
+			await Waiters.WaitForAsync(() => ReportTabs().Any());
+			string text = ReportTabs().Single().Text;
+			text.Should().Contain(Path.Combine(dir, "nomatch*.dll"));
+			text.Should().Contain("*/../a.dll");
+		}
+		finally
+		{
+			Directory.Delete(dir, recursive: true);
+		}
+
+		IEnumerable<DecompilerTabPageModel> ReportTabs()
+			=> vm.DockWorkspace.Documents?.VisibleDockables?
+				.OfType<ContentTabPage>()
+				.Select(t => t.Content)
+				.OfType<DecompilerTabPageModel>()
+				.Where(t => t.Title == "Command line")
+			?? [];
+	}
+
+	[AvaloniaTest]
+	public async Task A_Pattern_That_Expands_To_Many_Files_Is_Loaded_Only_After_Confirmation()
+	{
+		// Arrange - boot, and a pattern that matches one file more than the threshold.
+		var window = AppComposition.Current.GetExport<MainWindow>();
+		window.Show();
+		var vm = (MainWindowViewModel)window.DataContext!;
+		await vm.AssemblyTreeModel.WaitForAssembliesAsync(minimumCount: 1);
+		int threshold = AssemblyTreeModel.ConfirmPatternLoadThreshold;
+		string dir = CreateTempDirectory(Enumerable.Range(0, threshold + 1).Select(i => $"{i}.dll").ToArray());
+		var originalConfirm = vm.AssemblyTreeModel.ConfirmLoadingManyFiles;
+		try
+		{
+			var asked = new List<int>();
+			vm.AssemblyTreeModel.ConfirmLoadingManyFiles = count => {
+				asked.Add(count);
+				return Task.FromResult(false);
+			};
+			int before = vm.AssemblyTreeModel.AssemblyList!.GetAssemblies().Length;
+			var args = CommandLineArguments.Create(new[] { "*.dll" }, dir);
+
+			// Act.
+			await vm.AssemblyTreeModel.HandleCommandLineArgumentsAsync(args);
+
+			// Assert - the user was asked about all of them, and declining loads none.
+			asked.Should().Equal(threshold + 1);
+			vm.AssemblyTreeModel.AssemblyList!.GetAssemblies().Length.Should().Be(before);
+		}
+		finally
+		{
+			vm.AssemblyTreeModel.ConfirmLoadingManyFiles = originalConfirm;
+			Directory.Delete(dir, recursive: true);
+		}
+	}
+
+	[AvaloniaTest]
+	public async Task A_Pattern_That_Expands_To_Few_Files_Is_Loaded_Without_Asking()
+	{
+		// Arrange - boot, and a pattern that matches exactly this test assembly.
+		var window = AppComposition.Current.GetExport<MainWindow>();
+		window.Show();
+		var vm = (MainWindowViewModel)window.DataContext!;
+		await vm.AssemblyTreeModel.WaitForAssembliesAsync(minimumCount: 1);
+		string path = typeof(CommandLineArgumentsTests).Assembly.Location;
+		var originalConfirm = vm.AssemblyTreeModel.ConfirmLoadingManyFiles;
+		try
+		{
+			vm.AssemblyTreeModel.ConfirmLoadingManyFiles = _ => throw new AssertionException("must not ask");
+			var args = CommandLineArguments.Create(new[] { Path.ChangeExtension(path, ".dl?") });
+			args.AssembliesToLoad.Should().Equal(path);
+
+			// Act.
+			await vm.AssemblyTreeModel.HandleCommandLineArgumentsAsync(args);
+
+			// Assert - the one match was loaded.
+			vm.AssemblyTreeModel.AssemblyList!.GetAssemblies().Select(a => a.FileName).Should().Contain(path);
+		}
+		finally
+		{
+			vm.AssemblyTreeModel.ConfirmLoadingManyFiles = originalConfirm;
+		}
 	}
 }
 
