@@ -8,6 +8,12 @@
         "resolved": "1.3.9",
         "contentHash": "fcOY8oIhQu8NtFUZzylSziWi3Dhjm1pfVGu2ocEwASBVlayYrqd/ltdyPaSotaA9izk9vQEQvNG91ICNZ0p+vg=="
       },
+      "Microsoft.Extensions.FileSystemGlobbing": {
+        "type": "Direct",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "FdLPPzIE4HHhlXYQqST5CGBNfWir5w6B7KrW1YAYBKCtbZYZ5UMwSRq7qjmIPeruO8GMUGEzXgHm1yxVNMIFPg=="
+      },
       "Microsoft.Sbom.Targets": {
         "type": "Direct",
         "requested": "[4.1.5, )",
