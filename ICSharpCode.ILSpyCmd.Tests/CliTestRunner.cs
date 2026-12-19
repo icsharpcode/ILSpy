@@ -29,7 +29,16 @@ namespace ICSharpCode.ILSpyCmd.Tests
 	/// </summary>
 	internal static class CliTestRunner
 	{
-		public static async Task<(int ExitCode, string Output, string Error)> RunAsync(params string[] args)
+		public static Task<(int ExitCode, string Output, string Error)> RunAsync(params string[] args)
+		{
+			return RunVerbatimAsync(["--disable-updatecheck", .. args]);
+		}
+
+		/// <summary>
+		/// Runs ilspycmd with exactly these arguments, for the tests about the first token of the
+		/// command line. The caller passes --disable-updatecheck itself, after that token.
+		/// </summary>
+		public static async Task<(int ExitCode, string Output, string Error)> RunVerbatimAsync(params string[] args)
 		{
 			var originalOut = Console.Out;
 			var originalError = Console.Error;
@@ -39,7 +48,7 @@ namespace ICSharpCode.ILSpyCmd.Tests
 			{
 				Console.SetOut(stdout);
 				Console.SetError(stderr);
-				int exitCode = await ILSpyCmdProgram.Main(["--disable-updatecheck", .. args]);
+				int exitCode = await ILSpyCmdProgram.Main(args);
 				return (exitCode, stdout.ToString(), stderr.ToString());
 			}
 			finally

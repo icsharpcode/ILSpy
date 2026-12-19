@@ -17,6 +17,7 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System;
+using System.Collections.Generic;
 using System.CommandLine;
 using System.CommandLine.Help;
 using System.CommandLine.Invocation;
@@ -74,7 +75,7 @@ Examples:
 		public static async Task<int> InvokeAsync(string[] args)
 		{
 			var command = new LegacyCommand();
-			ParseResult result = command.Parse(command.RewriteAttachedPdbFile(args), new ParserConfiguration {
+			ParseResult result = command.Parse(command.PrepareForTokenizer(command.RewriteAttachedPdbFile(args)), new ParserConfiguration {
 				// -il, -lv, -ds, -genpdb and -usepdb are aliases in their own right, and -pd is a
 				// mistake, not -p -d.
 				EnablePosixBundling = false,
@@ -253,6 +254,47 @@ Examples:
 				}
 				return arg;
 			}).ToArray();
+		}
+
+		/// <summary>
+		/// Respells the three kinds of token that System.CommandLine's tokenizer would read
+		/// differently from what they say, so that each one keeps its plain meaning.
+		/// </summary>
+		string[] PrepareForTokenizer(string[] args)
+		{
+			var valueOptions = Options.Where(option => option.Arity.MaximumNumberOfValues > 0)
+				.SelectMany(option => option.Aliases.Append(option.Name))
+				.ToHashSet(StringComparer.Ordinal);
+			// A first argument whose file name is the command's name is taken for the command
+			// itself and dropped from the input files. With the name in front, no argument is
+			// in that position.
+			var prepared = new List<string>(args.Length + 1) { Name };
+			bool onlyBracketedSoFar = true;
+			bool isOptionValue = false;
+			foreach (string arg in args)
+			{
+				if (onlyBracketedSoFar && arg.StartsWith('[') && arg.EndsWith(']'))
+				{
+					// "[name]" ahead of every other token is a directive, and one the command does
+					// not know is skipped without an error. "./[name]" is the same input file and
+					// an ordinary token.
+					prepared.Add("./" + arg);
+					continue;
+				}
+				onlyBracketedSoFar = false;
+				if (!isOptionValue && arg.Length > 1 && arg[^1] is ':' or '=' && valueOptions.Contains(arg[..^1]))
+				{
+					// "-o=" and "-o:" attach an empty value. The tokenizer drops it, and the option
+					// would take the next token instead; as a token of its own the empty value stays.
+					prepared.Add(arg[..^1]);
+					prepared.Add("");
+					continue;
+				}
+				// The token after an option that takes a value is that value and stays as it is.
+				isOptionValue = !isOptionValue && valueOptions.Contains(arg);
+				prepared.Add(arg);
+			}
+			return prepared.ToArray();
 		}
 
 		Task<int> RunAsync(ParseResult result, CancellationToken cancellationToken)

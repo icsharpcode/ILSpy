@@ -89,6 +89,9 @@ namespace ICSharpCode.ILSpyCmd.Tests
 		[TestCase(new[] { "-usepdb", Asm, "-t", sampleType }, "MemberOptionSample", TestName = "UsePdbWithoutValueKeepsTheNextTokenPositional")]
 		[TestCase(new[] { "--use-varnames-from-pdb", Asm, "-t", sampleType }, "MemberOptionSample", TestName = "UsePdbLongNameWithoutValueKeepsTheNextTokenPositional")]
 		[TestCase(new[] { Asm, "--use-varnames-from-pdb=" + Pdb, "-t", sampleType }, "MemberOptionSample", TestName = "UsePdbLongNameWithEqualsValue")]
+		[TestCase(new[] { "--outputdir=", Asm, "-t", sampleType }, "MemberOptionSample", TestName = "EmptyEqualsValueKeepsTheNextTokenPositional")]
+		[TestCase(new[] { "-o:", Asm, "-t", sampleType }, "MemberOptionSample", TestName = "EmptyColonValueKeepsTheNextTokenPositional")]
+		[TestCase(new[] { "-usepdb:", Asm, "-t", sampleType }, "MemberOptionSample", TestName = "UsePdbWithEmptyValueKeepsTheNextTokenPositional")]
 		[TestCase(new[] { "-r", AsmDir, Asm, "-t", sampleType }, "MemberOptionSample", TestName = "MultiValueOptionTakesOneValuePerOccurrence")]
 		[TestCase(new[] { Asm, "-ds", "RemoveDeadCode=true", "-ds", "RemoveDeadStores=true", "-t", sampleType }, "MemberOptionSample", TestName = "RepeatedDecompilerSettingOption")]
 		[TestCase(new[] { Asm, "-r", AsmDir, "-r", Temp, "-t", sampleType }, "MemberOptionSample", TestName = "RepeatedReferencePathOption")]
@@ -232,6 +235,42 @@ namespace ICSharpCode.ILSpyCmd.Tests
 
 			Assert.That(result.ExitCode, Is.EqualTo(ProgramExitCodes.EX_DATAERR), result.Error);
 			Assert.That(result.Error, Does.Contain("'-usepdb'"));
+		}
+
+		/// <summary>An empty value attached with '=' or ':' is the option's value, not a missing one.</summary>
+		[Test]
+		public async Task EmptyAttachedValueIsTheValue()
+		{
+			var result = await RunAsync(testAssemblyPath, "-t=");
+
+			Assert.That(result.ExitCode, Is.EqualTo(ProgramExitCodes.EX_DATAERR), result.Error);
+			Assert.That(result.Error, Does.Contain("''"));
+		}
+
+		/// <summary>
+		/// An input file may be named like the running executable, the name a parsing library
+		/// would give the command itself.
+		/// </summary>
+		[Test]
+		public async Task FirstArgumentNamedLikeTheExecutableIsAnInputFile()
+		{
+			string executableName = Path.GetFileNameWithoutExtension(System.Environment.GetCommandLineArgs()[0]).Replace(" ", "");
+			string inputFile = Path.Combine(tempDirectory, executableName);
+			File.Copy(testAssemblyPath, inputFile);
+
+			var result = await RunVerbatimAsync(inputFile, "-l", "c", "--disable-updatecheck");
+
+			Assert.That(result.ExitCode, Is.EqualTo(0), result.Error);
+			Assert.That(result.Output, Does.Contain("Class " + sampleType));
+		}
+
+		[Test]
+		public async Task FirstArgumentInBracketsIsAnInputFile()
+		{
+			var result = await RunVerbatimAsync("[diagram]", testAssemblyPath, "-l", "c", "--disable-updatecheck");
+
+			Assert.That(result.ExitCode, Is.EqualTo(ProgramExitCodes.EX_USAGE), result.Error);
+			Assert.That(result.Error, Does.Contain("[diagram]"));
 		}
 
 		[Test]
