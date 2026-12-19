@@ -235,7 +235,6 @@ namespace ICSharpCode.ILSpyCmd
 						string projectDirectoryName = PathUtilities.CleanUpDirectoryName(projectName);
 						string projectFileName = Path.Combine(outputDirectory, projectDirectoryName,
 							PathUtilities.CleanUpFileName(projectName, ".csproj"));
-						Directory.CreateDirectory(Path.GetDirectoryName(projectFileName));
 						ProjectId projectId = DecompileAsProject(file, projectFileName);
 						projects.Add(new ProjectItem(projectFileName, projectId.PlatformName, projectId.Guid, projectId.TypeGuid));
 					}
@@ -874,6 +873,7 @@ namespace ICSharpCode.ILSpyCmd
 		ProjectId DecompileAsProject(string assemblyFileName, string projectFileName)
 		{
 			cancellationToken.ThrowIfCancellationRequested();
+			Directory.CreateDirectory(Path.GetDirectoryName(projectFileName));
 			var module = LoadInputModule(assemblyFileName);
 			var resolver = new UniversalAssemblyResolver(assemblyFileName, false, module.Metadata.DetectTargetFrameworkId());
 			foreach (var path in (ReferencePaths ?? Array.Empty<string>()))

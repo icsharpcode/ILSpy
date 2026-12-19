@@ -33,6 +33,9 @@ namespace ICSharpCode.ILSpyCmd.Tests
 	{
 		static readonly string testAssemblyPath = typeof(CancellationTests).Assembly.Location;
 
+		// Placeholder in the test case rows for a second input file, whose path is only known at run time.
+		const string SecondAssembly = "{asm2}";
+
 		string tempDirectory;
 
 		[SetUp]
@@ -52,12 +55,13 @@ namespace ICSharpCode.ILSpyCmd.Tests
 		[TestCase("-t ICSharpCode.ILSpyCmd.Tests.MemberOptionSample", TestName = "CanceledDecompilation")]
 		[TestCase("-il", TestName = "CanceledDisassembly")]
 		[TestCase("-p", TestName = "CanceledProjectExport")]
+		[TestCase("-p " + SecondAssembly, TestName = "CanceledSolutionExport")]
 		[TestCase("-genpdb", TestName = "CanceledPdbGeneration")]
 		[TestCase("--generate-diagrammer", TestName = "CanceledDiagrammer")]
 		public async Task CanceledRunWritesNothing(string mode)
 		{
 			var result = await CliTestRunner.RunVerbatimAsync(new CancellationToken(canceled: true),
-				[testAssemblyPath, "--disable-updatecheck", "-o", tempDirectory, .. mode.Split(' ')]);
+				[testAssemblyPath, "--disable-updatecheck", "-o", tempDirectory, .. mode.Replace(SecondAssembly, typeof(ILSpyCmdProgram).Assembly.Location).Split(' ')]);
 
 			Assert.That(result.ExitCode, Is.Not.Zero);
 			Assert.That(result.Error, Does.Not.Contain("Exception"));
