@@ -181,7 +181,7 @@ namespace ICSharpCode.ILSpyCmd
 				ILTransformContext context = decompiler.CreateILTransformContext(function);
 				function.RunTransforms(transforms.Take(transformCount), context);
 			}
-			catch (Exception ex)
+			catch (Exception ex) when (!(ex is OperationCanceledException && cancellationToken.IsCancellationRequested))
 			{
 				// Showing how far the pipeline got is the point of this command, so a crashing
 				// transform prints its exception and then the partially transformed function

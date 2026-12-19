@@ -24,6 +24,7 @@ using System.CommandLine.Invocation;
 using System.CommandLine.Parsing;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -72,10 +73,10 @@ Examples:
         ilspycmd sample.dll -p -o c:\decompiled
 ";
 
-		public static async Task<int> InvokeAsync(string[] args)
+		public static async Task<int> InvokeAsync(string[] args, CancellationToken cancellationToken = default)
 		{
 			var command = new LegacyCommand();
-			ParseResult result = command.Parse(command.PrepareForTokenizer(command.RewriteAttachedPdbFile(args)), new ParserConfiguration {
+			ParseResult result = command.Parse(command.PrepareForTokenizer(args), new ParserConfiguration {
 				// -il, -lv, -ds, -genpdb and -usepdb are aliases in their own right, and -pd is a
 				// mistake, not -p -d.
 				EnablePosixBundling = false,
@@ -90,7 +91,8 @@ Examples:
 				}
 				return ProgramExitCodes.EX_USAGE;
 			}
-			return await result.InvokeAsync();
+			// The library's own SIGINT/SIGTERM handling is off: RunAsync handles the two signals.
+			return await result.InvokeAsync(new InvocationConfiguration { ProcessTerminationTimeout = null }, cancellationToken);
 		}
 
 		readonly Argument<string[]> inputAssemblyNames = new("Assembly file name(s)") {
@@ -240,25 +242,21 @@ Examples:
 
 		/// <summary>
 		/// "-usepdb:file", "-usepdb=file" and the long spellings become the hidden file option, with
-		/// the delimiter kept. Every other token stays as it is, including a bare "-usepdb" that
-		/// follows an option taking a value: that is the option's value, as it always was.
+		/// the delimiter kept. Every other token stays as it is, including a bare "-usepdb".
 		/// </summary>
-		string[] RewriteAttachedPdbFile(string[] args)
+		string RewriteAttachedPdbFile(string arg)
 		{
-			string[] spellings = [usePdb.Name, .. usePdb.Aliases];
-			return args.Select(arg => {
-				foreach (string spelling in spellings)
-				{
-					if (arg.Length > spelling.Length && arg.StartsWith(spelling, StringComparison.Ordinal) && arg[spelling.Length] is ':' or '=')
-						return usePdbFile.Name + arg[spelling.Length..];
-				}
-				return arg;
-			}).ToArray();
+			foreach (string spelling in usePdb.Aliases.Append(usePdb.Name))
+			{
+				if (arg.Length > spelling.Length && arg.StartsWith(spelling, StringComparison.Ordinal) && arg[spelling.Length] is ':' or '=')
+					return usePdbFile.Name + arg[spelling.Length..];
+			}
+			return arg;
 		}
 
 		/// <summary>
-		/// Respells the three kinds of token that System.CommandLine's tokenizer would read
-		/// differently from what they say, so that each one keeps its plain meaning.
+		/// Respells the tokens that System.CommandLine's tokenizer would read differently from
+		/// what they say, so that each one keeps its plain meaning.
 		/// </summary>
 		string[] PrepareForTokenizer(string[] args)
 		{
@@ -271,8 +269,10 @@ Examples:
 			var prepared = new List<string>(args.Length + 1) { Name };
 			bool onlyBracketedSoFar = true;
 			bool isOptionValue = false;
-			foreach (string arg in args)
+			foreach (string token in args)
 			{
+				// The token after an option that takes a value is that value, however it is spelled.
+				string arg = isOptionValue ? token : RewriteAttachedPdbFile(token);
 				if (onlyBracketedSoFar && arg.StartsWith('[') && arg.EndsWith(']'))
 				{
 					// "[name]" ahead of every other token is a directive, and one the command does
@@ -282,6 +282,15 @@ Examples:
 					continue;
 				}
 				onlyBracketedSoFar = false;
+				if (isOptionValue && arg.Length > 0)
+				{
+					// On its own, a value such as "-t=x" or "--" is read as an option with a value
+					// of its own or as the end of the options. Attached to its option, it is split
+					// off at the first delimiter and not read any further.
+					prepared[^1] += "=" + arg;
+					isOptionValue = false;
+					continue;
+				}
 				if (!isOptionValue && arg.Length > 1 && arg[^1] is ':' or '=' && valueOptions.Contains(arg[..^1]))
 				{
 					// "-o=" and "-o:" attach an empty value. The tokenizer drops it, and the option
@@ -290,14 +299,14 @@ Examples:
 					prepared.Add("");
 					continue;
 				}
-				// The token after an option that takes a value is that value and stays as it is.
+				// An empty value after its option stays a token of its own: attached, it is dropped.
 				isOptionValue = !isOptionValue && valueOptions.Contains(arg);
 				prepared.Add(arg);
 			}
 			return prepared.ToArray();
 		}
 
-		Task<int> RunAsync(ParseResult result, CancellationToken cancellationToken)
+		async Task<int> RunAsync(ParseResult result, CancellationToken cancellationToken)
 		{
 			var program = new ILSpyCmdProgram {
 				InputAssemblyNames = result.GetValue(inputAssemblyNames),
@@ -339,7 +348,35 @@ Examples:
 				StrippedNamespaces = result.GetValue(diagrammerStrippedNamespaces),
 				JsonOnly = result.GetValue(diagrammerJsonOnly),
 			};
-			return program.RunAsync();
+			// System.CommandLine's own SIGINT/SIGTERM handling expects the action to hand back its
+			// task at once. This one works on the calling thread, and a second signal that arrives
+			// while it still does fails in the library with an unhandled exception. So the signals
+			// are handled here, for as long as the program runs: they cancel it, and a run that
+			// was cut short exits with the shell's code for the signal.
+			// The source is not disposed, because a handler that was dispatched before its
+			// registration is disposed may cancel the source after that.
+			var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+			int? signalExitCode = null;
+			void OnSignal(PosixSignalContext context)
+			{
+				context.Cancel = true;
+				int exitCode = context.Signal == PosixSignal.SIGINT ? 130 : 143;
+				signalExitCode = exitCode;
+				cancellation.Cancel();
+				// Not all of the program looks at the token, and a write that nobody reads never
+				// returns to look at it. Past this grace period the process ends regardless.
+				Task.Delay(TimeSpan.FromSeconds(2)).ContinueWith(_ => Environment.Exit(exitCode));
+			}
+			using var sigint = PosixSignalRegistration.Create(PosixSignal.SIGINT, OnSignal);
+			using var sigterm = PosixSignalRegistration.Create(PosixSignal.SIGTERM, OnSignal);
+			try
+			{
+				return await program.RunAsync(cancellation.Token);
+			}
+			catch (OperationCanceledException) when (signalExitCode != null)
+			{
+				return signalExitCode.Value;
+			}
 		}
 
 		/// <summary>A switch that takes no value; "-p true" leaves "true" to the positional argument.</summary>
