@@ -323,7 +323,7 @@ namespace ICSharpCode.ILSpyCmd
 						string projectDirectoryName = PathUtilities.CleanUpDirectoryName(projectName);
 						if (projectDirectories.TryGetValue(projectDirectoryName, out string previousFile))
 						{
-							Console.Error.WriteLine($"Cannot create a solution because '{previousFile}' and '{file}' map to the same project directory '{projectDirectoryName}'.");
+							Console.Error.WriteLine($"Cannot create a solution because '{EscapeControlChars(previousFile)}' and '{EscapeControlChars(file)}' map to the same project directory '{projectDirectoryName}'.");
 							return ProgramExitCodes.EX_USAGE;
 						}
 						projectDirectories.Add(projectDirectoryName, file);
@@ -944,7 +944,7 @@ namespace ICSharpCode.ILSpyCmd
 			if (errors.Count == 0)
 				return;
 			decompilationErrors.AddRange(errors);
-			Console.Error.WriteLine($"While decompiling {assemblyFileName}:");
+			Console.Error.WriteLine($"While decompiling {EscapeControlChars(assemblyFileName)}:");
 			foreach (string line in CSharpDecompiler.GetErrorSummaryLines(errors.Count))
 			{
 				Console.Error.WriteLine(line);
@@ -1371,7 +1371,7 @@ namespace ICSharpCode.ILSpyCmd
 
 			if (!PortablePdbWriter.HasCodeViewDebugDirectoryEntry(module))
 			{
-				Console.Error.WriteLine($"Cannot create PDB file for {assemblyFileName}, because it does not contain a PE Debug Directory Entry of type 'CodeView'.");
+				Console.Error.WriteLine($"Cannot create PDB file for {EscapeControlChars(assemblyFileName)}, because it does not contain a PE Debug Directory Entry of type 'CodeView'.");
 				return ProgramExitCodes.EX_DATAERR;
 			}
 
@@ -1389,7 +1389,7 @@ namespace ICSharpCode.ILSpyCmd
 			var package = LoadedPackage.FromBundle(packageFileName);
 			if (package == null)
 			{
-				Console.Error.WriteLine($"Cannot dump assembiles for {packageFileName}, because it is not a single file bundle.");
+				Console.Error.WriteLine($"Cannot dump assembiles for {EscapeControlChars(packageFileName)}, because it is not a single file bundle.");
 				return ProgramExitCodes.EX_DATAERR;
 			}
 

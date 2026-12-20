@@ -219,6 +219,32 @@ namespace ICSharpCode.ILSpyCmd.Tests
 
 		[Test]
 		[Platform(Exclude = "Win", Reason = "a file name cannot contain a control character on Windows")]
+		public async Task MatchedFileNameWithControlCharacterIsEscapedInTheSolutionCollisionError()
+		{
+			AddAssembly("in/x/ev\u001b[31mil.dll");
+			AddAssembly("in/y/ev\u001b[31mil.dll");
+
+			var result = await RunAsync(InTemp("in/*/*.dll"), "-p", "-o", outputDirectory);
+
+			Assert.That(result.ExitCode, Is.EqualTo(ProgramExitCodes.EX_USAGE));
+			Assert.That(result.Error, Does.Contain(@"ev\u001b[31mil.dll"));
+			Assert.That(result.Error.Contains('\u001b'), Is.False, "the escape character must not reach the terminal");
+		}
+
+		[Test]
+		[Platform(Exclude = "Win", Reason = "a file name cannot contain a control character on Windows")]
+		public async Task MatchedFileNameWithControlCharacterIsEscapedInErrorsAboutThatFile()
+		{
+			AddAssembly("in/ev\u001b[31mil.dll");
+
+			var result = await RunAsync(InTemp("in/*.dll"), "-d", "-o", outputDirectory);
+
+			Assert.That(result.Error, Does.Contain(@"ev\u001b[31mil.dll"));
+			Assert.That(result.Error.Contains('\u001b'), Is.False, "the escape character must not reach the terminal");
+		}
+
+		[Test]
+		[Platform(Exclude = "Win", Reason = "a file name cannot contain a control character on Windows")]
 		public async Task MissingFileNameWithControlCharacterIsPrintedEscaped()
 		{
 			var result = await RunAsync(InTemp("in/missing\u001b[31m.dll"));
