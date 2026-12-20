@@ -58,7 +58,7 @@ namespace ICSharpCode.Decompiler.IL
 
 		ILInstruction value = null!;
 		public ILInstruction Value {
-			get { return this.value; }
+			get => this.value;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.value, value, 0);
@@ -77,11 +77,7 @@ namespace ICSharpCode.Decompiler.IL
 			return value.Flags | InstructionFlags.ControlFlow | sectionFlags;
 		}
 
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.ControlFlow;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.ControlFlow;
 
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{
@@ -219,11 +215,7 @@ namespace ICSharpCode.Decompiler.IL
 			return body.Flags;
 		}
 
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.None;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.None;
 
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{

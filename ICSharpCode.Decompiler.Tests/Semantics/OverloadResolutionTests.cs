@@ -227,38 +227,24 @@ namespace ICSharpCode.Decompiler.Tests.Semantics
 				this.inferredReturnType = returnType;
 			}
 
-			public override IReadOnlyList<IParameter> Parameters {
-				get { return parameters; }
-			}
+			public override IReadOnlyList<IParameter> Parameters => parameters;
 
 			public override Conversion IsValid(IType[] parameterTypes, IType returnType, CSharpConversions conversions)
 			{
 				return conversions.ImplicitConversion(inferredReturnType, returnType);
 			}
 
-			public override bool IsImplicitlyTyped {
-				get { return false; }
-			}
+			public override bool IsImplicitlyTyped => false;
 
-			public override bool IsAnonymousMethod {
-				get { return false; }
-			}
+			public override bool IsAnonymousMethod => false;
 
-			public override bool HasParameterList {
-				get { return true; }
-			}
+			public override bool HasParameterList => true;
 
-			public override bool IsAsync {
-				get { return false; }
-			}
+			public override bool IsAsync => false;
 
-			public override ResolveResult Body {
-				get { throw new NotImplementedException(); }
-			}
+			public override ResolveResult Body => throw new NotImplementedException();
 
-			public override IType ReturnType {
-				get { throw new NotImplementedException(); }
-			}
+			public override IType ReturnType => throw new NotImplementedException();
 
 			public override IType GetInferredReturnType(IType[] parameterTypes)
 			{

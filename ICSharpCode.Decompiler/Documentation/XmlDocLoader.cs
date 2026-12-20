@@ -52,9 +52,7 @@ namespace ICSharpCode.Decompiler.Documentation
 				UniversalAssemblyResolver.GetSharedFrameworkDirectory() ?? UniversalAssemblyResolver.GetRuntimeDirectory());
 		}
 
-		public static XmlDocumentationProvider MscorlibDocumentation {
-			get { return mscorlibDocumentation.Value; }
-		}
+		public static XmlDocumentationProvider MscorlibDocumentation => mscorlibDocumentation.Value;
 
 		public static XmlDocumentationProvider LoadDocumentation(MetadataFile module)
 		{

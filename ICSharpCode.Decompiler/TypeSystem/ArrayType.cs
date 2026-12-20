@@ -51,17 +51,11 @@ namespace ICSharpCode.Decompiler.TypeSystem
 				throw new InvalidOperationException("Cannot create an array type using a different compilation from the element type.");
 		}
 
-		public override TypeKind Kind {
-			get { return TypeKind.Array; }
-		}
+		public override TypeKind Kind => TypeKind.Array;
 
-		public ICompilation Compilation {
-			get { return compilation; }
-		}
+		public ICompilation Compilation => compilation;
 
-		public int Dimensions {
-			get { return dimensions; }
-		}
+		public int Dimensions => dimensions;
 
 		/// <summary>
 		/// Gets the rank from metadata before it was clamped to the range supported by the CLR.
@@ -78,15 +72,9 @@ namespace ICSharpCode.Decompiler.TypeSystem
 				return new ArrayType(compilation, elementType, dimensions, nullability, originalDimensions);
 		}
 
-		public override string NameSuffix {
-			get {
-				return "[" + new string(',', dimensions - 1) + "]";
-			}
-		}
+		public override string NameSuffix => "[" + new string(',', dimensions - 1) + "]";
 
-		public override bool? IsReferenceType {
-			get { return true; }
-		}
+		public override bool? IsReferenceType => true;
 
 		public override int GetHashCode()
 		{

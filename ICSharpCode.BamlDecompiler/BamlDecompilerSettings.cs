@@ -27,7 +27,7 @@ namespace ICSharpCode.BamlDecompiler
 
 		[Browsable(false)]
 		public bool ThrowOnAssemblyResolveErrors {
-			get { return throwOnAssemblyResolveErrors; }
+			get => throwOnAssemblyResolveErrors;
 			set {
 				if (throwOnAssemblyResolveErrors != value)
 				{

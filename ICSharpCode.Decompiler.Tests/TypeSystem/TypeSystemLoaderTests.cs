@@ -61,9 +61,9 @@ namespace ICSharpCode.Decompiler.Tests.TypeSystem
 				return LoadAssembly(typeof(SimplePublicClass).Assembly.Location);
 			});
 
-		public static PEFile Mscorlib { get { return mscorlib.Value; } }
-		public static PEFile SystemCore { get { return systemCore.Value; } }
-		public static PEFile TestAssembly { get { return testAssembly.Value; } }
+		public static PEFile Mscorlib => mscorlib.Value;
+		public static PEFile SystemCore => systemCore.Value;
+		public static PEFile TestAssembly => testAssembly.Value;
 
 		[OneTimeSetUp]
 		public void FixtureSetUp()

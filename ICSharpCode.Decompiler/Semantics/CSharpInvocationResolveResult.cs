@@ -70,9 +70,7 @@ namespace ICSharpCode.Decompiler.Semantics
 			this.argumentToParameterMap = argumentToParameterMap;
 		}
 
-		public override bool IsError {
-			get { return this.OverloadResolutionErrors != OverloadResolutionErrors.None; }
-		}
+		public override bool IsError => this.OverloadResolutionErrors != OverloadResolutionErrors.None;
 
 		/// <summary>
 		/// Gets an array that maps argument indices to parameter indices.

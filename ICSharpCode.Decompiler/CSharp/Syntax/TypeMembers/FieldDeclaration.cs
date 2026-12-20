@@ -39,9 +39,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 	[DecompilerAstNode]
 	public sealed partial class FieldDeclaration : EntityDeclaration
 	{
-		public override SymbolKind SymbolKind {
-			get { return SymbolKind.Field; }
-		}
+		public override SymbolKind SymbolKind => SymbolKind.Field;
 
 		[Slot("AttributeSection")]
 		public override partial AstNodeCollection<AttributeSection> Attributes { get; }
@@ -56,14 +54,14 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		// are stored in the VariableInitializer.
 		[EditorBrowsable(EditorBrowsableState.Never)]
 		public override string Name {
-			get { return string.Empty; }
-			set { throw new NotSupportedException(); }
+			get => string.Empty;
+			set => throw new NotSupportedException();
 		}
 
 		[EditorBrowsable(EditorBrowsableState.Never)]
 		public override Identifier NameToken {
-			get { return null!; }
-			set { throw new NotSupportedException(); }
+			get => null!;
+			set => throw new NotSupportedException();
 		}
 	}
 }

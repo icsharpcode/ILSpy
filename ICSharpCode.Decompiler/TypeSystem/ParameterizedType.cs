@@ -75,13 +75,9 @@ namespace ICSharpCode.Decompiler.TypeSystem
 			this.typeArguments = typeArguments;
 		}
 
-		public TypeKind Kind {
-			get { return genericType.Kind; }
-		}
+		public TypeKind Kind => genericType.Kind;
 
-		public IType GenericType {
-			get { return genericType; }
-		}
+		public IType GenericType => genericType;
 
 		public bool? IsReferenceType => genericType.IsReferenceType;
 		public bool IsByRefLike => genericType.IsByRefLike;
@@ -110,21 +106,13 @@ namespace ICSharpCode.Decompiler.TypeSystem
 			}
 		}
 
-		public int TypeParameterCount {
-			get { return typeArguments.Length; }
-		}
+		public int TypeParameterCount => typeArguments.Length;
 
-		public string FullName {
-			get { return genericType.FullName; }
-		}
+		public string FullName => genericType.FullName;
 
-		public string Name {
-			get { return genericType.Name; }
-		}
+		public string Name => genericType.Name;
 
-		public string Namespace {
-			get { return genericType.Namespace; }
-		}
+		public string Namespace => genericType.Namespace;
 
 		public string ReflectionName {
 			get {

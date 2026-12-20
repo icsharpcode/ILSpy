@@ -33,7 +33,7 @@ namespace ICSharpCode.Decompiler.IL
 		/// Sugar for logic.not/and/or.
 		/// </summary>
 		public bool UseLogicOperationSugar {
-			get { return useLogicOperationSugar; }
+			get => useLogicOperationSugar;
 			set {
 				if (useLogicOperationSugar != value)
 				{
@@ -47,7 +47,7 @@ namespace ICSharpCode.Decompiler.IL
 		/// Sugar for ldfld/stfld.
 		/// </summary>
 		public bool UseFieldSugar {
-			get { return useFieldSugar; }
+			get => useFieldSugar;
 			set {
 				if (useFieldSugar != value)
 				{
@@ -61,7 +61,7 @@ namespace ICSharpCode.Decompiler.IL
 		/// Show IL ranges in ILAst output.
 		/// </summary>
 		public bool ShowILRanges {
-			get { return showILRanges; }
+			get => showILRanges;
 			set {
 				if (showILRanges != value)
 				{
@@ -75,7 +75,7 @@ namespace ICSharpCode.Decompiler.IL
 		/// Show the child index of the instruction in ILAst output.
 		/// </summary>
 		public bool ShowChildIndexInBlock {
-			get { return showChildIndexInBlock; }
+			get => showChildIndexInBlock;
 			set {
 				if (showChildIndexInBlock != value)
 				{

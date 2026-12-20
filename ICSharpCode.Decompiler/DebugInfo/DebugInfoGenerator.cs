@@ -52,9 +52,7 @@ namespace ICSharpCode.Decompiler.DebugInfo
 		/// <summary>
 		/// Gets all functions with bodies that were seen by the visitor so far.
 		/// </summary>
-		public IReadOnlyList<ILFunction> Functions {
-			get => functions;
-		}
+		public IReadOnlyList<ILFunction> Functions => functions;
 
 		public DebugInfoGenerator(IDecompilerTypeSystem typeSystem)
 		{

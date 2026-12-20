@@ -49,13 +49,9 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 		public bool ReturnTypeIsRefReadOnly => fieldDefinition.ReturnTypeIsRefReadOnly;
 		public bool IsVolatile => fieldDefinition.IsVolatile;
 
-		IType IVariable.Type {
-			get { return this.ReturnType; }
-		}
+		IType IVariable.Type => this.ReturnType;
 
-		public bool IsConst {
-			get { return fieldDefinition.IsConst; }
-		}
+		public bool IsConst => fieldDefinition.IsConst;
 
 		public object GetConstantValue(bool throwOnInvalidMetadata)
 		{

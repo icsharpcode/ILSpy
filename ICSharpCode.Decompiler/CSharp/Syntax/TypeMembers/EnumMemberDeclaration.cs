@@ -36,9 +36,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 	[DecompilerAstNode]
 	public sealed partial class EnumMemberDeclaration : EntityDeclaration
 	{
-		public override SymbolKind SymbolKind {
-			get { return SymbolKind.Field; }
-		}
+		public override SymbolKind SymbolKind => SymbolKind.Field;
 
 		[Slot("AttributeSection")]
 		public override partial AstNodeCollection<AttributeSection> Attributes { get; }

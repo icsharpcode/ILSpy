@@ -68,20 +68,12 @@ namespace ICSharpCode.ILSpy.Metadata.CorTables
 			[ColumnInfo("X8")]
 			public DeclarativeSecurityAction Action => declSecAttr.Action;
 
-			public string ActionTooltip {
-				get {
-					return declSecAttr.Action.ToString();
-				}
-			}
+			public string ActionTooltip => declSecAttr.Action.ToString();
 
 			[ColumnInfo("X8", Kind = ColumnKind.HeapOffset)]
 			public int PermissionSet => MetadataTokens.GetHeapOffset(declSecAttr.PermissionSet);
 
-			public string? PermissionSetTooltip {
-				get {
-					return null;
-				}
-			}
+			public string? PermissionSetTooltip => null;
 
 			public DeclSecurityEntry(MetadataFile metadataFile, DeclarativeSecurityAttributeHandle handle)
 			{

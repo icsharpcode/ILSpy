@@ -46,9 +46,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 	[DecompilerAstNode]
 	public sealed partial class Accessor : EntityDeclaration
 	{
-		public override SymbolKind SymbolKind {
-			get { return SymbolKind.Method; }
-		}
+		public override SymbolKind SymbolKind => SymbolKind.Method;
 
 		public AccessorKind Kind { get; set; }
 
@@ -67,12 +65,12 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		// name on every method-like entity (e.g. explicit interface implementations), which is irrelevant
 		// here and must not throw.
 		public override string Name {
-			get { return string.Empty; }
+			get => string.Empty;
 			set { }
 		}
 
 		public override Identifier NameToken {
-			get { return null!; }
+			get => null!;
 			set { }
 		}
 

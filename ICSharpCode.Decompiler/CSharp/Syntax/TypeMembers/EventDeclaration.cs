@@ -41,9 +41,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 	{
 		public const string EventKeyword = "event";
 
-		public override SymbolKind SymbolKind {
-			get { return SymbolKind.Event; }
-		}
+		public override SymbolKind SymbolKind => SymbolKind.Event;
 
 		[Slot("AttributeSection")]
 		public override partial AstNodeCollection<AttributeSection> Attributes { get; }
@@ -58,14 +56,14 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		// are stored in the VariableInitializer.
 		[EditorBrowsable(EditorBrowsableState.Never)]
 		public override string Name {
-			get { return string.Empty; }
-			set { throw new NotSupportedException(); }
+			get => string.Empty;
+			set => throw new NotSupportedException();
 		}
 
 		[EditorBrowsable(EditorBrowsableState.Never)]
 		public override Identifier NameToken {
-			get { return null!; }
-			set { throw new NotSupportedException(); }
+			get => null!;
+			set => throw new NotSupportedException();
 		}
 	}
 
@@ -77,9 +75,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 	{
 		public const string EventKeyword = "event";
 
-		public override SymbolKind SymbolKind {
-			get { return SymbolKind.Event; }
-		}
+		public override SymbolKind SymbolKind => SymbolKind.Event;
 
 		[Slot("AttributeSection")]
 		public override partial AstNodeCollection<AttributeSection> Attributes { get; }

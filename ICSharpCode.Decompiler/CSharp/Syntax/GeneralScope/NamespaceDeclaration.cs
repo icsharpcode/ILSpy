@@ -49,9 +49,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		// Computed from NamespaceName (the matched slot); exclude as redundant.
 		[ExcludeFromMatch]
 		public string Name {
-			get {
-				return UsingDeclaration.ConstructNamespace(NamespaceName);
-			}
+			get => UsingDeclaration.ConstructNamespace(NamespaceName);
 			set {
 				var arr = value.Split('.');
 				NamespaceName = ConstructType(arr, arr.Length - 1);

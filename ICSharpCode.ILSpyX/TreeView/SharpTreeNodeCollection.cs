@@ -78,9 +78,7 @@ namespace ICSharpCode.ILSpyX.TreeView
 		}
 
 		public SharpTreeNode this[int index] {
-			get {
-				return list[index];
-			}
+			get => list[index];
 			set {
 				ThrowOnReentrancy();
 				var oldItem = list[index];
@@ -92,13 +90,9 @@ namespace ICSharpCode.ILSpyX.TreeView
 			}
 		}
 
-		public int Count {
-			get { return list.Count; }
-		}
+		public int Count => list.Count;
 
-		bool ICollection<SharpTreeNode>.IsReadOnly {
-			get { return false; }
-		}
+		bool ICollection<SharpTreeNode>.IsReadOnly => false;
 
 		#region IList Members
 

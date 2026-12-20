@@ -101,9 +101,7 @@ namespace ICSharpCode.Decompiler.Util
 		/// </summary>
 		public static readonly LongSet Universe = new LongSet(LongInterval.Inclusive(long.MinValue, long.MaxValue));
 
-		public bool IsEmpty {
-			get { return Intervals.IsEmpty; }
-		}
+		public bool IsEmpty => Intervals.IsEmpty;
 
 		/// <summary>
 		/// Gets the number of values in this LongSet.
@@ -343,9 +341,7 @@ namespace ICSharpCode.Decompiler.Util
 			return min;
 		}
 
-		public IEnumerable<long> Values {
-			get { return Intervals.SelectMany(i => i.Range()); }
-		}
+		public IEnumerable<long> Values => Intervals.SelectMany(i => i.Range());
 
 		public LongInterval ContainingInterval()
 		{

@@ -68,7 +68,7 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 		/// starts) because the emitted code could not compile under it.
 		/// </summary>
 		public LanguageVersion LanguageVersion {
-			get { return languageVersion ?? Settings.GetMinimumRequiredVersion(); }
+			get => languageVersion ?? Settings.GetMinimumRequiredVersion();
 			set {
 				ValidateLanguageVersion(value);
 				languageVersion = value;

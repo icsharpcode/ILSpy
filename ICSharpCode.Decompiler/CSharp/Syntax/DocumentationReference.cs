@@ -66,8 +66,8 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		/// This property is only used when SymbolKind==None.
 		/// </summary>
 		public string MemberName {
-			get { return NameToken.Name; }
-			set { NameToken = Identifier.Create(value); }
+			get => NameToken.Name;
+			set => NameToken = Identifier.Create(value);
 		}
 
 		[Slot("Identifier")]

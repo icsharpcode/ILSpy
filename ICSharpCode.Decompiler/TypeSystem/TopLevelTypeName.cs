@@ -62,17 +62,11 @@ namespace ICSharpCode.Decompiler.TypeSystem
 			namespaceName = pos < 0 ? string.Empty : reflectionName.Substring(0, pos);
 		}
 
-		public string Namespace {
-			get { return namespaceName; }
-		}
+		public string Namespace => namespaceName;
 
-		public string Name {
-			get { return name; }
-		}
+		public string Name => name;
 
-		public int TypeParameterCount {
-			get { return typeParameterCount; }
-		}
+		public int TypeParameterCount => typeParameterCount;
 
 		public string ReflectionName {
 			get {

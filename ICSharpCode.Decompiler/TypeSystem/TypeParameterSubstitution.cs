@@ -57,17 +57,13 @@ namespace ICSharpCode.Decompiler.TypeSystem
 		/// Gets the list of class type arguments.
 		/// Returns <c>null</c> if this substitution keeps class type parameters unmodified.
 		/// </summary>
-		public IReadOnlyList<IType> ClassTypeArguments {
-			get { return classTypeArguments; }
-		}
+		public IReadOnlyList<IType> ClassTypeArguments => classTypeArguments;
 
 		/// <summary>
 		/// Gets the list of method type arguments.
 		/// Returns <c>null</c> if this substitution keeps method type parameters unmodified.
 		/// </summary>
-		public IReadOnlyList<IType> MethodTypeArguments {
-			get { return methodTypeArguments; }
-		}
+		public IReadOnlyList<IType> MethodTypeArguments => methodTypeArguments;
 
 		#region Compose
 

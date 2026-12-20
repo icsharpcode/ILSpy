@@ -119,9 +119,7 @@ namespace ICSharpCode.ILSpy.ReadyToRun
 
 		public override string Name => "ReadyToRun";
 
-		public override string FileExtension {
-			get { return ".asm"; }
-		}
+		public override string FileExtension => ".asm";
 
 		public override void WriteCommentLine(ITextOutput output, string comment)
 		{

@@ -54,17 +54,9 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		// StartNode/EndNode and InsertMissingTokensDecorator records the writer's position) rather than
 		// computed by recursion to child token positions. A node's span runs from its first printed
 		// token to its last; leaf nodes that print as a single token override these with their own value.
-		public virtual TextLocation StartLocation {
-			get {
-				return startLocation;
-			}
-		}
+		public virtual TextLocation StartLocation => startLocation;
 
-		public virtual TextLocation EndLocation {
-			get {
-				return endLocation;
-			}
-		}
+		public virtual TextLocation EndLocation => endLocation;
 
 		internal void StorePrintStart(TextLocation value)
 		{
@@ -96,14 +88,10 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		}
 
 		/// <summary>Trivia printed before this node (in insertion order); empty when none.</summary>
-		public IEnumerable<Trivia> LeadingTrivia {
-			get { return Annotation<NodeTrivia>()?.Leading ?? Enumerable.Empty<Trivia>(); }
-		}
+		public IEnumerable<Trivia> LeadingTrivia => Annotation<NodeTrivia>()?.Leading ?? Enumerable.Empty<Trivia>();
 
 		/// <summary>Trivia printed after this node (in insertion order); empty when none.</summary>
-		public IEnumerable<Trivia> TrailingTrivia {
-			get { return Annotation<NodeTrivia>()?.Trailing ?? Enumerable.Empty<Trivia>(); }
-		}
+		public IEnumerable<Trivia> TrailingTrivia => Annotation<NodeTrivia>()?.Trailing ?? Enumerable.Empty<Trivia>();
 
 		public void AddLeadingTrivia(Trivia trivia)
 		{
@@ -200,9 +188,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 
 		#endregion
 
-		public AstNode? Parent {
-			get { return parent; }
-		}
+		public AstNode? Parent => parent;
 
 		public AstNode? NextSibling {
 			get {
@@ -268,11 +254,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 			}
 		}
 
-		public bool HasChildren {
-			get {
-				return FirstChild != null;
-			}
-		}
+		public bool HasChildren => FirstChild != null;
 
 		/// <summary>
 		/// The children of this node in document order. The collection and its enumerator are structs, so
@@ -387,16 +369,12 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		/// <summary>
 		/// Gets all descendants of this node (excluding this node itself) in pre-order.
 		/// </summary>
-		public IEnumerable<AstNode> Descendants {
-			get { return GetDescendantsImpl(false); }
-		}
+		public IEnumerable<AstNode> Descendants => GetDescendantsImpl(false);
 
 		/// <summary>
 		/// Gets all descendants of this node (including this node itself) in pre-order.
 		/// </summary>
-		public IEnumerable<AstNode> DescendantsAndSelf {
-			get { return GetDescendantsImpl(true); }
-		}
+		public IEnumerable<AstNode> DescendantsAndSelf => GetDescendantsImpl(true);
 
 		public IEnumerable<AstNode> DescendantNodes(Func<AstNode, bool>? descendIntoChildren = null)
 		{

@@ -40,7 +40,7 @@ namespace ICSharpCode.Decompiler.IL
 
 		ILInstruction tryBlock = null!;
 		public ILInstruction TryBlock {
-			get { return this.tryBlock; }
+			get => this.tryBlock;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.tryBlock, value, 0);
@@ -92,11 +92,7 @@ namespace ICSharpCode.Decompiler.IL
 			return flags | InstructionFlags.ControlFlow;
 		}
 
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.ControlFlow;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.ControlFlow;
 
 		protected override int GetChildCount()
 		{
@@ -201,7 +197,7 @@ namespace ICSharpCode.Decompiler.IL
 
 		ILInstruction finallyBlock = null!;
 		public ILInstruction FinallyBlock {
-			get { return this.finallyBlock; }
+			get => this.finallyBlock;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.finallyBlock, value, 1);
@@ -228,11 +224,7 @@ namespace ICSharpCode.Decompiler.IL
 			return TryBlock.Flags | finallyBlock.Flags | InstructionFlags.ControlFlow;
 		}
 
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.ControlFlow;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.ControlFlow;
 
 		protected override int GetChildCount()
 		{
@@ -292,7 +284,7 @@ namespace ICSharpCode.Decompiler.IL
 
 		ILInstruction faultBlock = null!;
 		public ILInstruction FaultBlock {
-			get { return this.faultBlock; }
+			get => this.faultBlock;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.faultBlock, value, 1);
@@ -319,11 +311,7 @@ namespace ICSharpCode.Decompiler.IL
 			return TryBlock.Flags | (faultBlock.Flags & ~InstructionFlags.EndPointUnreachable) | InstructionFlags.ControlFlow;
 		}
 
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.ControlFlow;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.ControlFlow;
 
 		protected override int GetChildCount()
 		{

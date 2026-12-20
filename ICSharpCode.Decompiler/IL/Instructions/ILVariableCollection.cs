@@ -39,11 +39,7 @@ namespace ICSharpCode.Decompiler.IL
 		/// <summary>
 		/// Gets a variable given its <c>IndexInFunction</c>.
 		/// </summary>
-		public ILVariable this[int index] {
-			get {
-				return list[index];
-			}
-		}
+		public ILVariable this[int index] => list[index];
 
 		public bool Add(ILVariable item)
 		{
@@ -137,18 +133,14 @@ namespace ICSharpCode.Decompiler.IL
 			}
 		}
 
-		public int Count {
-			get { return list.Count; }
-		}
+		public int Count => list.Count;
 
 		public void CopyTo(ILVariable[] array, int arrayIndex)
 		{
 			list.CopyTo(array, arrayIndex);
 		}
 
-		bool ICollection<ILVariable>.IsReadOnly {
-			get { return false; }
-		}
+		bool ICollection<ILVariable>.IsReadOnly => false;
 
 		public List<ILVariable>.Enumerator GetEnumerator()
 		{

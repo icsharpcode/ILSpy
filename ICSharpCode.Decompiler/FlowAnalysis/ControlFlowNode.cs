@@ -54,9 +54,7 @@ namespace ICSharpCode.Decompiler.FlowAnalysis
 		/// <summary>
 		/// Gets whether this node is reachable. Requires that dominance is computed!
 		/// </summary>
-		public bool IsReachable {
-			get { return DominatorTreeChildren != null; }
-		}
+		public bool IsReachable => DominatorTreeChildren != null;
 
 		/// <summary>
 		/// Gets the immediate dominator (the parent in the dominator tree).

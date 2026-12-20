@@ -110,15 +110,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				this.compilation = compilation;
 			}
 
-			public IReadOnlyList<IParameter> Parameters {
-				get { return parameters; }
-			}
+			public IReadOnlyList<IParameter> Parameters => parameters;
 
 			public IType ReturnType { get; internal set; } = null!; // initialized by derived class ctor
 
-			public ICompilation Compilation {
-				get { return compilation; }
-			}
+			public ICompilation Compilation => compilation;
 
 			public virtual OperatorMethod? Lift(CSharpOperators operators)
 			{
@@ -127,69 +123,39 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 
 			public System.Reflection.Metadata.EntityHandle MetadataToken => default;
 
-			ITypeDefinition? IEntity.DeclaringTypeDefinition {
-				get { return null; }
-			}
+			ITypeDefinition? IEntity.DeclaringTypeDefinition => null;
 
 			public IType DeclaringType => SpecialType.UnknownType;
 
-			IMember IMember.MemberDefinition {
-				get { return this; }
-			}
+			IMember IMember.MemberDefinition => this;
 
-			IEnumerable<IMember> IMember.ExplicitlyImplementedInterfaceMembers {
-				get { return EmptyList<IMember>.Instance; }
-			}
+			IEnumerable<IMember> IMember.ExplicitlyImplementedInterfaceMembers => EmptyList<IMember>.Instance;
 
-			bool IMember.IsVirtual {
-				get { return false; }
-			}
+			bool IMember.IsVirtual => false;
 
-			bool IMember.IsOverride {
-				get { return false; }
-			}
+			bool IMember.IsOverride => false;
 
-			bool IMember.IsOverridable {
-				get { return false; }
-			}
+			bool IMember.IsOverridable => false;
 
-			SymbolKind ISymbol.SymbolKind {
-				get { return SymbolKind.Operator; }
-			}
+			SymbolKind ISymbol.SymbolKind => SymbolKind.Operator;
 
 			IEnumerable<IAttribute> IEntity.GetAttributes() => EmptyList<IAttribute>.Instance;
 			bool IEntity.HasAttribute(KnownAttribute attribute) => false;
 			IAttribute? IEntity.GetAttribute(KnownAttribute attribute) => null;
 
-			Accessibility IEntity.Accessibility {
-				get { return Accessibility.Public; }
-			}
+			Accessibility IEntity.Accessibility => Accessibility.Public;
 
-			bool IEntity.IsStatic {
-				get { return true; }
-			}
+			bool IEntity.IsStatic => true;
 
-			bool IEntity.IsAbstract {
-				get { return false; }
-			}
+			bool IEntity.IsAbstract => false;
 
-			bool IEntity.IsSealed {
-				get { return false; }
-			}
+			bool IEntity.IsSealed => false;
 
-			bool IMember.IsExplicitInterfaceImplementation {
-				get { return false; }
-			}
+			bool IMember.IsExplicitInterfaceImplementation => false;
 
-			IModule IEntity.ParentModule {
-				get { return compilation.MainModule; }
-			}
+			IModule IEntity.ParentModule => compilation.MainModule;
 
-			TypeParameterSubstitution IMember.Substitution {
-				get {
-					return TypeParameterSubstitution.Identity;
-				}
-			}
+			TypeParameterSubstitution IMember.Substitution => TypeParameterSubstitution.Identity;
 
 			IMember IMember.Specialize(TypeParameterSubstitution substitution)
 			{
@@ -198,21 +164,13 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				throw new NotSupportedException();
 			}
 
-			string INamedElement.FullName {
-				get { return "operator"; }
-			}
+			string INamedElement.FullName => "operator";
 
-			public string Name {
-				get { return "operator"; }
-			}
+			public string Name => "operator";
 
-			string INamedElement.Namespace {
-				get { return string.Empty; }
-			}
+			string INamedElement.Namespace => string.Empty;
 
-			string INamedElement.ReflectionName {
-				get { return "operator"; }
-			}
+			string INamedElement.ReflectionName => "operator";
 
 			public override string ToString()
 			{
@@ -240,7 +198,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 
 		internal class UnaryOperatorMethod : OperatorMethod
 		{
-			public virtual bool CanEvaluateAtCompileTime { get { return false; } }
+			public virtual bool CanEvaluateAtCompileTime => false;
 
 			public virtual object? Invoke(CSharpResolver resolver, object? input)
 			{
@@ -265,9 +223,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				this.func = func;
 			}
 
-			public override bool CanEvaluateAtCompileTime {
-				get { return true; }
-			}
+			public override bool CanEvaluateAtCompileTime => true;
 
 			public override object? Invoke(CSharpResolver resolver, object? input)
 			{
@@ -418,7 +374,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 
 		internal class BinaryOperatorMethod : OperatorMethod
 		{
-			public virtual bool CanEvaluateAtCompileTime { get { return false; } }
+			public virtual bool CanEvaluateAtCompileTime => false;
 			public virtual object? Invoke(CSharpResolver resolver, object? lhs, object? rhs)
 			{
 				throw new NotSupportedException();
@@ -448,9 +404,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				this.uncheckedFunc = uncheckedFunc;
 			}
 
-			public override bool CanEvaluateAtCompileTime {
-				get { return true; }
-			}
+			public override bool CanEvaluateAtCompileTime => true;
 
 			public override object? Invoke(CSharpResolver resolver, object? lhs, object? rhs)
 			{
@@ -606,9 +560,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				parameters.Add(operators.MakeParameter(p2));
 			}
 
-			public override bool CanEvaluateAtCompileTime {
-				get { return canEvaluateAtCompileTime; }
-			}
+			public override bool CanEvaluateAtCompileTime => canEvaluateAtCompileTime;
 
 			public override object? Invoke(CSharpResolver? resolver, object? lhs, object? rhs)
 			{
@@ -724,9 +676,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				parameters.Add(operators.MakeParameter(type));
 			}
 
-			public override bool CanEvaluateAtCompileTime {
-				get { return Type != TypeCode.Object; }
-			}
+			public override bool CanEvaluateAtCompileTime => Type != TypeCode.Object;
 
 			public override object Invoke(CSharpResolver resolver, object? lhs, object? rhs)
 			{
@@ -775,9 +725,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				parameters.Add(p);
 			}
 
-			public override bool CanEvaluateAtCompileTime {
-				get { return baseMethod.CanEvaluateAtCompileTime; }
-			}
+			public override bool CanEvaluateAtCompileTime => baseMethod.CanEvaluateAtCompileTime;
 
 			public override object Invoke(CSharpResolver resolver, object? lhs, object? rhs)
 			{
@@ -888,9 +836,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				this.func = func;
 			}
 
-			public override bool CanEvaluateAtCompileTime {
-				get { return true; }
-			}
+			public override bool CanEvaluateAtCompileTime => true;
 
 			public override object? Invoke(CSharpResolver resolver, object? lhs, object? rhs)
 			{

@@ -41,11 +41,7 @@ namespace ICSharpCode.ILSpyX.Settings
 			this.root = root ?? new XElement("ILSpy");
 		}
 
-		public XElement this[XName section] {
-			get {
-				return root.Element(section) ?? new XElement(section);
-			}
-		}
+		public XElement this[XName section] => root.Element(section) ?? new XElement(section);
 
 		/// <summary>
 		/// Loads the settings file from disk.

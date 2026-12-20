@@ -118,9 +118,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 
 		// Derived from IntoIdentifier (which DoMatch already compares); exclude it to avoid a redundant compare.
 		[ExcludeFromMatch]
-		public bool IsGroupJoin {
-			get { return !string.IsNullOrEmpty(this.IntoIdentifier); }
-		}
+		public bool IsGroupJoin => !string.IsNullOrEmpty(this.IntoIdentifier);
 
 		[Slot("Type")]
 		public partial AstType? Type { get; set; }

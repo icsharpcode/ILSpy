@@ -49,13 +49,9 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 			this.endLocation = endLocation;
 		}
 
-		public override TextLocation StartLocation {
-			get { return startLocation; }
-		}
+		public override TextLocation StartLocation => startLocation;
 
-		public override TextLocation EndLocation {
-			get { return endLocation; }
-		}
+		public override TextLocation EndLocation => endLocation;
 
 		internal void SetStartLocation(TextLocation value)
 		{

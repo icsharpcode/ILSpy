@@ -101,11 +101,7 @@ namespace ICSharpCode.Decompiler.IL
 		public override StackType ResultType => Type.GetStackType();
 		public override IType InferType(ICompilation compilation) => Type;
 
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.ControlFlow;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.ControlFlow;
 
 		protected override InstructionFlags ComputeFlags()
 		{

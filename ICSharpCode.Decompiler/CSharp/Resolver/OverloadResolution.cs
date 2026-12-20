@@ -226,9 +226,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 		/// <summary>
 		/// Gets the arguments for which this OverloadResolution instance was created.
 		/// </summary>
-		public IList<ResolveResult> Arguments {
-			get { return arguments; }
-		}
+		public IList<ResolveResult> Arguments => arguments;
 
 		#endregion
 
@@ -1035,9 +1033,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 
 		#region Output Properties
 
-		public IParameterizedMember BestCandidate {
-			get { return bestCandidate != null ? bestCandidate.Member : null; }
-		}
+		public IParameterizedMember BestCandidate => bestCandidate != null ? bestCandidate.Member : null;
 
 		/// <summary>
 		/// Returns the errors that apply to the best candidate.
@@ -1059,21 +1055,13 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			}
 		}
 
-		public bool FoundApplicableCandidate {
-			get { return bestCandidate != null && IsApplicable(bestCandidate.Errors); }
-		}
+		public bool FoundApplicableCandidate => bestCandidate != null && IsApplicable(bestCandidate.Errors);
 
-		public IParameterizedMember BestCandidateAmbiguousWith {
-			get { return bestCandidateAmbiguousWith != null ? bestCandidateAmbiguousWith.Member : null; }
-		}
+		public IParameterizedMember BestCandidateAmbiguousWith => bestCandidateAmbiguousWith != null ? bestCandidateAmbiguousWith.Member : null;
 
-		public bool BestCandidateIsExpandedForm {
-			get { return bestCandidate != null ? bestCandidate.IsExpandedForm : false; }
-		}
+		public bool BestCandidateIsExpandedForm => bestCandidate != null ? bestCandidate.IsExpandedForm : false;
 
-		public bool IsAmbiguous {
-			get { return bestCandidateAmbiguousWith != null; }
-		}
+		public bool IsAmbiguous => bestCandidateAmbiguousWith != null;
 
 		public IReadOnlyList<IType> InferredTypeArguments {
 			get {

@@ -73,9 +73,7 @@ namespace ICSharpCode.Decompiler.Documentation
 		/// Gets the entity on which this documentation was originally declared.
 		/// May return null.
 		/// </summary>
-		public IEntity? DeclaringEntity {
-			get { return declaringEntity; }
-		}
+		public IEntity? DeclaringEntity => declaringEntity;
 
 		IEntity? referencedEntity;
 		volatile bool referencedEntityInitialized;
@@ -107,11 +105,7 @@ namespace ICSharpCode.Decompiler.Documentation
 		/// <summary>
 		/// Gets the element name.
 		/// </summary>
-		public string Name {
-			get {
-				return element != null ? element.Name.LocalName : string.Empty;
-			}
-		}
+		public string Name => element != null ? element.Name.LocalName : string.Empty;
 
 		/// <summary>
 		/// Gets the attribute value.
@@ -124,9 +118,7 @@ namespace ICSharpCode.Decompiler.Documentation
 		/// <summary>
 		/// Gets whether this is a pure text node.
 		/// </summary>
-		public bool IsTextNode {
-			get { return element == null; }
-		}
+		public bool IsTextNode => element == null;
 
 		/// <summary>
 		/// Gets the text content.

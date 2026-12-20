@@ -53,8 +53,8 @@ namespace ICSharpCode.BamlDecompiler
 		private MetadataModule module;
 
 		public BamlDecompilerSettings Settings {
-			get { return settings; }
-			set { settings = value; }
+			get => settings;
+			set => settings = value;
 		}
 
 		public CancellationToken CancellationToken { get; set; }

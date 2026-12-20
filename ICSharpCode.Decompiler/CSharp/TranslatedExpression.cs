@@ -41,9 +41,7 @@ namespace ICSharpCode.Decompiler.CSharp
 	{
 		public readonly Expression Expression;
 
-		public IEnumerable<ILInstruction> ILInstructions {
-			get { return Expression.Annotations.OfType<ILInstruction>(); }
-		}
+		public IEnumerable<ILInstruction> ILInstructions => Expression.Annotations.OfType<ILInstruction>();
 
 		internal ExpressionWithILInstruction(Expression expression)
 		{
@@ -69,9 +67,7 @@ namespace ICSharpCode.Decompiler.CSharp
 		// in this struct instead of accessing it through the list of annotations.
 		public readonly ResolveResult ResolveResult;
 
-		public IType Type {
-			get { return ResolveResult.Type; }
-		}
+		public IType Type => ResolveResult.Type;
 
 		internal ExpressionWithResolveResult(Expression expression)
 		{
@@ -111,13 +107,9 @@ namespace ICSharpCode.Decompiler.CSharp
 		// in this struct instead of accessing it through the list of annotations.
 		public readonly ResolveResult ResolveResult;
 
-		public IEnumerable<ILInstruction> ILInstructions {
-			get { return Expression.Annotations.OfType<ILInstruction>(); }
-		}
+		public IEnumerable<ILInstruction> ILInstructions => Expression.Annotations.OfType<ILInstruction>();
 
-		public IType Type {
-			get { return ResolveResult.Type; }
-		}
+		public IType Type => ResolveResult.Type;
 
 		internal TranslatedExpression(Expression expression)
 		{

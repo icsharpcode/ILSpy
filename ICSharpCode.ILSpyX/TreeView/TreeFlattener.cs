@@ -111,16 +111,10 @@ namespace ICSharpCode.ILSpyX.TreeView
 					throw new ArgumentOutOfRangeException();
 				return SharpTreeNode.GetNodeByVisibleIndex(root, includeRoot ? index : index + 1);
 			}
-			set {
-				throw new NotSupportedException();
-			}
+			set => throw new NotSupportedException();
 		}
 
-		public int Count {
-			get {
-				return includeRoot ? root.GetTotalListLength() : root.GetTotalListLength() - 1;
-			}
-		}
+		public int Count => includeRoot ? root.GetTotalListLength() : root.GetTotalListLength() - 1;
 
 		public int IndexOf(object item)
 		{
@@ -138,23 +132,13 @@ namespace ICSharpCode.ILSpyX.TreeView
 			}
 		}
 
-		bool IList.IsReadOnly {
-			get { return true; }
-		}
+		bool IList.IsReadOnly => true;
 
-		bool IList.IsFixedSize {
-			get { return false; }
-		}
+		bool IList.IsFixedSize => false;
 
-		bool ICollection.IsSynchronized {
-			get { return false; }
-		}
+		bool ICollection.IsSynchronized => false;
 
-		object ICollection.SyncRoot {
-			get {
-				return syncRoot;
-			}
-		}
+		object ICollection.SyncRoot => syncRoot;
 
 		void IList.Insert(int index, object item)
 		{

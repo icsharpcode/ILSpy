@@ -67,30 +67,20 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 			}
 		}
 
-		public override TypeKind Kind {
-			get { return TypeKind.Unknown; }
-		}
+		public override TypeKind Kind => TypeKind.Unknown;
 
 		public override ITypeDefinitionOrUnknown GetDefinitionOrUnknown()
 		{
 			return this;
 		}
 
-		public override string Name {
-			get { return fullTypeName.Name; }
-		}
+		public override string Name => fullTypeName.Name;
 
-		public override string Namespace {
-			get { return fullTypeName.TopLevelTypeName.Namespace; }
-		}
+		public override string Namespace => fullTypeName.TopLevelTypeName.Namespace;
 
-		public override string ReflectionName {
-			get { return namespaceKnown ? fullTypeName.ReflectionName : "?"; }
-		}
+		public override string ReflectionName => namespaceKnown ? fullTypeName.ReflectionName : "?";
 
-		public override string FullName {
-			get { return namespaceKnown ? fullTypeName.FullName : "?"; }
-		}
+		public override string FullName => namespaceKnown ? fullTypeName.FullName : "?";
 
 		public FullTypeName FullTypeName => fullTypeName;
 
@@ -98,9 +88,7 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 		public override IReadOnlyList<ITypeParameter> TypeParameters => DummyTypeParameter.GetClassTypeParameterList(TypeParameterCount);
 		public override IReadOnlyList<IType> TypeArguments => TypeParameters;
 
-		public override bool? IsReferenceType {
-			get { return isReferenceType; }
-		}
+		public override bool? IsReferenceType => isReferenceType;
 
 		public override IType ChangeNullability(Nullability nullability)
 		{

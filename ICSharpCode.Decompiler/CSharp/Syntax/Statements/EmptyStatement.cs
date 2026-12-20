@@ -36,16 +36,8 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 	{
 		public TextLocation Location { get; set; }
 
-		public override TextLocation StartLocation {
-			get {
-				return Location;
-			}
-		}
+		public override TextLocation StartLocation => Location;
 
-		public override TextLocation EndLocation {
-			get {
-				return new TextLocation(Location.Line, Location.Column + 1);
-			}
-		}
+		public override TextLocation EndLocation => new TextLocation(Location.Line, Location.Column + 1);
 	}
 }

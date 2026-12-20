@@ -32,11 +32,7 @@ namespace ICSharpCode.ILSpy.ReadyToRun
 		internal static string gas = "AT & T";
 		internal static string[] disassemblyFormats = [intel, gas];
 
-		public string[] DisassemblyFormats {
-			get {
-				return disassemblyFormats;
-			}
-		}
+		public string[] DisassemblyFormats => disassemblyFormats;
 
 		private bool isShowUnwindInfo;
 		public bool IsShowUnwindInfo {

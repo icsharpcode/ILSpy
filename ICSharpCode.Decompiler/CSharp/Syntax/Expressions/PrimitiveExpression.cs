@@ -77,10 +77,8 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		object value;
 
 		public object Value {
-			get { return this.value; }
-			set {
-				this.value = value;
-			}
+			get => this.value;
+			set => this.value = value;
 		}
 
 		public LiteralFormat Format { get; set; }

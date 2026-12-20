@@ -85,8 +85,8 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 		/// Gets/Sets the type inference algorithm used.
 		/// </summary>
 		public TypeInferenceAlgorithm Algorithm {
-			get { return algorithm; }
-			set { algorithm = value; }
+			get => algorithm;
+			set => algorithm = value;
 		}
 
 		TypeInference CreateNestedInstance()
@@ -229,13 +229,9 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			public readonly ITypeParameter TypeParameter;
 			public IType FixedTo;
 
-			public bool IsFixed {
-				get { return FixedTo != null; }
-			}
+			public bool IsFixed => FixedTo != null;
 
-			public bool HasBounds {
-				get { return LowerBounds.Count > 0 || UpperBounds.Count > 0 || ExactBound != null; }
-			}
+			public bool HasBounds => LowerBounds.Count > 0 || UpperBounds.Count > 0 || ExactBound != null;
 
 			public TP(ITypeParameter typeParameter)
 			{

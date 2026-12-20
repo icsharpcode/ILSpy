@@ -30,9 +30,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax.PatternMatching
 	{
 		readonly string referencedGroupName;
 
-		public string ReferencedGroupName {
-			get { return referencedGroupName; }
-		}
+		public string ReferencedGroupName => referencedGroupName;
 
 		public IdentifierExpressionBackreference(string referencedGroupName)
 		{

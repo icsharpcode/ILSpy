@@ -36,9 +36,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 	[DecompilerAstNode]
 	public sealed partial class MethodDeclaration : EntityDeclaration
 	{
-		public override SymbolKind SymbolKind {
-			get { return SymbolKind.Method; }
-		}
+		public override SymbolKind SymbolKind => SymbolKind.Method;
 
 		// Slots in document order; inherited contract slots (Attributes, ReturnType, NameToken) are
 		// re-declared override per the flatten model (Part I.3).

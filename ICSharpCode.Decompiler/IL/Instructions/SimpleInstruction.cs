@@ -71,9 +71,7 @@ namespace ICSharpCode.Decompiler.IL
 			this.Message = message;
 		}
 
-		public override StackType ResultType {
-			get { return ExpectedResultType; }
-		}
+		public override StackType ResultType => ExpectedResultType;
 
 		public override IType InferType(ICompilation compilation)
 		{
@@ -104,9 +102,7 @@ namespace ICSharpCode.Decompiler.IL
 			this.Message = message;
 		}
 
-		public override StackType ResultType {
-			get { return ExpectedResultType; }
-		}
+		public override StackType ResultType => ExpectedResultType;
 
 		public override IType InferType(ICompilation compilation)
 		{

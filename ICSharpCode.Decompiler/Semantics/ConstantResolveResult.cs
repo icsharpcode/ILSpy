@@ -39,13 +39,9 @@ namespace ICSharpCode.Decompiler.Semantics
 			this.constantValue = constantValue;
 		}
 
-		public override bool IsCompileTimeConstant {
-			get { return true; }
-		}
+		public override bool IsCompileTimeConstant => true;
 
-		public override object ConstantValue {
-			get { return constantValue; }
-		}
+		public override object ConstantValue => constantValue;
 
 		public override string ToString()
 		{

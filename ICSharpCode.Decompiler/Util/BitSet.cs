@@ -61,9 +61,7 @@ namespace ICSharpCode.Decompiler.Util
 		}
 
 		public bool this[int index] {
-			get {
-				return (words[WordIndex(index)] & (1UL << index)) != 0;
-			}
+			get => (words[WordIndex(index)] & (1UL << index)) != 0;
 			set {
 				if (value)
 					Set(index);

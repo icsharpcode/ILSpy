@@ -138,9 +138,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 			names[(int)OperatorType.CheckedExplicit] = new string[] { "explicit", "op_CheckedExplicit" };
 		}
 
-		public override SymbolKind SymbolKind {
-			get { return SymbolKind.Operator; }
-		}
+		public override SymbolKind SymbolKind => SymbolKind.Operator;
 
 		[Slot("AttributeSection")]
 		public override partial AstNodeCollection<AttributeSection> Attributes { get; }
@@ -215,14 +213,14 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		}
 
 		public override string Name {
-			get { return GetName(this.OperatorType)!; }
-			set { throw new NotSupportedException(); }
+			get => GetName(this.OperatorType)!;
+			set => throw new NotSupportedException();
 		}
 
 		[EditorBrowsable(EditorBrowsableState.Never)]
 		public override Identifier NameToken {
-			get { return null!; }
-			set { throw new NotSupportedException(); }
+			get => null!;
+			set => throw new NotSupportedException();
 		}
 	}
 }

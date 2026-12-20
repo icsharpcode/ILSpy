@@ -199,9 +199,7 @@ namespace ICSharpCode.ILSpyX
 		/// <summary>
 		/// Gets the name of this list.
 		/// </summary>
-		public string ListName {
-			get { return listName; }
-		}
+		public string ListName => listName;
 
 		public void Move(LoadedAssembly[] assembliesToMove, int index)
 		{

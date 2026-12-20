@@ -49,9 +49,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 
 		// Computed from Import (which is matched); exclude to avoid a redundant compare.
 		[ExcludeFromMatch]
-		public string Namespace {
-			get { return ConstructNamespace(Import); }
-		}
+		public string Namespace => ConstructNamespace(Import);
 
 		internal static string ConstructNamespace(AstType type)
 		{

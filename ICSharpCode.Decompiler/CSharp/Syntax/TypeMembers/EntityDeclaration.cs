@@ -29,9 +29,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 	{
 		public abstract SymbolKind SymbolKind { get; }
 
-		public virtual AstNodeCollection<AttributeSection> Attributes {
-			get { return base.GetChildren(Slots.AttributeSection); }
-		}
+		public virtual AstNodeCollection<AttributeSection> Attributes => base.GetChildren(Slots.AttributeSection);
 
 		public Modifiers Modifiers { get; set; }
 
@@ -41,22 +39,18 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		}
 
 		public virtual string Name {
-			get {
-				return GetChild(Slots.Identifier)?.Name ?? string.Empty;
-			}
-			set {
-				SetChild(Slots.Identifier, Identifier.Create(value, TextLocation.Empty));
-			}
+			get => GetChild(Slots.Identifier)?.Name ?? string.Empty;
+			set => SetChild(Slots.Identifier, Identifier.Create(value, TextLocation.Empty));
 		}
 
 		public virtual Identifier NameToken {
-			get { return GetChild(Slots.Identifier)!; }
-			set { SetChild(Slots.Identifier, value); }
+			get => GetChild(Slots.Identifier)!;
+			set => SetChild(Slots.Identifier, value);
 		}
 
 		public virtual AstType ReturnType {
-			get { return GetChild(Slots.Type)!; }
-			set { SetChild(Slots.Type, value); }
+			get => GetChild(Slots.Type)!;
+			set => SetChild(Slots.Type, value);
 		}
 
 		protected bool MatchAttributesAndModifiers(EntityDeclaration o, PatternMatching.Match match)

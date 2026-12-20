@@ -72,9 +72,7 @@ namespace ICSharpCode.Decompiler.IL
 		/// but not in Block.Instructions!
 		/// </remarks>
 		public ILInstruction FinalInstruction {
-			get {
-				return finalInstruction;
-			}
+			get => finalInstruction;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref finalInstruction, value, Instructions.Count);
@@ -262,11 +260,7 @@ namespace ICSharpCode.Decompiler.IL
 			}
 		}
 
-		public override StackType ResultType {
-			get {
-				return finalInstruction.ResultType;
-			}
-		}
+		public override StackType ResultType => finalInstruction.ResultType;
 
 		public override IType InferType(ICompilation compilation)
 		{
@@ -295,9 +289,7 @@ namespace ICSharpCode.Decompiler.IL
 		/// <summary>
 		/// Gets the name of this block.
 		/// </summary>
-		public string Label {
-			get { return Disassembler.DisassemblerHelpers.OffsetToString(this.StartILOffset); }
-		}
+		public string Label => Disassembler.DisassemblerHelpers.OffsetToString(this.StartILOffset);
 
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{
@@ -373,11 +365,7 @@ namespace ICSharpCode.Decompiler.IL
 			return flags;
 		}
 
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.None;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.None;
 
 		/// <summary>
 		/// Deletes this block from its parent container.

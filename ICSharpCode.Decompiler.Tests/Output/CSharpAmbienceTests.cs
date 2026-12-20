@@ -437,17 +437,9 @@ namespace ICSharpCode.Decompiler.Tests.Output
 
 			public int Test { get; set; }
 
-			public int this[int index] {
-				get {
-					return index;
-				}
-			}
+			public int this[int index] => index;
 
-			int Interface.this[int index] {
-				get {
-					return index;
-				}
-			}
+			int Interface.this[int index] => index;
 
 			public event EventHandler ProgramChanged;
 

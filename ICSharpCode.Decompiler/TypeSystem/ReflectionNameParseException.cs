@@ -29,9 +29,7 @@ namespace ICSharpCode.Decompiler.TypeSystem
 	{
 		int position;
 
-		public int Position {
-			get { return position; }
-		}
+		public int Position => position;
 
 		public ReflectionNameParseException(int position)
 		{

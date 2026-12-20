@@ -35,12 +35,8 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 	public partial class AttributeSection : AstNode
 	{
 		public string AttributeTarget {
-			get {
-				return GetChild(Slots.Identifier)?.Name ?? string.Empty;
-			}
-			set {
-				SetChild(Slots.Identifier, Identifier.Create(value));
-			}
+			get => GetChild(Slots.Identifier)?.Name ?? string.Empty;
+			set => SetChild(Slots.Identifier, Identifier.Create(value));
 		}
 
 		// DoMatch compares the name string; exclude the token slot to avoid matching it twice.

@@ -42,7 +42,7 @@ namespace ICSharpCode.Decompiler.IL
 
 		MatchInstruction pattern;
 		public MatchInstruction Pattern {
-			get { return this.pattern; }
+			get => this.pattern;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.pattern, value, Init.Count);
@@ -51,7 +51,7 @@ namespace ICSharpCode.Decompiler.IL
 
 		Block conversions;
 		public Block Conversions {
-			get { return this.conversions; }
+			get => this.conversions;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.conversions, value, Init.Count + 1);
@@ -60,7 +60,7 @@ namespace ICSharpCode.Decompiler.IL
 
 		Block assignments;
 		public Block Assignments {
-			get { return this.assignments; }
+			get => this.assignments;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.assignments, value, Init.Count + 2);
@@ -142,11 +142,7 @@ namespace ICSharpCode.Decompiler.IL
 			return flags;
 		}
 
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.None;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.None;
 
 		protected internal override void InstructionCollectionUpdateComplete()
 		{

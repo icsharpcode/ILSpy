@@ -388,8 +388,8 @@ namespace ICSharpCode.Decompiler.Util
 ".Replace("'", "\"").Replace("\t", "  ");
 
 		public string BasePath {
-			get { return base_path; }
-			set { base_path = value; }
+			get => base_path;
+			set => base_path = value;
 		}
 	}
 }

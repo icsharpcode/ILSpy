@@ -52,9 +52,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 	[DecompilerAstNode]
 	public sealed partial class TypeDeclaration : EntityDeclaration
 	{
-		public override SymbolKind SymbolKind {
-			get { return SymbolKind.TypeDefinition; }
-		}
+		public override SymbolKind SymbolKind => SymbolKind.TypeDefinition;
 
 		public ClassType ClassType { get; set; }
 

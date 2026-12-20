@@ -303,9 +303,7 @@ namespace ICSharpCode.Decompiler.IL
 			}
 		}
 
-		public override StackType ResultType {
-			get => IsLifted ? StackType.VT : TargetType.GetStackType();
-		}
+		public override StackType ResultType => IsLifted ? StackType.VT : TargetType.GetStackType();
 
 		public override IType InferType(ICompilation compilation)
 		{
@@ -325,9 +323,7 @@ namespace ICSharpCode.Decompiler.IL
 				return type;
 		}
 
-		public StackType UnderlyingResultType {
-			get => TargetType.GetStackType();
-		}
+		public StackType UnderlyingResultType => TargetType.GetStackType();
 
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{

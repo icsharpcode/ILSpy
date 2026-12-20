@@ -28,19 +28,11 @@ namespace ICSharpCode.Decompiler.TypeSystem
 		{
 		}
 
-		public override TypeKind Kind {
-			get { return TypeKind.Pointer; }
-		}
+		public override TypeKind Kind => TypeKind.Pointer;
 
-		public override string NameSuffix {
-			get {
-				return "*";
-			}
-		}
+		public override string NameSuffix => "*";
 
-		public override bool? IsReferenceType {
-			get { return null; }
-		}
+		public override bool? IsReferenceType => null;
 
 		public override int GetHashCode()
 		{

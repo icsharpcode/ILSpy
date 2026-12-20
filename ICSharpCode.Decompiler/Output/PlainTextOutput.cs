@@ -60,11 +60,7 @@ namespace ICSharpCode.Decompiler
 				writer.Dispose();
 		}
 
-		public TextLocation Location {
-			get {
-				return new TextLocation(line, column + (needsIndent ? indent : 0));
-			}
-		}
+		public TextLocation Location => new TextLocation(line, column + (needsIndent ? indent : 0));
 
 		public override string ToString()
 		{
@@ -177,12 +173,8 @@ namespace ICSharpCode.Decompiler
 		}
 
 		string ITextOutput.IndentationString {
-			get {
-				return target.IndentationString;
-			}
-			set {
-				target.IndentationString = value;
-			}
+			get => target.IndentationString;
+			set => target.IndentationString = value;
 		}
 
 		public void Commit()

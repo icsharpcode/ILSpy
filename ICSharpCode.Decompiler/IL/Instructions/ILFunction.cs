@@ -381,11 +381,7 @@ namespace ICSharpCode.Decompiler.IL
 			return InstructionFlags.MayThrow | InstructionFlags.ControlFlow;
 		}
 
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.MayThrow | InstructionFlags.ControlFlow;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.MayThrow | InstructionFlags.ControlFlow;
 
 		internal override bool CanInlineIntoSlot(int childIndex, ILInstruction expressionBeingMoved)
 		{

@@ -46,9 +46,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 	{
 		public const string ThisKeyword = "this";
 
-		public override SymbolKind SymbolKind {
-			get { return SymbolKind.Indexer; }
-		}
+		public override SymbolKind SymbolKind => SymbolKind.Indexer;
 
 		[Slot("AttributeSection")]
 		public override partial AstNodeCollection<AttributeSection> Attributes { get; }
@@ -64,14 +62,14 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		public partial AstType? PrivateImplementationType { get; set; }
 
 		public override string Name {
-			get { return "Item"; }
-			set { throw new NotSupportedException(); }
+			get => "Item";
+			set => throw new NotSupportedException();
 		}
 
 		[EditorBrowsable(EditorBrowsableState.Never)]
 		public override Identifier NameToken {
-			get { return null!; }
-			set { throw new NotSupportedException(); }
+			get => null!;
+			set => throw new NotSupportedException();
 		}
 
 		[Slot("Parameter")]

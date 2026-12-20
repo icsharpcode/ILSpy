@@ -86,20 +86,14 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 		/// <summary>
 		/// Gets the compilation used by the resolver.
 		/// </summary>
-		public ICompilation Compilation {
-			get { return compilation; }
-		}
+		public ICompilation Compilation => compilation;
 
 		/// <summary>
 		/// Gets the current type resolve context.
 		/// </summary>
-		public CSharpTypeResolveContext CurrentTypeResolveContext {
-			get { return context; }
-		}
+		public CSharpTypeResolveContext CurrentTypeResolveContext => context;
 
-		IModule ITypeResolveContext.CurrentModule {
-			get { return context.CurrentModule; }
-		}
+		IModule ITypeResolveContext.CurrentModule => context.CurrentModule;
 
 		CSharpResolver WithContext(CSharpTypeResolveContext newContext)
 		{
@@ -109,9 +103,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 		/// <summary>
 		/// Gets whether the current context is <c>checked</c>.
 		/// </summary>
-		public bool CheckForOverflow {
-			get { return checkForOverflow; }
-		}
+		public bool CheckForOverflow => checkForOverflow;
 
 		/// <summary>
 		/// Sets whether the current context is <c>checked</c>.
@@ -126,9 +118,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 		/// <summary>
 		/// Gets whether the resolver is currently within a lambda expression or anonymous method.
 		/// </summary>
-		public bool IsWithinLambdaExpression {
-			get { return isWithinLambdaExpression; }
-		}
+		public bool IsWithinLambdaExpression => isWithinLambdaExpression;
 
 		/// <summary>
 		/// Sets whether the resolver is currently within a lambda expression.
@@ -142,9 +132,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 		/// Gets the current member definition that is used to look up identifiers as parameters
 		/// or type parameters.
 		/// </summary>
-		public IMember CurrentMember {
-			get { return context.CurrentMember; }
-		}
+		public IMember CurrentMember => context.CurrentMember;
 
 		/// <summary>
 		/// Sets the current member definition.
@@ -164,9 +152,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 		/// <summary>
 		/// Gets the current using scope that is used to look up identifiers as class names.
 		/// </summary>
-		public UsingScope CurrentUsingScope {
-			get { return context.CurrentUsingScope; }
-		}
+		public UsingScope CurrentUsingScope => context.CurrentUsingScope;
 
 		/// <summary>
 		/// Sets the current using scope that is used to look up identifiers as class names.
@@ -185,9 +171,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 		/// <summary>
 		/// Gets the current type definition.
 		/// </summary>
-		public ITypeDefinition CurrentTypeDefinition {
-			get { return context.CurrentTypeDefinition; }
-		}
+		public ITypeDefinition CurrentTypeDefinition => context.CurrentTypeDefinition;
 
 		/// <summary>
 		/// Sets the current type definition.
@@ -254,11 +238,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 		/// Gets all currently visible local variables and lambda parameters.
 		/// Does not include method parameters.
 		/// </summary>
-		public IEnumerable<IVariable> LocalVariables {
-			get {
-				return localVariableStack.SelectMany(s => s.Values);
-			}
-		}
+		public IEnumerable<IVariable> LocalVariables => localVariableStack.SelectMany(s => s.Values);
 
 		#endregion
 
@@ -303,29 +283,21 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 		/// <summary>
 		/// Gets whether this context is within an object initializer.
 		/// </summary>
-		public bool IsInObjectInitializer {
-			get { return objectInitializerStack != null; }
-		}
+		public bool IsInObjectInitializer => objectInitializerStack != null;
 
 		/// <summary>
 		/// Gets the current object initializer. This usually is an <see cref="InitializedObjectResolveResult"/>
 		/// or (for nested initializers) a semantic tree based on an <see cref="InitializedObjectResolveResult"/>.
 		/// Returns ErrorResolveResult if there is no object initializer.
 		/// </summary>
-		public ResolveResult CurrentObjectInitializer {
-			get {
-				return objectInitializerStack != null ? objectInitializerStack.initializedObject : ErrorResult;
-			}
-		}
+		public ResolveResult CurrentObjectInitializer => objectInitializerStack != null ? objectInitializerStack.initializedObject : ErrorResult;
 
 		/// <summary>
 		/// Gets the type of the object currently being initialized.
 		/// Returns SharedTypes.Unknown if no object initializer is currently open (or if the object initializer
 		/// has unknown type).
 		/// </summary>
-		public IType CurrentObjectInitializerType {
-			get { return CurrentObjectInitializer.Type; }
-		}
+		public IType CurrentObjectInitializerType => CurrentObjectInitializer.Type;
 
 		#endregion
 

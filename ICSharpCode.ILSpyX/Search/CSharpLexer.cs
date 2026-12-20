@@ -97,21 +97,13 @@ namespace ICSharpCode.ILSpyX.Search
 		internal readonly string val;
 		internal Literal next;
 
-		public TokenKind TokenKind {
-			get { return tokenKind; }
-		}
+		public TokenKind TokenKind => tokenKind;
 
-		public LiteralFormat LiteralFormat {
-			get { return literalFormat; }
-		}
+		public LiteralFormat LiteralFormat => literalFormat;
 
-		public object LiteralValue {
-			get { return literalValue; }
-		}
+		public object LiteralValue => literalValue;
 
-		public string Value {
-			get { return val; }
-		}
+		public string Value => val;
 
 		public Literal(string val, TokenKind tokenKind)
 		{
@@ -143,16 +135,8 @@ namespace ICSharpCode.ILSpyX.Search
 		// used for the original value of strings (with escape sequences).
 		protected StringBuilder originalValue = new StringBuilder();
 
-		protected int Line {
-			get {
-				return line;
-			}
-		}
-		protected int Col {
-			get {
-				return col;
-			}
-		}
+		protected int Line => line;
+		protected int Col => col;
 
 		protected bool recordRead = false;
 		protected StringBuilder recordedText = new StringBuilder();
@@ -210,20 +194,12 @@ namespace ICSharpCode.ILSpyX.Search
 		/// <summary>
 		/// The current Token. <seealso cref="ICSharpCode.NRefactory.Parser.Token"/>
 		/// </summary>
-		public Literal Token {
-			get {
-				return lastToken;
-			}
-		}
+		public Literal Token => lastToken;
 
 		/// <summary>
 		/// The next Token (The <see cref="Token"/> after <see cref="NextToken"/> call) . <seealso cref="ICSharpCode.NRefactory.Parser.Token"/>
 		/// </summary>
-		public Literal LookAhead {
-			get {
-				return curToken;
-			}
-		}
+		public Literal LookAhead => curToken;
 
 		/// <summary>
 		/// Constructor for the abstract lexer class.

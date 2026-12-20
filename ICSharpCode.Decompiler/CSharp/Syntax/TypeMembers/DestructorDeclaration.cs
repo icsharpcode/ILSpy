@@ -38,9 +38,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 	{
 		public const string TildeToken = "~";
 
-		public override SymbolKind SymbolKind {
-			get { return SymbolKind.Destructor; }
-		}
+		public override SymbolKind SymbolKind => SymbolKind.Destructor;
 
 		[Slot("AttributeSection")]
 		public override partial AstNodeCollection<AttributeSection> Attributes { get; }

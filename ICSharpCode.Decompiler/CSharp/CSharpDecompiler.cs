@@ -313,16 +313,12 @@ namespace ICSharpCode.Decompiler.CSharp
 		/// <summary>
 		/// IL transforms.
 		/// </summary>
-		public IList<IILTransform> ILTransforms {
-			get { return ilTransforms; }
-		}
+		public IList<IILTransform> ILTransforms => ilTransforms;
 
 		/// <summary>
 		/// C# AST transforms.
 		/// </summary>
-		public IList<IAstTransform> AstTransforms {
-			get { return astTransforms; }
-		}
+		public IList<IAstTransform> AstTransforms => astTransforms;
 
 		/// <summary>
 		/// Method bodies that could not be decompiled. Instead of aborting the surrounding type,

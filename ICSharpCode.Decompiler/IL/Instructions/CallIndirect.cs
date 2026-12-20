@@ -39,9 +39,7 @@ namespace ICSharpCode.Decompiler.IL
 		public FunctionPointerType FunctionPointerType { get; }
 
 		public ILInstruction FunctionPointer {
-			get {
-				return functionPointer;
-			}
+			get => functionPointer;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref functionPointer, value, 0);
@@ -138,11 +136,7 @@ namespace ICSharpCode.Decompiler.IL
 			return flags;
 		}
 
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.MayThrow | InstructionFlags.SideEffect;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.MayThrow | InstructionFlags.SideEffect;
 
 		bool EqualSignature(CallIndirect other)
 		{

@@ -72,11 +72,7 @@ namespace ICSharpCode.ILSpy.Metadata.CorTables
 			[ColumnInfo("X8", Kind = ColumnKind.HeapOffset)]
 			public int Value => MetadataTokens.GetHeapOffset(constant.Value);
 
-			public string? ValueTooltip {
-				get {
-					return null;
-				}
-			}
+			public string? ValueTooltip => null;
 
 			public ConstantEntry(MetadataFile metadataFile, ConstantHandle handle)
 			{

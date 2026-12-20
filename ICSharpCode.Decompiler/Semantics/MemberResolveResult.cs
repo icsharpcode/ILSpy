@@ -102,32 +102,22 @@ namespace ICSharpCode.Decompiler.Semantics
 			this.isVirtualCall = isVirtualCall;
 		}
 
-		public ResolveResult TargetResult {
-			get { return targetResult; }
-		}
+		public ResolveResult TargetResult => targetResult;
 
 		/// <summary>
 		/// Gets the member.
 		/// This property never returns null.
 		/// </summary>
-		public IMember Member {
-			get { return member; }
-		}
+		public IMember Member => member;
 
 		/// <summary>
 		/// Gets whether this MemberResolveResult is a virtual call.
 		/// </summary>
-		public bool IsVirtualCall {
-			get { return isVirtualCall; }
-		}
+		public bool IsVirtualCall => isVirtualCall;
 
-		public override bool IsCompileTimeConstant {
-			get { return isConstant; }
-		}
+		public override bool IsCompileTimeConstant => isConstant;
 
-		public override object ConstantValue {
-			get { return constantValue; }
-		}
+		public override object ConstantValue => constantValue;
 
 		public override string ToString()
 		{

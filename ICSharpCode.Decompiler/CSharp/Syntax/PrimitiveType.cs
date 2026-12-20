@@ -43,7 +43,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		string keyword = string.Empty;
 
 		public string Keyword {
-			get { return keyword; }
+			get => keyword;
 			set {
 				if (value == null)
 					throw new ArgumentNullException();
@@ -54,9 +54,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		// Derived from Keyword (which DoMatch already compares); exclude it so the match
 		// doesn't redundantly re-run the keyword switch.
 		[ExcludeFromMatch]
-		public KnownTypeCode KnownTypeCode {
-			get { return GetTypeCodeForPrimitiveType(this.Keyword); }
-		}
+		public KnownTypeCode KnownTypeCode => GetTypeCodeForPrimitiveType(this.Keyword);
 
 		public PrimitiveType()
 		{
@@ -74,11 +72,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		}
 
 		// StartLocation comes from the base (stored at print time); only the end needs deriving.
-		public override TextLocation EndLocation {
-			get {
-				return new TextLocation(StartLocation.Line, StartLocation.Column + keyword.Length);
-			}
-		}
+		public override TextLocation EndLocation => new TextLocation(StartLocation.Line, StartLocation.Column + keyword.Length);
 
 		public override string ToString(CSharpFormattingOptions? formattingOptions)
 		{

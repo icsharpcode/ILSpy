@@ -57,8 +57,8 @@ namespace ICSharpCode.Decompiler.TypeSystem
 		/// C# 11 scoped annotation: "scoped ref" (ScopedRefAttribute)
 		/// </summary>
 		public bool ScopedRef {
-			get { return DeclaredScope != ScopedKind.None; }
-			set { DeclaredScope = value ? ScopedKind.ScopedRef : ScopedKind.None; }
+			get => DeclaredScope != ScopedKind.None;
+			set => DeclaredScope = value ? ScopedKind.ScopedRef : ScopedKind.None;
 		}
 
 		/// <summary>

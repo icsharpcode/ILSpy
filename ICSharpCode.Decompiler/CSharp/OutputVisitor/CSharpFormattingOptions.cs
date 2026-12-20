@@ -303,12 +303,8 @@ namespace ICSharpCode.Decompiler.CSharp.OutputVisitor
 
 		bool allowOneLinedArrayInitialziers = true;
 		public bool AllowOneLinedArrayInitialziers {
-			get {
-				return allowOneLinedArrayInitialziers;
-			}
-			set {
-				allowOneLinedArrayInitialziers = value;
-			}
+			get => allowOneLinedArrayInitialziers;
+			set => allowOneLinedArrayInitialziers = value;
 		}
 
 		#endregion
@@ -342,12 +338,8 @@ namespace ICSharpCode.Decompiler.CSharp.OutputVisitor
 
 		NewLinePlacement embeddedStatementPlacement = NewLinePlacement.NewLine;
 		public NewLinePlacement EmbeddedStatementPlacement {
-			get {
-				return embeddedStatementPlacement;
-			}
-			set {
-				embeddedStatementPlacement = value;
-			}
+			get => embeddedStatementPlacement;
+			set => embeddedStatementPlacement = value;
 		}
 
 		#endregion

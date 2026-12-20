@@ -35,10 +35,6 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 	public sealed partial class ThisReferenceExpression : Expression
 	{
 		// StartLocation comes from the base (stored at print time); only the end needs deriving.
-		public override TextLocation EndLocation {
-			get {
-				return new TextLocation(StartLocation.Line, StartLocation.Column + "this".Length);
-			}
-		}
+		public override TextLocation EndLocation => new TextLocation(StartLocation.Line, StartLocation.Column + "this".Length);
 	}
 }

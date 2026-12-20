@@ -137,9 +137,7 @@ namespace ICSharpCode.Decompiler.IL
 
 		public StackType UnderlyingResultType => resultType;
 
-		public sealed override StackType ResultType {
-			get => IsLifted ? StackType.VT : resultType;
-		}
+		public sealed override StackType ResultType => IsLifted ? StackType.VT : resultType;
 
 		public override IType InferType(ICompilation compilation)
 		{

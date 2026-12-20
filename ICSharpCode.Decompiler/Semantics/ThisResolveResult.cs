@@ -41,8 +41,6 @@ namespace ICSharpCode.Decompiler.Semantics
 		/// <summary>
 		/// Gets whether this resolve result causes member invocations to be non-virtual.
 		/// </summary>
-		public bool CausesNonVirtualInvocation {
-			get { return causesNonVirtualInvocation; }
-		}
+		public bool CausesNonVirtualInvocation => causesNonVirtualInvocation;
 	}
 }

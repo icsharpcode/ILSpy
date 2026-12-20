@@ -118,9 +118,7 @@ namespace ICSharpCode.Decompiler.IL
 		VariableKind kind;
 
 		public VariableKind Kind {
-			get {
-				return kind;
-			}
+			get => kind;
 			internal set {
 				if (kind == VariableKind.Parameter)
 					throw new InvalidOperationException("Kind=Parameter cannot be changed!");
@@ -139,9 +137,7 @@ namespace ICSharpCode.Decompiler.IL
 
 		IType type;
 		public IType Type {
-			get {
-				return type;
-			}
+			get => type;
 			internal set {
 				if (value.GetStackType() != StackType)
 					throw new ArgumentException($"Expected stack-type: {StackType} may not be changed. Found: {value.GetStackType()}");
@@ -339,7 +335,7 @@ namespace ICSharpCode.Decompiler.IL
 		/// Normal variables have an initial value if the function uses ".locals init".
 		/// </summary>
 		public bool InitialValueIsInitialized {
-			get { return initialValueIsInitialized; }
+			get => initialValueIsInitialized;
 			set {
 				if (Kind == VariableKind.Parameter && !value)
 					throw new InvalidOperationException("Cannot remove InitialValueIsInitialized from parameters");
@@ -396,7 +392,7 @@ namespace ICSharpCode.Decompiler.IL
 		/// </list>
 		/// </remarks>
 		public bool UsesInitialValue {
-			get { return usesInitialValue; }
+			get => usesInitialValue;
 			set {
 				if (Kind == VariableKind.Parameter && !value)
 					throw new InvalidOperationException("Cannot remove UsesInitialValue from parameters");
@@ -420,22 +416,14 @@ namespace ICSharpCode.Decompiler.IL
 		/// For example: for parameters, IsSingleDefinition will only return true if
 		/// the parameter is never assigned to within the function.
 		/// </remarks>
-		public bool IsSingleDefinition {
-			get {
-				return StoreCount == 1 && AddressCount == 0;
-			}
-		}
+		public bool IsSingleDefinition => StoreCount == 1 && AddressCount == 0;
 
 		/// <summary>
 		/// Gets whether the variable is dead - unused.
 		/// </summary>
-		public bool IsDead {
-			get {
-				return StoreInstructions.Count == 0
+		public bool IsDead => StoreInstructions.Count == 0
 					&& LoadCount == 0
 					&& AddressCount == 0;
-			}
-		}
 
 		/// <summary>
 		/// The field which was converted to a local variable.

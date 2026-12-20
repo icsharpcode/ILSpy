@@ -39,9 +39,7 @@ namespace ICSharpCode.Decompiler.CSharp.OutputVisitor
 
 		public int Indentation { get; set; }
 
-		public TextLocation Location {
-			get { return new TextLocation(line, column + (needsIndent ? Indentation * IndentationString.Length : 0)); }
-		}
+		public TextLocation Location => new TextLocation(line, column + (needsIndent ? Indentation * IndentationString.Length : 0));
 
 		public string IndentationString { get; set; }
 

@@ -38,12 +38,10 @@ namespace ICSharpCode.Decompiler.IL
 			this.firstChildIndex = firstChildIndex;
 		}
 
-		public int Count {
-			get { return list.Count; }
-		}
+		public int Count => list.Count;
 
 		public T this[int index] {
-			get { return list[index]; }
+			get => list[index];
 			set {
 				T oldValue = list[index];
 				if (!(oldValue == value && value.Parent == parentInstruction && value.ChildIndex == index))
@@ -99,7 +97,7 @@ namespace ICSharpCode.Decompiler.IL
 
 			public T Current {
 				[DebuggerStepThrough]
-				get { return list[pos]; }
+				get => list[pos];
 			}
 
 			[DebuggerStepThrough]
@@ -119,9 +117,7 @@ namespace ICSharpCode.Decompiler.IL
 				pos = -1;
 			}
 
-			object System.Collections.IEnumerator.Current {
-				get { return this.Current; }
-			}
+			object System.Collections.IEnumerator.Current => this.Current;
 		}
 
 		IEnumerator<T> IEnumerable<T>.GetEnumerator()
@@ -177,9 +173,7 @@ namespace ICSharpCode.Decompiler.IL
 			list.CopyTo(array, arrayIndex);
 		}
 
-		bool ICollection<T>.IsReadOnly {
-			get { return false; }
-		}
+		bool ICollection<T>.IsReadOnly => false;
 
 		public void Add(T value)
 		{
