@@ -26,11 +26,10 @@ using System.Threading.Tasks;
 using Avalonia.Threading;
 
 using ICSharpCode.Decompiler.TypeSystem;
+using ICSharpCode.ILSpy.Analyzers.TreeNodes;
 using ICSharpCode.ILSpyX;
 using ICSharpCode.ILSpyX.Analyzers;
 using ICSharpCode.ILSpyX.TreeView;
-
-using ICSharpCode.ILSpy.Analyzers.TreeNodes;
 
 namespace ICSharpCode.ILSpy.Analyzers
 {

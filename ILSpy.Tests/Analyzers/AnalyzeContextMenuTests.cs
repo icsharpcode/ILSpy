@@ -27,18 +27,17 @@ using Avalonia.Input;
 using AwesomeAssertions;
 
 using ICSharpCode.Decompiler.TypeSystem;
-using ICSharpCode.ILSpy.Properties;
-using ICSharpCode.ILSpyX;
-using ICSharpCode.ILSpyX.TreeView;
-
 using ICSharpCode.ILSpy;
 using ICSharpCode.ILSpy.Analyzers;
 using ICSharpCode.ILSpy.Analyzers.TreeNodes;
 using ICSharpCode.ILSpy.AppEnv;
+using ICSharpCode.ILSpy.Properties;
 using ICSharpCode.ILSpy.TextView;
 using ICSharpCode.ILSpy.TreeNodes;
 using ICSharpCode.ILSpy.ViewModels;
 using ICSharpCode.ILSpy.Views;
+using ICSharpCode.ILSpyX;
+using ICSharpCode.ILSpyX.TreeView;
 
 using NUnit.Framework;
 

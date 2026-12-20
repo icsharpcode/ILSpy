@@ -8,7 +8,6 @@ using Avalonia.Controls;
 
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.TypeSystem;
-
 using ICSharpCode.ILSpy;
 using ICSharpCode.ILSpy.Languages;
 using ICSharpCode.ILSpy.TextView;

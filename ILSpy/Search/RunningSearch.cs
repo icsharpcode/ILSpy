@@ -21,22 +21,20 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
 using Avalonia.Threading;
 
-using System.Runtime.CompilerServices;
-
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.Metadata;
+using ICSharpCode.ILSpy.Languages;
 using ICSharpCode.ILSpyX;
 using ICSharpCode.ILSpyX.Extensions;
 using ICSharpCode.ILSpyX.Instrumentation;
 using ICSharpCode.ILSpyX.Search;
-
-using ICSharpCode.ILSpy.Languages;
 
 namespace ICSharpCode.ILSpy.Search
 {

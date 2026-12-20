@@ -24,7 +24,6 @@ using System.Reflection;
 using System.Text;
 
 using ICSharpCode.Decompiler;
-
 using ICSharpCode.ILSpy.Languages;
 
 namespace ICSharpCode.ILSpy.Metadata

@@ -25,10 +25,9 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Threading;
 
-using ICSharpCode.ILSpyX.Search;
-
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.TextView;
+using ICSharpCode.ILSpyX.Search;
 
 namespace ICSharpCode.ILSpy.Search
 {

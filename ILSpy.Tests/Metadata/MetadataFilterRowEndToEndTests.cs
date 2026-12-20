@@ -17,8 +17,8 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System.Linq;
-using System.Threading.Tasks;
 using System.Reflection;
+using System.Threading.Tasks;
 
 using Avalonia;
 using Avalonia.Controls;

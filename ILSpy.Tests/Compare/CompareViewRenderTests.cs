@@ -25,8 +25,6 @@ using Avalonia.VisualTree;
 
 using AwesomeAssertions;
 
-using ICSharpCode.ILSpyX.TreeView;
-
 using ICSharpCode.ILSpy;
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.Commands;
@@ -34,6 +32,7 @@ using ICSharpCode.ILSpy.Compare;
 using ICSharpCode.ILSpy.TreeNodes;
 using ICSharpCode.ILSpy.ViewModels;
 using ICSharpCode.ILSpy.Views;
+using ICSharpCode.ILSpyX.TreeView;
 
 using NUnit.Framework;
 

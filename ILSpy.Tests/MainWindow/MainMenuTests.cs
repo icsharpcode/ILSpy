@@ -30,10 +30,9 @@ using Avalonia.Input;
 
 using AwesomeAssertions;
 
-using ICSharpCode.ILSpy.Properties;
-
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.Commands;
+using ICSharpCode.ILSpy.Properties;
 using ICSharpCode.ILSpy.Views;
 
 using NUnit.Framework;

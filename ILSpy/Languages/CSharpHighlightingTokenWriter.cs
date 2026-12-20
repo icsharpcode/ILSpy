@@ -28,9 +28,8 @@ using ICSharpCode.Decompiler.CSharp.Syntax;
 using ICSharpCode.Decompiler.IL;
 using ICSharpCode.Decompiler.Semantics;
 using ICSharpCode.Decompiler.TypeSystem;
-using ICSharpCode.ILSpyX.Extensions;
-
 using ICSharpCode.ILSpy.TextView;
+using ICSharpCode.ILSpyX.Extensions;
 
 namespace ICSharpCode.ILSpy.Languages
 {

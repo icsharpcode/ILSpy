@@ -21,15 +21,14 @@ using System.ComponentModel;
 using System.Linq;
 using System.Threading.Tasks;
 
-using AwesomeAssertions;
+using Avalonia.Headless.NUnit;
 
-using ICSharpCode.ILSpyX.TreeView;
+using AwesomeAssertions;
 
 using ICSharpCode.ILSpy.AssemblyTree;
 using ICSharpCode.ILSpy.TreeNodes;
 using ICSharpCode.ILSpy.Views;
-
-using Avalonia.Headless.NUnit;
+using ICSharpCode.ILSpyX.TreeView;
 
 using NUnit.Framework;
 

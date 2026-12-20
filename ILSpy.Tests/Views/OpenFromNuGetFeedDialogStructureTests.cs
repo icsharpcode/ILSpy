@@ -29,7 +29,6 @@ using AwesomeAssertions;
 
 using ICSharpCode.ILSpy.Properties;
 using ICSharpCode.ILSpy.Tests.NuGetFeeds;
-
 using ICSharpCode.ILSpy.ViewModels;
 using ICSharpCode.ILSpy.Views;
 

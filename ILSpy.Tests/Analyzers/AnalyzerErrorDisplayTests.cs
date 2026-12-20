@@ -24,15 +24,14 @@ using Avalonia.Headless.NUnit;
 
 using AwesomeAssertions;
 
-using ICSharpCode.ILSpy.Properties;
-using ICSharpCode.ILSpyX.TreeView;
-
 using ICSharpCode.ILSpy;
 using ICSharpCode.ILSpy.Analyzers;
 using ICSharpCode.ILSpy.AppEnv;
+using ICSharpCode.ILSpy.Properties;
 using ICSharpCode.ILSpy.TreeNodes;
 using ICSharpCode.ILSpy.ViewModels;
 using ICSharpCode.ILSpy.Views;
+using ICSharpCode.ILSpyX.TreeView;
 
 using NUnit.Framework;
 

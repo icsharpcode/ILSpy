@@ -30,10 +30,9 @@ using Avalonia.VisualTree;
 
 using AwesomeAssertions;
 
-using ICSharpCode.ILSpyX.TreeView;
-
 using ICSharpCode.ILSpy.Controls;
 using ICSharpCode.ILSpy.Controls.TreeView;
+using ICSharpCode.ILSpyX.TreeView;
 
 using NUnit.Framework;
 

@@ -29,11 +29,10 @@ using global::Avalonia.Controls;
 using global::Avalonia.Data;
 using global::Avalonia.Input;
 
-using ICSharpCode.ILSpy.Properties;
-
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.Commands;
 using ICSharpCode.ILSpy.Docking;
+using ICSharpCode.ILSpy.Properties;
 using ICSharpCode.ILSpy.Themes;
 using ICSharpCode.ILSpy.ViewModels;
 

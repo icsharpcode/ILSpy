@@ -18,9 +18,8 @@
 
 using System.Composition;
 
-using ICSharpCode.ILSpy.Properties;
-
 using ICSharpCode.ILSpy.AssemblyTree;
+using ICSharpCode.ILSpy.Properties;
 
 namespace ICSharpCode.ILSpy.Commands
 {

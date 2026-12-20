@@ -35,7 +35,6 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 using ICSharpCode.Decompiler;
-
 using ICSharpCode.ILSpy.Languages;
 using ICSharpCode.ILSpy.Options;
 using ICSharpCode.ILSpy.TreeNodes;

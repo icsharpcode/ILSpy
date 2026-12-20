@@ -24,7 +24,6 @@ using ICSharpCode.Decompiler.CSharp;
 using ICSharpCode.Decompiler.CSharp.OutputVisitor;
 using ICSharpCode.Decompiler.CSharp.Syntax;
 using ICSharpCode.Decompiler.TypeSystem;
-
 using ICSharpCode.ILSpy.TextView;
 
 using NUnit.Framework;

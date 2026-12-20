@@ -28,7 +28,6 @@ using AwesomeAssertions;
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.AssemblyTree;
 using ICSharpCode.ILSpy.TreeNodes;
-
 using ICSharpCode.ILSpyX.TreeView;
 
 using NUnit.Framework;

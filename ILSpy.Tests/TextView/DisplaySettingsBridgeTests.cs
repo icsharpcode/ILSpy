@@ -19,7 +19,6 @@
 using AwesomeAssertions;
 
 using ICSharpCode.Decompiler;
-
 using ICSharpCode.ILSpy.Options;
 
 using NUnit.Framework;

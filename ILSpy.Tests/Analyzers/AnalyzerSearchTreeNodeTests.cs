@@ -28,15 +28,14 @@ using Avalonia.Threading;
 using AwesomeAssertions;
 
 using ICSharpCode.Decompiler.TypeSystem;
-using ICSharpCode.ILSpyX;
-using ICSharpCode.ILSpyX.Analyzers;
-
 using ICSharpCode.ILSpy.Analyzers;
 using ICSharpCode.ILSpy.Analyzers.TreeNodes;
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.TreeNodes;
 using ICSharpCode.ILSpy.ViewModels;
 using ICSharpCode.ILSpy.Views;
+using ICSharpCode.ILSpyX;
+using ICSharpCode.ILSpyX.Analyzers;
 
 using NUnit.Framework;
 

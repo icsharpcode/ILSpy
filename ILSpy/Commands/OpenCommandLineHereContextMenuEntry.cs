@@ -24,10 +24,9 @@ using System.IO;
 using System.Runtime.InteropServices;
 
 using ICSharpCode.ILSpy.Properties;
+using ICSharpCode.ILSpy.TreeNodes;
 using ICSharpCode.ILSpy.Util;
 using ICSharpCode.ILSpyX.TreeView;
-
-using ICSharpCode.ILSpy.TreeNodes;
 
 namespace ICSharpCode.ILSpy.Commands
 {

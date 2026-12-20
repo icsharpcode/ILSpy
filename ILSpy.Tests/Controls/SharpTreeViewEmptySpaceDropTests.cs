@@ -22,10 +22,9 @@ using Avalonia.Threading;
 
 using AwesomeAssertions;
 
+using ICSharpCode.ILSpy.Controls.TreeView;
 using ICSharpCode.ILSpyX.TreeView;
 using ICSharpCode.ILSpyX.TreeView.PlatformAbstractions;
-
-using ICSharpCode.ILSpy.Controls.TreeView;
 
 using NUnit.Framework;
 

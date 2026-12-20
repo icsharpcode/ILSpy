@@ -24,14 +24,13 @@ using AwesomeAssertions;
 
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.Metadata;
-using ICSharpCode.ILSpyX.Abstractions;
-
 using ICSharpCode.ILSpy;
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.Baml;
 using ICSharpCode.ILSpy.Languages;
 using ICSharpCode.ILSpy.TreeNodes;
 using ICSharpCode.ILSpy.Views;
+using ICSharpCode.ILSpyX.Abstractions;
 
 using NUnit.Framework;
 

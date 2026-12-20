@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.CompilerServices;
+
 using Library1;
 
 namespace ICSharpCode.Decompiler.Tests.TestCases.ILPretty

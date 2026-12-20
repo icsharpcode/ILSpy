@@ -22,7 +22,6 @@ using System.Linq;
 
 using ICSharpCode.BamlDecompiler;
 using ICSharpCode.Decompiler;
-
 using ICSharpCode.ILSpy.Languages;
 using ICSharpCode.ILSpy.TextView;
 using ICSharpCode.ILSpy.TreeNodes;

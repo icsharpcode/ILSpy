@@ -24,14 +24,13 @@ using System.Windows.Input;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 
-using ICSharpCode.ILSpy.Properties;
-using ICSharpCode.ILSpyX;
-
 using ICSharpCode.ILSpy;
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.Commands;
+using ICSharpCode.ILSpy.Properties;
 using ICSharpCode.ILSpy.ViewModels;
 using ICSharpCode.ILSpy.Views;
+using ICSharpCode.ILSpyX;
 
 namespace ICSharpCode.ILSpy.Tests;
 

@@ -28,20 +28,19 @@ using Avalonia.Media;
 
 using AvaloniaEdit.Highlighting;
 
-using ICSharpCode.Decompiler.Util;
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.CSharp.ProjectDecompiler;
 using ICSharpCode.Decompiler.Metadata;
 using ICSharpCode.Decompiler.TypeSystem;
-using ICSharpCode.ILSpyX;
-using ICSharpCode.ILSpyX.FileLoaders;
-using ICSharpCode.ILSpyX.PdbProvider;
-using ICSharpCode.ILSpyX.TreeView;
-
+using ICSharpCode.Decompiler.Util;
 using ICSharpCode.ILSpy;
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.Controls.TreeView;
 using ICSharpCode.ILSpy.Languages;
+using ICSharpCode.ILSpyX;
+using ICSharpCode.ILSpyX.FileLoaders;
+using ICSharpCode.ILSpyX.PdbProvider;
+using ICSharpCode.ILSpyX.TreeView;
 
 using TypeDefinitionHandle = System.Reflection.Metadata.TypeDefinitionHandle;
 
