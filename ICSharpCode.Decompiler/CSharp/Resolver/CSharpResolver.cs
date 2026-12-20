@@ -1,14 +1,14 @@
 // Copyright (c) 2010-2013 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -46,6 +46,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 		readonly bool isWithinLambdaExpression;
 
 		#region Constructor
+
 		public CSharpResolver(ICompilation compilation)
 		{
 			if (compilation == null)
@@ -77,9 +78,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			this.localVariableStack = localVariableStack;
 			this.objectInitializerStack = objectInitializerStack;
 		}
+
 		#endregion
 
 		#region Properties
+
 		/// <summary>
 		/// Gets the compilation used by the resolver.
 		/// </summary>
@@ -172,9 +175,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 		{
 			return WithContext(context.WithUsingScope(usingScope));
 		}
+
 		#endregion
 
 		#region Per-CurrentTypeDefinition Cache
+
 		readonly TypeDefinitionCache currentTypeDefinitionCache;
 
 		/// <summary>
@@ -219,6 +224,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				this.TypeDefinition = typeDefinition;
 			}
 		}
+
 		#endregion
 
 		#region Local Variable Management
@@ -253,9 +259,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				return localVariableStack.SelectMany(s => s.Values);
 			}
 		}
+
 		#endregion
 
 		#region Object Initializer Context
+
 		sealed class ObjectInitializerContext
 		{
 			internal readonly ResolveResult initializedObject;
@@ -318,10 +326,13 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 		public IType CurrentObjectInitializerType {
 			get { return CurrentObjectInitializer.Type; }
 		}
+
 		#endregion
 
 		#region ResolveUnaryOperator
+
 		#region ResolveUnaryOperator method
+
 		public ResolveResult ResolveUnaryOperator(UnaryOperatorType op, ResolveResult expression)
 		{
 			if (expression.Type.Kind == TypeKind.Dynamic)
@@ -481,9 +492,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				resultType, UnaryOperatorExpression.GetLinqNodeType(op, this.CheckForOverflow),
 				null, isLifted, new[] { expression });
 		}
+
 		#endregion
 
 		#region UnaryNumericPromotion
+
 		ResolveResult UnaryNumericPromotion(UnaryOperatorType op, ref IType type, bool isNullable, ResolveResult expression)
 		{
 			// C# spec (draft-v11): §12.4.7.2 Unary numeric promotions
@@ -512,9 +525,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			}
 			return expression;
 		}
+
 		#endregion
 
 		#region GetOverloadableOperatorName
+
 		static string GetOverloadableOperatorName(UnaryOperatorType op)
 		{
 			switch (op)
@@ -537,11 +552,15 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 					return null;
 			}
 		}
+
 		#endregion
+
 		#endregion
 
 		#region ResolveBinaryOperator
+
 		#region ResolveBinaryOperator method
+
 		public ResolveResult ResolveBinaryOperator(BinaryOperatorType op, ResolveResult lhs, ResolveResult rhs)
 		{
 			if (lhs.Type.Kind == TypeKind.Dynamic || rhs.Type.Kind == TypeKind.Dynamic)
@@ -907,9 +926,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				resultType, BinaryOperatorExpression.GetLinqNodeType(op, this.CheckForOverflow),
 				null, isLifted, new[] { lhs, rhs });
 		}
+
 		#endregion
 
 		#region Pointer arithmetic
+
 		CSharpOperators.BinaryOperatorMethod PointerArithmeticOperator(IType resultType, IType inputType1, KnownTypeCode inputType2)
 		{
 			return PointerArithmeticOperator(resultType, inputType1, compilation.FindType(inputType2));
@@ -930,9 +951,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				}
 			};
 		}
+
 		#endregion
 
 		#region Enum helper methods
+
 		IType GetEnumUnderlyingType(IType enumType)
 		{
 			ITypeDefinition def = enumType.GetDefinition();
@@ -1010,9 +1033,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			else
 				return type;
 		}
+
 		#endregion
 
 		#region BinaryNumericPromotion
+
 		bool BinaryNumericPromotion(bool isNullable, ref ResolveResult lhs, ref ResolveResult rhs, bool allowNullableConstants)
 		{
 			// C# spec (draft-v11): §12.4.7.3 Binary numeric promotions
@@ -1160,9 +1185,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			return Convert(expression, nullableType,
 							isNullable ? Conversion.ImplicitNullableConversion : Conversion.ImplicitNumericConversion);
 		}
+
 		#endregion
 
 		#region GetOverloadableOperatorName
+
 		static string GetOverloadableOperatorName(BinaryOperatorType op)
 		{
 			switch (op)
@@ -1205,9 +1232,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 					return null;
 			}
 		}
+
 		#endregion
 
 		#region Null coalescing operator
+
 		ResolveResult ResolveNullCoalescingOperator(ResolveResult lhs, ResolveResult rhs)
 		{
 			if (NullableType.IsNullable(lhs.Type))
@@ -1231,10 +1260,13 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				return new ErrorResolveResult(lhs.Type);
 			}
 		}
+
 		#endregion
+
 		#endregion
 
 		#region Get user-defined operator candidates
+
 		public IEnumerable<IParameterizedMember> GetUserDefinedOperatorCandidates(IType type, string operatorName)
 		{
 			if (operatorName == null)
@@ -1273,9 +1305,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 											 isLiftedOperator: method is ILiftedOperator,
 											 operands: r.GetArgumentsWithConversions());
 		}
+
 		#endregion
 
 		#region ResolveCast
+
 		bool TryConvert(ref ResolveResult rr, IType targetType)
 		{
 			Conversion c = conversions.ImplicitConversion(rr, targetType);
@@ -1415,9 +1449,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 		{
 			return Util.CSharpPrimitiveCast.Cast(targetType, input, this.CheckForOverflow);
 		}
+
 		#endregion
 
 		#region ResolveSimpleName
+
 		public ResolveResult ResolveSimpleName(string identifier, IReadOnlyList<IType> typeArguments, bool isInvocationTarget = false)
 		{
 			// C# 4.0 spec: §7.6.2 Simple Names
@@ -1754,9 +1790,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			else
 				return ErrorResult;
 		}
+
 		#endregion
 
 		#region ResolveMemberAccess
+
 		public ResolveResult ResolveMemberAccess(ResolveResult target, string identifier, IReadOnlyList<IType> typeArguments, NameLookupMode lookupMode = NameLookupMode.Expression)
 		{
 			// C# 4.0 spec: §7.6.4
@@ -1865,17 +1903,21 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				return CreateMemberLookup();
 			}
 		}
+
 		#endregion
 
 		#region ResolveIdentifierInObjectInitializer
+
 		public ResolveResult ResolveIdentifierInObjectInitializer(string identifier)
 		{
 			MemberLookup memberLookup = CreateMemberLookup();
 			return memberLookup.Lookup(this.CurrentObjectInitializer, identifier, EmptyList<IType>.Instance, false);
 		}
+
 		#endregion
 
 		#region ResolveForeach
+
 		public ForEachResolveResult ResolveForeach(ResolveResult expression)
 		{
 			var memberLookup = CreateMemberLookup();
@@ -1978,9 +2020,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			getEnumeratorInvocation = ResolveMemberAccess(getEnumeratorInvocation, "GetEnumerator", EmptyList<IType>.Instance, NameLookupMode.InvocationTarget);
 			getEnumeratorInvocation = ResolveInvocation(getEnumeratorInvocation, Empty<ResolveResult>.Array);
 		}
+
 		#endregion
 
 		#region GetExtensionMethods
+
 		/// <summary>
 		/// Gets all extension methods that are available in the current context.
 		/// </summary>
@@ -2185,6 +2229,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				where m.IsExtensionMethod
 				select m;
 		}
+
 		#endregion
 
 		#region ResolveInvocation
@@ -2403,9 +2448,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			or.CheckForOverflow = checkForOverflow;
 			return or;
 		}
+
 		#endregion
 
 		#region ResolveIndexer
+
 		/// <summary>
 		/// Resolves an indexer access.
 		/// </summary>
@@ -2478,9 +2525,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				}
 			}
 		}
+
 		#endregion
 
 		#region ResolveObjectCreation
+
 		/// <summary>
 		/// Resolves an object creation.
 		/// </summary>
@@ -2547,9 +2596,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				return new ErrorResolveResult(type);
 			}
 		}
+
 		#endregion
 
 		#region ResolveSizeOf
+
 		/// <summary>
 		/// Resolves 'sizeof(type)'.
 		/// </summary>
@@ -2584,9 +2635,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			}
 			return new SizeOfResolveResult(int32, type, size);
 		}
+
 		#endregion
 
 		#region ResolveConditional
+
 		/// <summary>
 		/// Converts the input to <c>bool</c> using the rules for boolean expressions.
 		/// That is, <c>operator true</c> is used if a regular conversion to <c>bool</c> is not possible.
@@ -2715,9 +2768,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 		{
 			return r.Type.Kind != TypeKind.None && r.Type.Kind != TypeKind.Null;
 		}
+
 		#endregion
 
 		#region ResolvePrimitive
+
 		public ResolveResult ResolvePrimitive(object value)
 		{
 			if (value == null)
@@ -2731,9 +2786,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				return new ConstantResolveResult(type, value);
 			}
 		}
+
 		#endregion
 
 		#region ResolveDefaultValue
+
 		public ResolveResult ResolveDefaultValue(IType type)
 		{
 			return new ConstantResolveResult(type, GetDefaultValue(type));
@@ -2782,9 +2839,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 					return null;
 			}
 		}
+
 		#endregion
 
 		#region ResolveArrayCreation
+
 		/// <summary>
 		/// Resolves an array creation.
 		/// </summary>
@@ -2853,6 +2912,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			}
 			return new ArrayCreateResolveResult(arrayType, sizeArguments, initializerElements);
 		}
+
 		#endregion
 
 		public ResolveResult ResolveTypeOf(IType referencedType)
@@ -2861,6 +2921,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 		}
 
 		#region ResolveAssignment
+
 		public ResolveResult ResolveAssignment(AssignmentOperatorType op, ResolveResult lhs, ResolveResult rhs)
 		{
 			var linqOp = AssignmentExpression.GetLinqNodeType(op, this.CheckForOverflow);
@@ -2876,9 +2937,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			return new OperatorResolveResult(lhs.Type, linqOp, opResult.UserDefinedOperatorMethod, opResult.IsLiftedOperator,
 											 new[] { lhs, opResult.Operands[1] });
 		}
+
 		#endregion
 
 		#region CanTransformToExtensionMethodCall
+
 		public bool CanTransformToExtensionMethodCall(IMethod method,
 	IReadOnlyList<IType> typeArguments, ResolveResult target, ResolveResult[] arguments, string[] argumentNames)
 		{
@@ -2907,6 +2970,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			var typeArgs = ignoreTypeArguments ? Empty<IType>.Array : method.TypeArguments.ToArray();
 			return CanTransformToExtensionMethodCall(method, typeArgs, targetType, paramTypes, argumentNames: paramNames);
 		}
+
 		#endregion
 	}
 }

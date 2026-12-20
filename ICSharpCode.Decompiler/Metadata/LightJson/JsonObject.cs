@@ -54,7 +54,6 @@ namespace LightJson
 					return JsonValue.Null;
 				}
 			}
-
 			set {
 				this.properties[key] = value;
 			}

@@ -103,6 +103,7 @@ namespace ICSharpCode.ILSpy.Themes
 			// Keep the Freeze entry (and its separator) in sync with IsPreview so they hide once the
 			// tab is frozen (freeze is one-way — there's no matching unfreeze entry).
 			tab.PropertyChanged += OnTabPropertyChanged;
+
 			void OnTabPropertyChanged(object? _, PropertyChangedEventArgs args)
 			{
 				if (args.PropertyName == nameof(ContentTabPage.IsPreview))

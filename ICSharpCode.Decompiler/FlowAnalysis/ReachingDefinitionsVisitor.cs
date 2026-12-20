@@ -1,14 +1,14 @@
 // Copyright (c) 2016 Daniel Grunwald
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -51,6 +51,7 @@ namespace ICSharpCode.Decompiler.FlowAnalysis
 	class ReachingDefinitionsVisitor : DataFlowVisitor<ReachingDefinitionsVisitor.State>
 	{
 		#region State representation
+
 		/// <summary>
 		/// The state during the reaching definitions analysis.
 		/// </summary>
@@ -207,9 +208,11 @@ namespace ICSharpCode.Decompiler.FlowAnalysis
 		/// Because bit number 0 is the ReachableBit, we start counting store indices at 1.
 		/// </summary>
 		const int FirstStoreIndex = 1;
+
 		#endregion
 
 		#region Documentation + member fields
+
 		protected readonly CancellationToken cancellationToken;
 
 		/// <summary>
@@ -247,9 +250,11 @@ namespace ICSharpCode.Decompiler.FlowAnalysis
 		/// <c>analyzedVariables[v.IndexInScope]</c> is true iff RD analysis is enabled for the variable.
 		/// </summary>
 		readonly BitSet analyzedVariables;
+
 		#endregion
 
 		#region Constructor
+
 		/// <summary>
 		/// Prepare reaching definitions analysis for the specified variable scope.
 		/// 
@@ -365,9 +370,11 @@ namespace ICSharpCode.Decompiler.FlowAnalysis
 			}
 			return new State(initialState);
 		}
+
 		#endregion
 
 		#region Analysis
+
 		void HandleStore(ILInstruction inst, ILVariable v)
 		{
 			cancellationToken.ThrowIfCancellationRequested();
@@ -451,6 +458,7 @@ namespace ICSharpCode.Decompiler.FlowAnalysis
 			Debug.Assert(v.Function == scope && analyzedVariables[v.IndexInFunction]);
 			return state.IsReachingStore(firstStoreIndexForVariable[v.IndexInFunction]);
 		}
+
 		#endregion
 	}
 }

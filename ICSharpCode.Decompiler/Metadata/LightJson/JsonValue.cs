@@ -434,7 +434,6 @@ namespace LightJson
 					throw new InvalidOperationException("This value does not represent a JsonObject.");
 				}
 			}
-
 			set {
 				if (this.IsJsonObject)
 				{
@@ -465,7 +464,6 @@ namespace LightJson
 					throw new InvalidOperationException("This value does not represent a JsonArray.");
 				}
 			}
-
 			set {
 				if (this.IsJsonArray)
 				{

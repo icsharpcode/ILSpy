@@ -1,22 +1,22 @@
 #nullable enable
-// 
+//
 // AstNode.cs
 //
 // Author:
 //       Mike Krüger <mkrueger@novell.com>
-// 
+//
 // Copyright (c) 2009 Novell, Inc (http://www.novell.com)
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
 // in the Software without restriction, including without limitation the rights
 // to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 // copies of the Software, and to permit persons to whom the Software is
 // furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in
 // all copies or substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 // IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 // FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
@@ -77,6 +77,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		}
 
 		#region Trivia
+
 		// Comments and preprocessor directives attached to this node, kept off the child-index space.
 		// The holder lives in the annotation channel, so a node without trivia (the overwhelmingly
 		// common case) costs nothing extra, and CloneAnnotations copies it for free.
@@ -196,6 +197,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 			}
 			return holder;
 		}
+
 		#endregion
 
 		public AstNode? Parent {
@@ -476,6 +478,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		protected void SetChild<T>(CSharpSlotInfo<T> slot, T? newChild) where T : AstNode => SetChildByKindUntyped(slot, newChild);
 
 		#region Slot storage contract
+
 		// Each concrete node's slots form a flattened child-index space, in source-declaration order.
 		// A single slot occupies exactly one index (even when empty, where GetChild returns null); a
 		// collection slot occupies a contiguous run of its current length. The generator emits these
@@ -677,6 +680,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 				trivia.triviaSiblings = null;
 			childIndex = -1;
 		}
+
 		#endregion
 
 		public void AddChild<T>(T child, CSharpSlotInfo kind) where T : AstNode
@@ -890,6 +894,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		public abstract S AcceptVisitor<T, S>(IAstVisitor<T, S> visitor, T data);
 
 		#region Pattern Matching
+
 		protected static bool MatchString(string? pattern, string? text)
 		{
 			return PatternMatching.Pattern.MatchString(pattern, text);

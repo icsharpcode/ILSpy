@@ -74,9 +74,11 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.ILPretty
 			((IDisposable)val/*cast due to constrained. prefix*/).Dispose();
 		}
 	}
+
 	public class Issue3729_DerivedFromUnknown : MissingBase
 	{
 	}
+
 	public class Issue3729_DerivedFromUnknownWithArgs : MissingBase
 	{
 		public Issue3729_DerivedFromUnknownWithArgs()

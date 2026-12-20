@@ -137,6 +137,7 @@ internal sealed class ExtraUnsafeTests
 		((SomeStruct*)A_0)->float_field = 1f;
 	}
 }
+
 internal struct SomeStruct
 {
 	public int int_field;

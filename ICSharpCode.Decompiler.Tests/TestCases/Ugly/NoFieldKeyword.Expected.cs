@@ -26,6 +26,7 @@ internal class GenericHolder<T> where T : class
 		}
 	}
 }
+
 internal class NoFieldKeyword
 {
 	[CompilerGenerated]

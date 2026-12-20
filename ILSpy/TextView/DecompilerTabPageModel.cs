@@ -708,6 +708,7 @@ namespace ICSharpCode.ILSpy.TextView
 							Title = cachedBaseTitle;
 						TaskbarProgress?.SetState(TaskbarProgressState.None);
 					}
+
 					if (Dispatcher.UIThread.CheckAccess())
 						StopSpinner();
 					else
@@ -784,6 +785,7 @@ namespace ICSharpCode.ILSpy.TextView
 						TaskbarProgress?.SetState(TaskbarProgressState.None);
 						ProgressTitle = ICSharpCode.ILSpy.Properties.Resources.Decompiling;
 					}
+
 					if (Dispatcher.UIThread.CheckAccess())
 						StopSpinner();
 					else

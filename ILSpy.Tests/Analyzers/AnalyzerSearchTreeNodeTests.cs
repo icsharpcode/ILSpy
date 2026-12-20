@@ -144,6 +144,7 @@ public class AnalyzerSearchTreeNodeTests
 		var types = CoreLibTypes(vm, 3);
 
 		using var enumerated = new ManualResetEventSlim();
+
 		IEnumerable<ISymbol> Results()
 		{
 			foreach (var type in types)
@@ -180,6 +181,7 @@ public class AnalyzerSearchTreeNodeTests
 
 		using var firstEnumerated = new ManualResetEventSlim();
 		using var releaseSecond = new ManualResetEventSlim();
+
 		IEnumerable<ISymbol> Results()
 		{
 			if (!firstEnumerated.IsSet)

@@ -59,9 +59,11 @@ namespace CustomAttributeConflicts.NS1
 	internal class AttributeWithSameNameAsNormalType : Attribute
 	{
 	}
+
 	internal class OtherAttribute : Attribute
 	{
 	}
+
 	internal class SimpleAttribute : Attribute
 	{
 	}
@@ -77,18 +79,23 @@ namespace CustomAttributeConflicts.NSWithConflictingTypes
 	internal class My : Attribute
 	{
 	}
+
 	internal class MyAttribute : Attribute
 	{
 	}
+
 	internal class MyAttributeAttribute : Attribute
 	{
 	}
+
 	internal class MyOther : Attribute
 	{
 	}
+
 	internal class MyOtherAttribute : Attribute
 	{
 	}
+
 	internal class MyOtherAttributeAttribute : Attribute
 	{
 	}
@@ -99,9 +106,11 @@ namespace CustomAttributeConflicts.NSWithConflictingTypes2
 	internal class MyOther : Attribute
 	{
 	}
+
 	internal class MyOtherAttribute : Attribute
 	{
 	}
+
 	internal class MyOtherAttributeAttribute : Attribute
 	{
 	}

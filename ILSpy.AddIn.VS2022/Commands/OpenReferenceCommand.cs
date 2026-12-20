@@ -123,5 +123,4 @@ namespace ICSharpCode.ILSpy.AddIn.Commands
 			instance = new OpenReferenceCommand(owner);
 		}
 	}
-
 }

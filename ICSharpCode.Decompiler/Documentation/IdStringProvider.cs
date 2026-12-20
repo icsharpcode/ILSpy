@@ -1,14 +1,14 @@
 // Copyright (c) 2010-2018 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -37,6 +37,7 @@ namespace ICSharpCode.Decompiler.Documentation
 	public static class IdStringProvider
 	{
 		#region GetIdString
+
 		/// <summary>
 		/// Gets the ID string (C# 4.0 spec, section A.3.1) for the specified entity,
 		/// in the form the C# compiler writes into xml documentation files.
@@ -622,9 +623,11 @@ namespace ICSharpCode.Decompiler.Documentation
 				return elementType + "^";
 			}
 		}
+
 		#endregion
 
 		#region GetTypeName
+
 		public static string GetTypeName(IType type)
 		{
 			if (type == null)
@@ -725,9 +728,11 @@ namespace ICSharpCode.Decompiler.Documentation
 				}
 			}
 		}
+
 		#endregion
 
 		#region FindEntity
+
 		/// <summary>
 		/// Finds the entity in the given type resolve context.
 		/// </summary>
@@ -967,6 +972,7 @@ namespace ICSharpCode.Decompiler.Documentation
 		static EntityHandle FindMemberInType(MetadataFile module, TypeDefinition typeDef, char typeChar, string idString, string nameFilter)
 		{
 			var metadata = module.Metadata;
+
 			bool NameMatches(StringHandle name)
 				=> nameFilter == null || metadata.StringComparer.Equals(name, nameFilter);
 
@@ -1023,9 +1029,11 @@ namespace ICSharpCode.Decompiler.Documentation
 
 			return default;
 		}
+
 		#endregion
 
 		#region Type Name Parsing and Resolution
+
 		/// <summary>
 		/// Represents a parsed segment of a potentially nested type name in an ID string.
 		/// The first part's Name may contain dots (namespace + top-level type name);
@@ -1235,6 +1243,7 @@ namespace ICSharpCode.Decompiler.Documentation
 					return false;
 			}
 		}
+
 		#endregion
 	}
 }

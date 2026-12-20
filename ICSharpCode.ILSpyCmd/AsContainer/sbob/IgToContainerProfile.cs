@@ -61,14 +61,30 @@ for (int i = 0; i < args.Length; i++)
 {
 	switch (args[i])
 	{
-		case "--in": inDir = args[++i]; break;
-		case "--out": outFile = args[++i]; break;
-		case "--name": name = args[++i]; break;
-		case "--namespace": ns = args[++i]; break;
-		case "--image-id": imageId = args[++i]; break;
-		case "--image-tag": imageTag = args[++i]; break;
-		case "--anchor": anchors.Add(args[++i].TrimEnd('/')); break;
-		default: Console.Error.WriteLine($"unknown argument {args[i]}"); return 64;
+		case "--in":
+			inDir = args[++i];
+			break;
+		case "--out":
+			outFile = args[++i];
+			break;
+		case "--name":
+			name = args[++i];
+			break;
+		case "--namespace":
+			ns = args[++i];
+			break;
+		case "--image-id":
+			imageId = args[++i];
+			break;
+		case "--image-tag":
+			imageTag = args[++i];
+			break;
+		case "--anchor":
+			anchors.Add(args[++i].TrimEnd('/'));
+			break;
+		default:
+			Console.Error.WriteLine($"unknown argument {args[i]}");
+			return 64;
 	}
 }
 if (inDir == "" || outFile == "" || name == "" || ns == "")

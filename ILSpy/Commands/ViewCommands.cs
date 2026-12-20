@@ -41,6 +41,5 @@ namespace ICSharpCode.ILSpy.Commands
 	{
 		public override void Execute(object? parameter) => assemblyTreeModel.CollapseAll();
 	}
-
 	// ShowOptionsCommand moved to its own file (Commands/ShowOptionsCommand.cs) — see there.
 }

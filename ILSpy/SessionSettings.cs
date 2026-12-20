@@ -110,8 +110,7 @@ namespace ICSharpCode.ILSpy
 		/// shared across all loaded assemblies). Mutated by
 		/// <see cref="Metadata.Filters.FilterStatePersistence"/>; round-tripped to XML below.
 		/// </summary>
-		public Dictionary<(string PageKey, string ColumnName), XElement> FilterStates { get; }
-			= new();
+		public Dictionary<(string PageKey, string ColumnName), XElement> FilterStates { get; } = new();
 
 		// Set of child element names LoadFromXml interprets. Children outside this set
 		// (legacy AvalonDock layout, a future ILSpy version's new field, …) are stashed

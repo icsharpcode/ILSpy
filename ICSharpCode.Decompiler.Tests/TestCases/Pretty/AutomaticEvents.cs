@@ -15,6 +15,7 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 			}
 		}
 	}
+
 	public class EventNameCollision
 	{
 		private event Action ChangedEvent;
@@ -42,15 +43,18 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 			}
 		}
 	}
+
 	public class GenericAutomaticEvents<T> where T : EventArgs
 	{
 		public event EventHandler<T> GenericEvent;
 	}
+
 	public class InstanceAutomaticEvents
 	{
 		public event Action InstanceEvent;
 		public event EventHandler<EventArgs> InstanceEventWithArgs;
 	}
+
 	public static class StaticAutomaticEvents
 	{
 		public static event Action StaticEvent;
@@ -60,6 +64,7 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 			StaticEvent();
 		}
 	}
+
 	public class UnrecognizedCustomEvents
 	{
 		private Action UnusedEvent;

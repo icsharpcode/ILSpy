@@ -67,5 +67,4 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 
 		private abstract record RecordTest2(Guid[] Guids);
 	}
-
 }

@@ -917,6 +917,7 @@ namespace ICSharpCode.ILSpy.AssemblyTree
 					return default;
 				return (forwardedModule, [handle]);
 			}
+
 			if (module.GetLoadedAssembly().GetTypeSystemOrNull()?.MainModule is not MetadataModule metadataModule)
 				return [];
 			var entities = new List<IEntity>(handles.Length);

@@ -1,5 +1,6 @@
 using System;
 using System.Runtime.InteropServices;
+
 internal class EvalOrder
 {
 	private SimpleStruct field;
@@ -11,6 +12,7 @@ internal class EvalOrder
 		reference = new SimpleStruct(1);
 	}
 }
+
 [StructLayout(LayoutKind.Sequential, Size = 1)]
 internal struct SimpleStruct
 {

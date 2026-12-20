@@ -64,6 +64,7 @@ public partial class MainToolBar : UserControl
 			RebuildHistoryMenu(BackSplitButton, vm, forward: false);
 			RebuildHistoryMenu(ForwardSplitButton, vm, forward: true);
 		}
+
 		vm.DockWorkspace.NavigateBackCommand.CanExecuteChanged += OnHistoryChanged;
 		vm.DockWorkspace.NavigateForwardCommand.CanExecuteChanged += OnHistoryChanged;
 		OnHistoryChanged(null, EventArgs.Empty);

@@ -1,14 +1,14 @@
 // Copyright (c) 2016 Daniel Grunwald
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -156,6 +156,7 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 		}
 
 		#region null-safe array to pointer
+
 		void DetectNullSafeArrayToPointerOrCustomRefPin(BlockContainer container)
 		{
 			bool modified = false;
@@ -513,9 +514,11 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 				&& IsNullOrZero(value)
 				&& block.Instructions[1].MatchBranch(out targetBlock);
 		}
+
 		#endregion
 
 		#region CreatePinnedRegion
+
 		bool DetectPinnedRegion(Block block)
 		{
 			// After SplitBlocksAtWritesToPinnedLocals(), only the second-to-last instruction in each block
@@ -703,7 +706,7 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 		static void HandleBranchLeavingPinnedRegion(ILInstruction potentialBranch, int[] reachedEdgesPerBlock, BlockContainer sourceContainer, ILVariable pinnedRegionVar)
 		{
 			if (potentialBranch is Branch branch && branch.TargetBlock.IncomingEdgeCount == 1
-			 	&& branch.TargetContainer == sourceContainer && reachedEdgesPerBlock[branch.TargetBlock.ChildIndex] == 0)
+				&& branch.TargetContainer == sourceContainer && reachedEdgesPerBlock[branch.TargetBlock.ChildIndex] == 0)
 			{
 				// branch that leaves body.
 				// The target block should have an instruction that resets the pin; delete that instruction:
@@ -723,9 +726,11 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 			}
 			return inst.MatchLdcI4(0) || inst.MatchLdNull();
 		}
+
 		#endregion
 
 		#region ProcessPinnedRegion
+
 		/// <summary>
 		/// After a pinned region was detected; process its body; replacing the pin variable
 		/// with a native pointer as far as possible.
@@ -1047,6 +1052,7 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 			pinnedRegion.Variable = v;
 			body.EntryPoint.Instructions.RemoveAt(0);
 		}
+
 		#endregion
 	}
 }

@@ -5,6 +5,7 @@ public enum ByteEnum : byte
 {
 	Val1 = 112
 }
+
 public static class EnumArithmeticOutOfRange
 {
 	public static int SubtractFromUShortEnum(UShortEnum value)
@@ -16,6 +17,7 @@ public static class EnumArithmeticOutOfRange
 		return (int)value - 70000;
 	}
 }
+
 public enum UShortEnum : ushort
 {
 	Val1 = 65035

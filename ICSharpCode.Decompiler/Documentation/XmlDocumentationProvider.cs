@@ -1,14 +1,14 @@
 // Copyright (c) 2010-2013 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -55,6 +55,7 @@ namespace ICSharpCode.Decompiler.Documentation
 	public class XmlDocumentationProvider : IDeserializationCallback, IDocumentationProvider
 	{
 		#region Cache
+
 		sealed class XmlDocumentationCache
 		{
 			readonly KeyValuePair<string, string>[] entries;
@@ -88,6 +89,7 @@ namespace ICSharpCode.Decompiler.Documentation
 					pos = 0;
 			}
 		}
+
 		#endregion
 
 		[Serializable]
@@ -124,6 +126,7 @@ namespace ICSharpCode.Decompiler.Documentation
 		volatile IndexEntry[] index; // SORTED array of index entries
 
 		#region Constructor / Redirection support
+
 		/// <summary>
 		/// Constructor for subclasses that aggregate multiple <see cref="XmlDocumentationProvider"/>
 		/// instances (see the modern .NET ref-pack lookup in <see cref="XmlDocLoader"/>).
@@ -322,6 +325,7 @@ namespace ICSharpCode.Decompiler.Documentation
 		#endregion
 
 		#region Load / Create Index
+
 		void ReadXmlDoc(XmlTextReader reader)
 		{
 			//lastWriteDate = File.GetLastWriteTimeUtc(fileName);
@@ -430,9 +434,11 @@ namespace ICSharpCode.Decompiler.Documentation
 				return h;
 			}
 		}
+
 		#endregion
 
 		#region GetDocumentation
+
 		/// <summary>
 		/// Get the documentation for the member with the specified documentation key.
 		/// </summary>
@@ -540,9 +546,11 @@ namespace ICSharpCode.Decompiler.Documentation
 			}
 			return GetDocumentation(key, allowReload: false); // prevent infinite reload loops
 		}
+
 		#endregion
 
 		#region Load / Read XML
+
 		string LoadDocumentation(string key, int positionInFile)
 		{
 			using (Stream fs = openFile(fileName))
@@ -573,6 +581,7 @@ namespace ICSharpCode.Decompiler.Documentation
 				}
 			}
 		}
+
 		#endregion
 
 		public virtual void OnDeserialization(object sender)

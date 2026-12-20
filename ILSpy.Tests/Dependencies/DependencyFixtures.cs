@@ -150,6 +150,7 @@ static class DependencyFixtures
 			// A local attribute whose constructors take a System.Type, an object or a library enum.
 			var local = module.DefineType($"{name}.LocalAttribute", TypeAttributes.Public | TypeAttributes.Class, typeof(Attribute));
 			var baseCtor = typeof(Attribute).GetConstructor(BindingFlags.NonPublic | BindingFlags.Instance, Type.EmptyTypes)!;
+
 			ConstructorBuilder DefineLocalCtor(Type parameterType)
 			{
 				var ctor = local.DefineConstructor(MethodAttributes.Public, CallingConventions.Standard, [parameterType]);
@@ -159,6 +160,7 @@ static class DependencyFixtures
 				ctorIL.Emit(OpCodes.Ret);
 				return ctor;
 			}
+
 			var typeCtor = DefineLocalCtor(typeof(Type));
 			var objectCtor = DefineLocalCtor(typeof(object));
 			var enumCtor = DefineLocalCtor(modeType);
@@ -170,6 +172,7 @@ static class DependencyFixtures
 				type.SetCustomAttribute(new CustomAttributeBuilder(ctor, [argument]));
 				type.CreateType();
 			}
+
 			DefineAttributedType(TypeofArgumentUserType, typeCtor, modelType);
 			DefineAttributedType(BoxedEnumArgumentUserType, objectCtor, Enum.ToObject(modeType, 1));
 			DefineAttributedType(EnumArgumentUserType, enumCtor, Enum.ToObject(modeType, 1));

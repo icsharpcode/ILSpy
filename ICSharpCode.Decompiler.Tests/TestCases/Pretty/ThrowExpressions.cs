@@ -21,13 +21,11 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 			public ArgumentCheckingCtor(string input)
 				: this(input, GetIntOrNull(input ?? throw new ArgumentNullException("input")))
 			{
-
 			}
 
 			public ArgumentCheckingCtor(DataObject obj)
 				: this(obj ?? throw new Exception(), GetIntOrNull(obj.NullableDataField?.NullableDataField.ToString() ?? throw new ArgumentNullException("input")))
 			{
-
 			}
 
 			private static int? GetIntOrNull(string v)
@@ -198,7 +196,6 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 
 		public static void Use<T>(T usage)
 		{
-
 		}
 	}
 }

@@ -159,6 +159,7 @@ namespace ICSharpCode.ILSpyCmd
 		public string[] StrippedNamespaces { get; set; }
 
 		public bool JsonOnly { get; set; }
+
 		#endregion
 
 		/// <summary>
@@ -212,6 +213,7 @@ namespace ICSharpCode.ILSpyCmd
 				if (GetOutputPath(file, outputDirectory) is { } path && !inputByOutput.TryAdd(path, file))
 				{
 					string Escape(string value) => ControlCharEscaping.EscapeControlCharsIfNeeded(value, StderrIsTerminal);
+
 					return $"'{Escape(inputByOutput[path])}' and '{Escape(file)}' would both be written to '{Escape(path)}'. Nothing was written.";
 				}
 			}

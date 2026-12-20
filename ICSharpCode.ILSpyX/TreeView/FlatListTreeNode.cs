@@ -1,14 +1,14 @@
 // Copyright (c) 2020 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -59,6 +59,7 @@ namespace ICSharpCode.ILSpyX.TreeView
 		}
 
 		#region Debugging
+
 		[Conditional("DEBUG")]
 		void CheckRootInvariants()
 		{
@@ -98,9 +99,11 @@ namespace ICSharpCode.ILSpyX.TreeView
 				right.DumpTree();
 			Debug.Unindent();
 		}
+
 		#endregion
 
 		#region GetNodeByVisibleIndex / GetVisibleIndexForNode
+
 		internal static SharpTreeNode GetNodeByVisibleIndex(SharpTreeNode root, int index)
 		{
 			root.GetTotalListLength(); // ensure all list lengths are calculated
@@ -157,9 +160,11 @@ namespace ICSharpCode.ILSpyX.TreeView
 			}
 			return index;
 		}
+
 		#endregion
 
 		#region Balancing
+
 		/// <summary>
 		/// Balances the subtree rooted in <paramref name="node"/> and recomputes the 'height' field.
 		/// This method assumes that the children of this node are already balanced and have an up-to-date 'height' value.
@@ -293,9 +298,11 @@ namespace ICSharpCode.ILSpyX.TreeView
 			Debug.Assert(newRoot.listParent == null);
 			newRoot.CheckInvariants();
 		}
+
 		#endregion
 
 		#region Insertion
+
 		static void InsertNodeAfter(SharpTreeNode pos, SharpTreeNode newNode)
 		{
 			// newNode might be the model root of a whole subtree, so go to the list root of that subtree:
@@ -317,9 +324,11 @@ namespace ICSharpCode.ILSpyX.TreeView
 			}
 			RebalanceUntilRoot(pos);
 		}
+
 		#endregion
 
 		#region Removal
+
 		void RemoveNodes(SharpTreeNode start, SharpTreeNode end)
 		{
 			// Removes all nodes from start to end (inclusive)
@@ -474,6 +483,7 @@ namespace ICSharpCode.ILSpyX.TreeView
 				}
 			}
 		}
+
 		#endregion
 	}
 }

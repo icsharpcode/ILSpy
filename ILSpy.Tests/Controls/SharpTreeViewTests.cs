@@ -202,6 +202,7 @@ public class SharpTreeViewTests
 	static int VisibleRowCount(SharpTreeNode root)
 	{
 		int count = 0;
+
 		void Walk(SharpTreeNode node)
 		{
 			foreach (SharpTreeNode child in node.Children)
@@ -213,6 +214,7 @@ public class SharpTreeViewTests
 					Walk(child);
 			}
 		}
+
 		Walk(root);
 		return count;
 	}

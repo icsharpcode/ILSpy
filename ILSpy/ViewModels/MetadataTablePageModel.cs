@@ -68,8 +68,7 @@ namespace ICSharpCode.ILSpy.ViewModels
 		/// <see cref="IsRowDetailsVisible"/>; <c>VisibleWhenSelected</c> previews the selected
 		/// row's details as the user moves through the table.
 		/// </summary>
-		public DataGridRowDetailsVisibilityMode RowDetailsVisibilityMode { get; set; }
-			= DataGridRowDetailsVisibilityMode.Collapsed;
+		public DataGridRowDetailsVisibilityMode RowDetailsVisibilityMode { get; set; } = DataGridRowDetailsVisibilityMode.Collapsed;
 
 		/// <summary>
 		/// Per-row initial details visibility, applied by the view each time a row container

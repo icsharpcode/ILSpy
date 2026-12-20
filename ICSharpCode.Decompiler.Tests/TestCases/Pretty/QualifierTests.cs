@@ -28,7 +28,6 @@ namespace ICSharpCode.Decompiler.Tests.Pretty
 
 			private void Parameter(object o)
 			{
-
 			}
 
 			private static void StaticParameter(object o)
@@ -67,12 +66,10 @@ namespace ICSharpCode.Decompiler.Tests.Pretty
 
 			private void fieldConflict()
 			{
-
 			}
 
 			private void Delegate(Action<object> action)
 			{
-
 			}
 
 			public string ThisQualifierWithCast()
@@ -91,22 +88,18 @@ namespace ICSharpCode.Decompiler.Tests.Pretty
 		{
 			public virtual void Virtual()
 			{
-
 			}
 
 			public virtual void NewVirtual()
 			{
-
 			}
 
 			public void New()
 			{
-
 			}
 
 			public void BaseOnly()
 			{
-
 			}
 		}
 
@@ -211,7 +204,6 @@ namespace ICSharpCode.Decompiler.Tests.Pretty
 #endif
 			public void M<T>(T a)
 			{
-
 			}
 		}
 
@@ -270,37 +262,30 @@ namespace ICSharpCode.Decompiler.Tests.Pretty
 
 		private static void StaticNoParameteres()
 		{
-
 		}
 
 		private void Parameter(object o)
 		{
-
 		}
 
 		private static void StaticParameter(object o)
 		{
-
 		}
 
 		private void DeclaringType()
 		{
-
 		}
 
 		private static void DeclaringTypeStatic()
 		{
-
 		}
 
 		private void conflictWithParameter()
 		{
-
 		}
 
 		private void conflictWithVariable(int val)
 		{
-
 		}
 
 		private void Conflicts(int conflictWithParameter)
@@ -328,7 +313,6 @@ namespace ICSharpCode.Decompiler.Tests.Pretty
 
 		private void Capturer(Func<int> func)
 		{
-
 		}
 
 		private int Capturer2(Func<int> func)
@@ -338,7 +322,6 @@ namespace ICSharpCode.Decompiler.Tests.Pretty
 
 		private void Delegate(Action<object> action)
 		{
-
 		}
 
 		private void ParameterConflictsWithTypeName(string[] Array)
@@ -379,11 +362,9 @@ namespace ICSharpCode.Decompiler.Tests.Pretty
 	{
 		public static void Do(this int test)
 		{
-
 		}
 		public static void Do(this object test)
 		{
-
 		}
 #if CS72
 		public static void Do(this ref DateTime test)

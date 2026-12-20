@@ -40,7 +40,6 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 
 		private static void UseData(IDisposable data)
 		{
-
 		}
 
 		private static IEnumerable<int> GetItems()

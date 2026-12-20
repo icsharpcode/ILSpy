@@ -51,11 +51,11 @@ File.WriteAllBytes(Path.Combine(dir, "pointer.cur"), BuildIcoOrCur(isCursor: tru
 var ms = new MemoryStream();
 using (var rw = new ResourceWriter(ms))
 {
-    rw.AddResource("greeting", "Hello, world");
-    rw.AddResource("city", "Linz");
-    rw.AddResource("year", 2026);
-    rw.AddResource("ratio", 1.61803);
-    rw.AddResource("flag", true);
+	rw.AddResource("greeting", "Hello, world");
+	rw.AddResource("city", "Linz");
+	rw.AddResource("year", 2026);
+	rw.AddResource("ratio", 1.61803);
+	rw.AddResource("flag", true);
 }
 File.WriteAllBytes(Path.Combine(dir, "Strings.resources"), ms.ToArray());
 
@@ -68,34 +68,34 @@ Console.WriteLine($"Wrote fixtures into {dir}");
 
 static void WriteImage(string path, MagickFormat format, int size = 64, uint quality = 0)
 {
-    using var img = RenderShape(size);
-    if (quality > 0)
-        img.Quality = quality;
-    img.Write(path, format);
+	using var img = RenderShape(size);
+	if (quality > 0)
+		img.Quality = quality;
+	img.Write(path, format);
 }
 
 static MagickImage RenderShape(int size)
 {
-    var img = new MagickImage(new MagickColor("#FFF6E5"), (uint)size, (uint)size);
-    float radius = size * 0.35f;
-    // Drawables is a single fluent command list: stroke/fill settings persist across the
-    // primitives that follow, so each shape resets the ones it does not want.
-    new Drawables()
-        // Filled blue circle in the centre.
-        .FillColor(new MagickColor("#3399CC"))
-        .StrokeColor(MagickColors.None)
-        .Ellipse(size / 2.0, size / 2.0, radius, radius, 0, 360)
-        // Red diagonal stripe.
-        .FillColor(MagickColors.None)
-        .StrokeColor(new MagickColor("#CC3333"))
-        .StrokeWidth(Math.Max(2, size / 16.0))
-        .Line(0, size, size, 0)
-        // 1px dark border so the bounds are obvious against any background.
-        .StrokeColor(new MagickColor("#333333"))
-        .StrokeWidth(1)
-        .Rectangle(0, 0, size - 1, size - 1)
-        .Draw(img);
-    return img;
+	var img = new MagickImage(new MagickColor("#FFF6E5"), (uint)size, (uint)size);
+	float radius = size * 0.35f;
+	// Drawables is a single fluent command list: stroke/fill settings persist across the
+	// primitives that follow, so each shape resets the ones it does not want.
+	new Drawables()
+		// Filled blue circle in the centre.
+		.FillColor(new MagickColor("#3399CC"))
+		.StrokeColor(MagickColors.None)
+		.Ellipse(size / 2.0, size / 2.0, radius, radius, 0, 360)
+		// Red diagonal stripe.
+		.FillColor(MagickColors.None)
+		.StrokeColor(new MagickColor("#CC3333"))
+		.StrokeWidth(Math.Max(2, size / 16.0))
+		.Line(0, size, size, 0)
+		// 1px dark border so the bounds are obvious against any background.
+		.StrokeColor(new MagickColor("#333333"))
+		.StrokeWidth(1)
+		.Rectangle(0, 0, size - 1, size - 1)
+		.Draw(img);
+	return img;
 }
 
 // Builds an ICO/CUR file containing one PNG-encoded entry per requested size. The on-disk
@@ -103,42 +103,42 @@ static MagickImage RenderShape(int size)
 // distinguishes ICO (1) from CUR (2). Hotspot for cursors is centred at (size/2, size/2).
 static byte[] BuildIcoOrCur(bool isCursor, int[] sizes)
 {
-    var frames = new List<byte[]>(sizes.Length);
-    foreach (var sz in sizes)
-    {
-        using var img = RenderShape(sz);
-        frames.Add(img.ToByteArray(MagickFormat.Png));
-    }
-    var fileMs = new MemoryStream();
-    var w = new BinaryWriter(fileMs);
-    w.Write((ushort)0);                                                  // reserved
-    w.Write((ushort)(isCursor ? 2 : 1));                                 // type: 1=ICO, 2=CUR
-    w.Write((ushort)sizes.Length);                                       // image count
-    int dirSize = 6 + 16 * sizes.Length;
-    int offset = dirSize;
-    for (int i = 0; i < sizes.Length; i++)
-    {
-        var sz = sizes[i];
-        var dim = (byte)(sz >= 256 ? 0 : sz);
-        w.Write(dim);                                                    // width
-        w.Write(dim);                                                    // height
-        w.Write((byte)0);                                                // palette count
-        w.Write((byte)0);                                                // reserved
-        if (isCursor)
-        {
-            w.Write((ushort)(sz / 2));                                   // hotspot X
-            w.Write((ushort)(sz / 2));                                   // hotspot Y
-        }
-        else
-        {
-            w.Write((ushort)1);                                          // colour planes
-            w.Write((ushort)32);                                         // bits per pixel
-        }
-        w.Write((uint)frames[i].Length);                                 // bytes in frame
-        w.Write((uint)offset);                                           // offset to frame
-        offset += frames[i].Length;
-    }
-    foreach (var frame in frames)
-        w.Write(frame);
-    return fileMs.ToArray();
+	var frames = new List<byte[]>(sizes.Length);
+	foreach (var sz in sizes)
+	{
+		using var img = RenderShape(sz);
+		frames.Add(img.ToByteArray(MagickFormat.Png));
+	}
+	var fileMs = new MemoryStream();
+	var w = new BinaryWriter(fileMs);
+	w.Write((ushort)0);                                                  // reserved
+	w.Write((ushort)(isCursor ? 2 : 1));                                 // type: 1=ICO, 2=CUR
+	w.Write((ushort)sizes.Length);                                       // image count
+	int dirSize = 6 + 16 * sizes.Length;
+	int offset = dirSize;
+	for (int i = 0; i < sizes.Length; i++)
+	{
+		var sz = sizes[i];
+		var dim = (byte)(sz >= 256 ? 0 : sz);
+		w.Write(dim);                                                    // width
+		w.Write(dim);                                                    // height
+		w.Write((byte)0);                                                // palette count
+		w.Write((byte)0);                                                // reserved
+		if (isCursor)
+		{
+			w.Write((ushort)(sz / 2));                                   // hotspot X
+			w.Write((ushort)(sz / 2));                                   // hotspot Y
+		}
+		else
+		{
+			w.Write((ushort)1);                                          // colour planes
+			w.Write((ushort)32);                                         // bits per pixel
+		}
+		w.Write((uint)frames[i].Length);                                 // bytes in frame
+		w.Write((uint)offset);                                           // offset to frame
+		offset += frames[i].Length;
+	}
+	foreach (var frame in frames)
+		w.Write(frame);
+	return fileMs.ToArray();
 }

@@ -427,6 +427,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		}
 
 		#region Equals and GetHashCode implementation
+
 		public override int GetHashCode()
 		{
 			return parent.GetHashCode() ^ kind.GetHashCode();
@@ -436,6 +437,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		{
 			return obj is AstNodeCollection<T> other && this.parent == other.parent && this.kind == other.kind;
 		}
+
 		#endregion
 
 		internal bool DoMatch(AstNodeCollection<T> other, Match match)

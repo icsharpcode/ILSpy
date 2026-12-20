@@ -1,10 +1,9 @@
-
-
 // ClassLibrary1.UnknownClassTest
 using System;
 using System.Collections.Generic;
 
 using UnknownNamespace;
+
 namespace ClassLibrary1
 {
 	public class UnknownClassTest : EventArgs

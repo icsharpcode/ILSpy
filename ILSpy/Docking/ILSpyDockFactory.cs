@@ -462,13 +462,12 @@ namespace ICSharpCode.ILSpy.Docking
 			return remaining > 0 ? remaining : 0.5;
 		}
 
-		static (string Id, Alignment DockAlignment, double Proportion) ToolDockSpec(ToolPaneAlignment alignment)
-			=> alignment switch {
-				ToolPaneAlignment.Left => ("LeftTools", Alignment.Left, 0.25),
-				ToolPaneAlignment.Right => ("RightTools", Alignment.Right, 0.25),
-				ToolPaneAlignment.Top => ("TopTools", Alignment.Top, 0.2),
-				_ => ("BottomTools", Alignment.Bottom, 0.2),
-			};
+		static (string Id, Alignment DockAlignment, double Proportion) ToolDockSpec(ToolPaneAlignment alignment) => alignment switch {
+			ToolPaneAlignment.Left => ("LeftTools", Alignment.Left, 0.25),
+			ToolPaneAlignment.Right => ("RightTools", Alignment.Right, 0.25),
+			ToolPaneAlignment.Top => ("TopTools", Alignment.Top, 0.2),
+			_ => ("BottomTools", Alignment.Bottom, 0.2),
+		};
 
 		/// <summary>
 		/// Activates <paramref name="dockable"/> within its owner, unless it is already the owner's

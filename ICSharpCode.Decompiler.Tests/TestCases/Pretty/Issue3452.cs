@@ -43,5 +43,4 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 			public object Obj => obj;
 		}
 	}
-
 }

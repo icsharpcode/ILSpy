@@ -2,16 +2,16 @@
 // Copyright (c) 2018 Daniel Grunwald
 // Based on the .NET Core ResourceReader; make available under the MIT license
 // by the .NET Foundation.
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -169,8 +169,8 @@ namespace ICSharpCode.Decompiler.Util
 			}
 
 			// Prepare to read in the array of name hashes
-			//  Note that the name hashes array is aligned to 8 bytes so 
-			//  we can use pointers into it on 64 bit machines. (4 bytes 
+			//  Note that the name hashes array is aligned to 8 bytes so
+			//  we can use pointers into it on 64 bit machines. (4 bytes
 			//  may be sufficient, but let's plan for the future)
 			//  Skip over alignment stuff.  All public .resources files
 			//  should be aligned   No need to verify the byte values.
@@ -338,7 +338,7 @@ namespace ICSharpCode.Decompiler.Util
 
 		// This takes a virtual offset into the data section and reads an Object
 		// from that location.
-		// Anyone who calls LoadObject should make sure they take a lock so 
+		// Anyone who calls LoadObject should make sure they take a lock so
 		// no one can cause us to do a seek in here.
 		private object? LoadObjectV1(int dataOffset)
 		{

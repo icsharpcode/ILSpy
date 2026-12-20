@@ -77,8 +77,7 @@ namespace ICSharpCode.ILSpy.TreeNodes
 		/// the right specialised node (image / xml / .resources / …) before falling back to the
 		/// generic node.
 		/// </summary>
-		protected static ICollection<IResourceNodeFactory> ResourceNodeFactories { get; }
-			= AppComposition.Current.GetExports<IResourceNodeFactory>().ToArray();
+		protected static ICollection<IResourceNodeFactory> ResourceNodeFactories { get; } = AppComposition.Current.GetExports<IResourceNodeFactory>().ToArray();
 
 		public Language Language => LanguageService.CurrentLanguage;
 

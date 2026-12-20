@@ -1,14 +1,14 @@
 // Copyright (c) 2019 Siegfried Pammer
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -34,10 +34,8 @@ namespace ICSharpCode.BamlDecompiler.Rewrite
 
 	internal class ConnectionIdRewritePass : IRewritePass
 	{
-		static readonly TopLevelTypeName componentConnectorTypeName
-			= new TopLevelTypeName("System.Windows.Markup", "IComponentConnector");
-		static readonly TopLevelTypeName styleConnectorTypeName
-			= new TopLevelTypeName("System.Windows.Markup", "IStyleConnector");
+		static readonly TopLevelTypeName componentConnectorTypeName = new TopLevelTypeName("System.Windows.Markup", "IComponentConnector");
+		static readonly TopLevelTypeName styleConnectorTypeName = new TopLevelTypeName("System.Windows.Markup", "IStyleConnector");
 
 		public void Run(XamlContext ctx, XDocument document)
 		{
@@ -46,8 +44,7 @@ namespace ICSharpCode.BamlDecompiler.Rewrite
 		}
 
 		static void ProcessConnectionIds(XamlContext ctx, XElement element,
-			(List<(LongSet key, FieldAssignment value)> fieldAssignments,
-			List<(LongSet key, EventRegistration[] value)> eventMappings) connections)
+			(List<(LongSet key, FieldAssignment value)> fieldAssignments, List<(LongSet key, EventRegistration[] value)> eventMappings) connections)
 		{
 			foreach (var child in element.Elements())
 				ProcessConnectionIds(ctx, child, connections);
@@ -100,8 +97,7 @@ namespace ICSharpCode.BamlDecompiler.Rewrite
 			}
 		}
 
-		(List<(LongSet, FieldAssignment)>, List<(LongSet, EventRegistration[])>) DecompileConnections
-			(XamlContext ctx, XDocument document)
+		(List<(LongSet, FieldAssignment)>, List<(LongSet, EventRegistration[])>) DecompileConnections(XamlContext ctx, XDocument document)
 		{
 			var fieldAssignments = new List<(LongSet key, FieldAssignment value)>();
 			var eventMappings = new List<(LongSet, EventRegistration[])>();

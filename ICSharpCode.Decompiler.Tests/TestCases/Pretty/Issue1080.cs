@@ -36,9 +36,11 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty.Issue1080.SpaceA.SpaceB
 		{
 		}
 	}
+
 	internal interface Type1
 	{
 	}
+
 	internal interface Type2 : Type1
 	{
 	}

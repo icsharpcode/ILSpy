@@ -1,14 +1,14 @@
 // Copyright (c) 2010-2013 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -56,6 +56,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 		}
 
 		#region class OperatorMethod
+
 		OperatorMethod[] Lift(params OperatorMethod[] methods)
 		{
 			List<OperatorMethod> result = new List<OperatorMethod>(methods);
@@ -232,9 +233,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				return this == obj;
 			}
 		}
+
 		#endregion
 
 		#region Unary operator class definitions
+
 		internal class UnaryOperatorMethod : OperatorMethod
 		{
 			public virtual bool CanEvaluateAtCompileTime { get { return false; } }
@@ -293,9 +296,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			public IReadOnlyList<IParameter> NonLiftedParameters => baseMethod.Parameters;
 			public IType NonLiftedReturnType => baseMethod.ReturnType;
 		}
+
 		#endregion
 
 		#region Unary operator definitions
+
 		// C# 4.0 spec: §7.7.1 Unary plus operator
 		OperatorMethod[]? unaryPlusOperators;
 
@@ -406,9 +411,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				}
 			}
 		}
+
 		#endregion
 
 		#region Binary operator class definitions
+
 		internal class BinaryOperatorMethod : OperatorMethod
 		{
 			public virtual bool CanEvaluateAtCompileTime { get { return false; } }
@@ -476,9 +483,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			public IReadOnlyList<IParameter> NonLiftedParameters => baseMethod.Parameters;
 			public IType NonLiftedReturnType => baseMethod.ReturnType;
 		}
+
 		#endregion
 
 		#region Arithmetic operators
+
 		// C# 4.0 spec: §7.8.1 Multiplication operator
 
 		OperatorMethod[]? multiplicationOperators;
@@ -695,9 +704,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				}
 			}
 		}
+
 		#endregion
 
 		#region Equality operators
+
 		sealed class EqualityOperatorMethod : BinaryOperatorMethod
 		{
 			public readonly TypeCode Type;
@@ -859,9 +870,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				}
 			}
 		}
+
 		#endregion
 
 		#region Relational Operators
+
 		sealed class RelationalOperatorMethod<T1, T2> : BinaryOperatorMethod
 		{
 			readonly Func<T1, T2, bool> func;
@@ -990,9 +1003,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				}
 			}
 		}
+
 		#endregion
 
 		#region Bitwise operators
+
 		OperatorMethod[]? logicalAndOperators;
 
 		public OperatorMethod[] LogicalAndOperators {
@@ -1098,9 +1113,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				}
 			}
 		}
+
 		#endregion
 
 		#region User-defined operators
+
 		public static IMethod? LiftUserDefinedOperator(IMethod m)
 		{
 			if (IsComparisonOperator(m))
@@ -1160,6 +1177,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				return nonLiftedOperator.GetHashCode() ^ 0x7191254;
 			}
 		}
+
 		#endregion
 	}
 

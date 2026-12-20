@@ -210,6 +210,7 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 		public static void LocalFunctionAllows()
 		{
 			Local<Span<byte>>();
+
 			static void Local<T>() where T : allows ref struct
 			{
 			}
@@ -219,6 +220,7 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 		{
 			Nested(default);
 			Console.WriteLine(seed);
+
 			void Nested(scoped T value)
 			{
 				seed++;

@@ -62,11 +62,13 @@ public class DropSelectionBatchingTests
 		model.SelectedItem = listRoot.FindAssemblyNode(assemblies[0]);
 
 		var observed = new List<SharpTreeNode?>();
+
 		void OnChanged(object? _, PropertyChangedEventArgs e)
 		{
 			if (e.PropertyName == nameof(AssemblyTreeModel.SelectedItem))
 				observed.Add(model.SelectedItem);
 		}
+
 		model.PropertyChanged += OnChanged;
 		try
 		{

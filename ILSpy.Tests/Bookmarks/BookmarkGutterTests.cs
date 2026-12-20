@@ -135,6 +135,7 @@ public class BookmarkGutterTests
 		var (window, vm) = await TestHarness.BootAsync(3);
 		var manager = AppComposition.Current.GetExport<BookmarkManager>();
 		manager.Clear();
+
 		async Task<DecompilerTextView> Show(System.Type sample)
 		{
 			await vm.ShowSampleAsync(sample);

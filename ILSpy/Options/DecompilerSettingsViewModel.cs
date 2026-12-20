@@ -206,5 +206,4 @@ namespace ICSharpCode.ILSpy.Options
 			return string.IsNullOrEmpty(key) || string.IsNullOrEmpty(str) ? key : str;
 		}
 	}
-
 }

@@ -414,6 +414,7 @@ namespace ICSharpCode.ILSpyX.Analyzers.Builtin
 		}
 
 		#region ISignatureTypeProvider
+
 		public bool GetArrayType(bool elementType, ArrayShape shape) => elementType;
 		public bool GetByReferenceType(bool elementType) => elementType;
 		public bool GetFunctionPointerType(MethodSignature<bool> signature) => AnyInSignature(signature);
@@ -431,6 +432,7 @@ namespace ICSharpCode.ILSpyX.Analyzers.Builtin
 			=> IsTargetTypeReference(handle);
 		public bool GetTypeFromSpecification(MetadataReader reader, object? genericContext, TypeSpecificationHandle handle, byte rawTypeKind)
 			=> IsTargetTypeSpecification(handle);
+
 		#endregion
 	}
 }

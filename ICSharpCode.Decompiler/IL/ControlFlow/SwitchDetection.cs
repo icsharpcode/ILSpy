@@ -1,14 +1,14 @@
 // Copyright (c) 2016 Daniel Grunwald
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -74,6 +74,7 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 					else
 						n.Successors.ForEach(Analyze);
 				}
+
 				contextNode.Successors.ForEach(Analyze);
 				ResetVisited(cfg.cfg);
 
@@ -229,7 +230,7 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 		//
 		// call ThrowSwitchExpressionException(...)
 		// leave IL_0000 (ldloc temp)
-		// 
+		//
 		// -to-
 		//
 		// throw(newobj SwitchExpressionException(...))
@@ -480,13 +481,13 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 			if (analysis.Sections.Count == 2 && IsSingleCondition(flowNodes, caseNodes))
 				return false;
 
-			// if there is no ILSwitch, there's still many control flow patterns that 
+			// if there is no ILSwitch, there's still many control flow patterns that
 			// match a switch statement but were originally just regular if statements,
 			// and converting them to switches results in poor quality code with goto statements
-			// 
+			//
 			// If a single break target cannot be identified, then the equivalent switch statement would require goto statements.
 			// These goto statements may be "goto case x" or "goto default", but these are a hint that the original code was not a switch,
-			// and that the switch statement may be very poor quality. 
+			// and that the switch statement may be very poor quality.
 			// Thus the rule of thumb is no goto statements if the original code didn't include them
 			if (SwitchUsesGoto(flowNodes, caseNodes, out var breakBlock))
 				return false;
@@ -552,7 +553,7 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 		/// </summary>
 		private bool SwitchUsesGoto(List<ControlFlowNode> flowNodes, List<ControlFlowNode> caseNodes, out Block breakBlock)
 		{
-			// cases with predecessors that aren't part of the switch logic 
+			// cases with predecessors that aren't part of the switch logic
 			// must either require "goto case" statements, or consist of a single "break;"
 			var externalCases = caseNodes.Where(c => c.Predecessors.Any(n => !flowNodes.Contains(n))).ToList();
 

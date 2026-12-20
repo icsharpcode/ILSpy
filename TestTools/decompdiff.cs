@@ -1102,9 +1102,17 @@ static class Report
 				continue;
 			}
 			var tag = line[0];
-			sb.Append(tag switch { '+' => "<ins>", '-' => "<del>", _ => "<span class=ctx>" })
+			sb.Append(tag switch {
+				'+' => "<ins>",
+				'-' => "<del>",
+				_ => "<span class=ctx>"
+			})
 				.Append(Esc(line[1..]))
-				.Append(tag switch { '+' => "</ins>", '-' => "</del>", _ => "</span>" });
+				.Append(tag switch {
+					'+' => "</ins>",
+					'-' => "</del>",
+					_ => "</span>"
+				});
 		}
 		return sb.ToString();
 	}

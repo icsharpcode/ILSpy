@@ -250,8 +250,7 @@ namespace ICSharpCode.ILSpy.Controls.Omnibar
 		{
 			switch (e.Action)
 			{
-				case NotifyCollectionChangedAction.Add
-					when e.NewItems?.Count == 1 && e.NewStartingIndex < MaxSuggestions:
+				case NotifyCollectionChangedAction.Add when e.NewItems?.Count == 1 && e.NewStartingIndex < MaxSuggestions:
 					Suggestions.Insert(e.NewStartingIndex, (SearchResult)e.NewItems[0]!);
 					while (Suggestions.Count > MaxSuggestions)
 						Suggestions.RemoveAt(Suggestions.Count - 1);

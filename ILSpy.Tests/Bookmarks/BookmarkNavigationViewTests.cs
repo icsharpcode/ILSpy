@@ -152,6 +152,7 @@ public class BookmarkNavigationViewTests
 		// the entire play; LastHighlightPlayedLine is the view's persistent record of it.
 		DecompilerTextView? ActiveView() => window.GetVisualDescendants().OfType<DecompilerTextView>()
 			.FirstOrDefault(v => ReferenceEquals(v.DataContext, activeModel));
+
 		await Waiters.WaitForAsync(() => ActiveView()?.LastHighlightPlayedLine != null);
 		var activeView = ActiveView()!;
 

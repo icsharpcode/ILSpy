@@ -71,7 +71,6 @@ namespace LightJson
 					return JsonValue.Null;
 				}
 			}
-
 			set {
 				this.items[index] = value;
 			}
