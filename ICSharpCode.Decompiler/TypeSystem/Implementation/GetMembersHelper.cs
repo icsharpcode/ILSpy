@@ -1,14 +1,14 @@
 // Copyright (c) 2010-2013 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -36,6 +36,7 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 	static class GetMembersHelper
 	{
 		#region GetNestedTypes
+
 		public static IEnumerable<IType> GetNestedTypes(IType type, Predicate<ITypeDefinition> filter, GetMemberOptions options)
 		{
 			return GetNestedTypes(type, null, filter, options);
@@ -95,9 +96,11 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 				}
 			}
 		}
+
 		#endregion
 
 		#region GetMethods
+
 		public static IEnumerable<IMethod> GetMethods(IType type, Predicate<IMethod> filter, GetMemberOptions options)
 		{
 			return GetMethods(type, null, filter, options);
@@ -161,9 +164,11 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 				}
 			}
 		}
+
 		#endregion
 
 		#region GetAccessors
+
 		public static IEnumerable<IMethod> GetAccessors(IType type, Predicate<IMethod> filter, GetMemberOptions options)
 		{
 			if ((options & GetMemberOptions.IgnoreInheritedMembers) == GetMemberOptions.IgnoreInheritedMembers)
@@ -180,9 +185,11 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 		{
 			return GetConstructorsOrAccessorsImpl(baseType, baseType.GetAccessors(filter, options | declaredMembers), options);
 		}
+
 		#endregion
 
 		#region GetConstructors
+
 		public static IEnumerable<IMethod> GetConstructors(IType type, Predicate<IMethod> filter, GetMemberOptions options)
 		{
 			if ((options & GetMemberOptions.IgnoreInheritedMembers) == GetMemberOptions.IgnoreInheritedMembers)
@@ -218,9 +225,11 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 				return declaredMembers;
 			}
 		}
+
 		#endregion
 
 		#region GetProperties
+
 		public static IEnumerable<IProperty> GetProperties(IType type, Predicate<IProperty> filter, GetMemberOptions options)
 		{
 			if ((options & GetMemberOptions.IgnoreInheritedMembers) == GetMemberOptions.IgnoreInheritedMembers)
@@ -252,9 +261,11 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 				return declaredProperties;
 			}
 		}
+
 		#endregion
 
 		#region GetFields
+
 		public static IEnumerable<IField> GetFields(IType type, Predicate<IField> filter, GetMemberOptions options)
 		{
 			if ((options & GetMemberOptions.IgnoreInheritedMembers) == GetMemberOptions.IgnoreInheritedMembers)
@@ -286,9 +297,11 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 				return declaredFields;
 			}
 		}
+
 		#endregion
 
 		#region GetEvents
+
 		public static IEnumerable<IEvent> GetEvents(IType type, Predicate<IEvent> filter, GetMemberOptions options)
 		{
 			if ((options & GetMemberOptions.IgnoreInheritedMembers) == GetMemberOptions.IgnoreInheritedMembers)
@@ -320,9 +333,11 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 				return declaredEvents;
 			}
 		}
+
 		#endregion
 
 		#region GetMembers
+
 		public static IEnumerable<IMember> GetMembers(IType type, Predicate<IMember> filter, GetMemberOptions options)
 		{
 			if ((options & GetMemberOptions.IgnoreInheritedMembers) == GetMemberOptions.IgnoreInheritedMembers)
@@ -346,6 +361,7 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 			foreach (var m in GetEventsImpl(baseType, filter, options))
 				yield return m;
 		}
+
 		#endregion
 	}
 }

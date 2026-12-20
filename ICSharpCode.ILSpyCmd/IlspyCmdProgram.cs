@@ -159,6 +159,7 @@ namespace ICSharpCode.ILSpyCmd
 		public string[] StrippedNamespaces { get; set; }
 
 		public bool JsonOnly { get; set; }
+
 		#endregion
 
 		/// <summary>
@@ -212,6 +213,7 @@ namespace ICSharpCode.ILSpyCmd
 				if (GetOutputPath(file, outputDirectory) is { } path && !inputByOutput.TryAdd(path, file))
 				{
 					string Escape(string value) => ControlCharEscaping.EscapeControlCharsIfNeeded(value, StderrIsTerminal);
+
 					return $"'{Escape(inputByOutput[path])}' and '{Escape(file)}' would both be written to '{Escape(path)}'. Nothing was written.";
 				}
 			}
@@ -229,23 +231,37 @@ namespace ICSharpCode.ILSpyCmd
 			string name = Path.GetFileNameWithoutExtension(fileName);
 			string outputName;
 			if (CreateCompilableProjectFlag || GenerateDiagrammer)
+			{
 				return null;
+			}
 			else if (EntityTypes.Any())
+			{
 				outputName = name + ".list.txt";
+			}
 			else if (ShowILCodeFlag || ShowILSequencePointsFlag)
+			{
 				outputName = GetCodeOutputName(fileName, ".il");
+			}
 #if DEBUG
 			else if (ShowILAstFlag || AfterTransformName != null)
 				outputName = name + ".ilast";
 #endif
 			else if (CreateDebugInfoFlag)
+			{
 				return outputDirectory != null ? Path.Combine(outputDirectory, name + ".pdb") : Path.ChangeExtension(fileName, ".pdb");
+			}
 			else if (DumpPackageFlag)
+			{
 				return null;
+			}
 			else if (ListResourcesFlag)
+			{
 				outputName = name + ".resources.txt";
+			}
 			else if (ResourceName != null)
+			{
 				return null;
+			}
 			else if (DumpTableName != null)
 			{
 				if (!MetadataTableDumper.TryParseTableName(DumpTableName, out var table))
@@ -253,9 +269,13 @@ namespace ICSharpCode.ILSpyCmd
 				outputName = $"{name}.{table}.{(JsonOutputFlag ? "json" : "txt")}";
 			}
 			else if (DumpPdbFlag)
+			{
 				outputName = $"{name}.pdb.{(JsonOutputFlag ? "json" : "txt")}";
+			}
 			else
+			{
 				outputName = GetCodeOutputName(fileName, ".decompiled.cs");
+			}
 			return outputDirectory != null ? Path.Combine(outputDirectory, outputName) : null;
 		}
 
@@ -1184,14 +1204,18 @@ namespace ICSharpCode.ILSpyCmd
 			// Case-insensitive variant of the same.
 			if (TrySingleMatch(allTypes, t => string.Equals(t.FullName, normalized, StringComparison.OrdinalIgnoreCase),
 				typeName, out typeDefinition, out error))
+			{
 				return true;
+			}
 			if (error != null)
 				return false;
 
 			// Simple name only, with the namespace omitted (e.g. "CachedPsiValue").
 			if (TrySingleMatch(allTypes, t => string.Equals(t.Name, normalized, StringComparison.OrdinalIgnoreCase),
 				typeName, out typeDefinition, out error))
+			{
 				return true;
+			}
 			if (error != null)
 				return false;
 
@@ -1201,7 +1225,9 @@ namespace ICSharpCode.ILSpyCmd
 			string[] suffixSegments = normalized.Split('.');
 			if (TrySingleMatch(allTypes, t => IsTrailingSegmentPath(t.FullName, suffixSegments),
 				typeName, out typeDefinition, out error))
+			{
 				return true;
+			}
 			if (error != null)
 				return false;
 

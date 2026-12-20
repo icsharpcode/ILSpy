@@ -1,14 +1,14 @@
 // Copyright (c) 2020 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -119,46 +119,28 @@ namespace ICSharpCode.ILSpyX.TreeView
 			}
 		}
 
-		public SharpTreeNode? Parent {
-			get { return modelParent; }
-		}
+		public SharpTreeNode? Parent => modelParent;
 
-		public virtual object? Text {
-			get { return null; }
-		}
+		public virtual object? Text => null;
 
-		public virtual object? NavigationText {
-			get { return Text; }
-		}
+		public virtual object? NavigationText => Text;
 
-		public virtual object? Icon {
-			get { return null; }
-		}
+		public virtual object? Icon => null;
 
-		public virtual object? ToolTip {
-			get { return null; }
-		}
+		public virtual object? ToolTip => null;
 
-		public virtual object? Background {
-			get { return null; }
-		}
+		public virtual object? Background => null;
 
-		public virtual object? Foreground {
-			get { return null; }
-		}
+		public virtual object? Foreground => null;
 
-		public int Level {
-			get { return Parent != null ? Parent.Level + 1 : 0; }
-		}
+		public int Level => Parent != null ? Parent.Level + 1 : 0;
 
-		public bool IsRoot {
-			get { return Parent == null; }
-		}
+		public bool IsRoot => Parent == null;
 
 		bool isHidden;
 
 		public bool IsHidden {
-			get { return isHidden; }
+			get => isHidden;
 			set {
 				if (isHidden != value)
 				{
@@ -176,14 +158,12 @@ namespace ICSharpCode.ILSpyX.TreeView
 		/// <summary>
 		/// Return true when this node is not hidden and when all parent nodes are expanded and not hidden.
 		/// </summary>
-		public bool IsVisible {
-			get { return isVisible; }
-		}
+		public bool IsVisible => isVisible;
 
 		bool isSelected;
 
 		public bool IsSelected {
-			get { return isSelected; }
+			get => isSelected;
 			set {
 				if (isSelected != value)
 				{
@@ -196,6 +176,7 @@ namespace ICSharpCode.ILSpyX.TreeView
 		#endregion
 
 		#region OnParentChanged / OnChildrenChanged
+
 		public virtual void OnParentChanged()
 		{ }
 
@@ -311,22 +292,19 @@ namespace ICSharpCode.ILSpyX.TreeView
 
 			GetListRoot().treeFlattener?.NodesMoved(oldVisibleIndex, GetVisibleIndexForNode(node), movedNodes);
 		}
+
 		#endregion
 
 		#region Expanding / LazyLoading
 
-		public virtual object? ExpandedIcon {
-			get { return Icon; }
-		}
+		public virtual object? ExpandedIcon => Icon;
 
-		public virtual bool ShowExpander {
-			get { return LazyLoading || Children.Any(c => !c.isHidden); }
-		}
+		public virtual bool ShowExpander => LazyLoading || Children.Any(c => !c.isHidden);
 
 		bool isExpanded;
 
 		public bool IsExpanded {
-			get { return isExpanded; }
+			get => isExpanded;
 			set {
 				if (isExpanded != value)
 				{
@@ -353,7 +331,7 @@ namespace ICSharpCode.ILSpyX.TreeView
 		bool lazyLoading;
 
 		public bool LazyLoading {
-			get { return lazyLoading; }
+			get => lazyLoading;
 			set {
 				lazyLoading = value;
 				if (lazyLoading)
@@ -393,13 +371,9 @@ namespace ICSharpCode.ILSpyX.TreeView
 		/// Gets whether this node can be expanded recursively.
 		/// If not overridden, this property returns false if the node is using lazy-loading, and true otherwise.
 		/// </summary>
-		public virtual bool CanExpandRecursively {
-			get { return canExpandRecursively; }
-		}
+		public virtual bool CanExpandRecursively => canExpandRecursively;
 
-		public virtual bool ShowIcon {
-			get { return Icon != null; }
-		}
+		public virtual bool ShowIcon => Icon != null;
 
 		protected virtual void LoadChildren()
 		{
@@ -503,14 +477,12 @@ namespace ICSharpCode.ILSpyX.TreeView
 
 		#region Editing
 
-		public virtual bool IsEditable {
-			get { return false; }
-		}
+		public virtual bool IsEditable => false;
 
 		bool isEditing;
 
 		public bool IsEditing {
-			get { return isEditing; }
+			get => isEditing;
 			set {
 				if (isEditing != value)
 				{
@@ -534,17 +506,13 @@ namespace ICSharpCode.ILSpyX.TreeView
 
 		#region Checkboxes
 
-		public virtual bool IsCheckable {
-			get { return false; }
-		}
+		public virtual bool IsCheckable => false;
 
 		bool? isChecked;
 
 		public bool? IsChecked {
-			get { return isChecked; }
-			set {
-				SetIsChecked(value, true);
-			}
+			get => isChecked;
+			set => SetIsChecked(value, true);
 		}
 
 		void SetIsChecked(bool? value, bool update)
@@ -599,7 +567,7 @@ namespace ICSharpCode.ILSpyX.TreeView
 
 		#region Cut / Copy / Paste / Delete
 
-		public bool IsCut { get { return false; } }
+		public bool IsCut => false;
 		/*
 			static List<SharpTreeNode> cuttedNodes = new List<SharpTreeNode>();
 			static IDataObject cuttedData;
@@ -745,9 +713,11 @@ namespace ICSharpCode.ILSpyX.TreeView
 				Drop(data, Children.Count, DropEffect.Copy);
 			}
 		 */
+
 		#endregion
 
 		#region Drag and Drop
+
 		public virtual bool CanDrag(SharpTreeNode[] nodes)
 		{
 			return false;
@@ -787,17 +757,14 @@ namespace ICSharpCode.ILSpyX.TreeView
 		{
 			throw new NotSupportedException(GetType().Name + " does not support Drop()");
 		}
+
 		#endregion
 
 		#region IsLast (for TreeView lines)
 
-		public bool IsLast {
-			get {
-				return Parent == null
+		public bool IsLast => Parent == null
 					|| Parent.Children.Count == 0
 					|| Parent.Children[^1] == this;
-			}
-		}
 
 		void RaiseIsLastChangedIfNeeded(NotifyCollectionChangedEventArgs e)
 		{

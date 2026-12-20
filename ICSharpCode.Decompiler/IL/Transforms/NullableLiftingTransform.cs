@@ -1,14 +1,14 @@
 // Copyright (c) 2017 Daniel Grunwald
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -50,6 +50,7 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 		}
 
 		#region Run
+
 		/// <summary>
 		/// Main entry point into the normal code path of this transform.
 		/// Called by expression transform.
@@ -149,9 +150,11 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 			}
 			return false;
 		}
+
 		#endregion
 
 		#region AnalyzeCondition
+
 		bool AnalyzeCondition(ILInstruction condition)
 		{
 			if (MatchHasValueCall(condition, out ILVariable v))
@@ -174,9 +177,11 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 		{
 			return condition.MatchLogicNot(out var arg) && AnalyzeCondition(arg);
 		}
+
 		#endregion
 
 		#region Main lifting logic
+
 		/// <summary>
 		/// Main entry point for lifting; called by both the expression-transform
 		/// and the block transform.
@@ -406,9 +411,11 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				return false;
 			return MatchHasValueCall(arg, nullable1);
 		}
+
 		#endregion
 
 		#region CSharpComp
+
 		static bool MatchCompOrDecimal(ILInstruction inst, out CompOrDecimal result)
 		{
 			result = default(CompOrDecimal);
@@ -527,9 +534,11 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				}
 			}
 		}
+
 		#endregion
 
 		#region Lift...Comparison
+
 		ILInstruction LiftCSharpEqualityComparison(CompOrDecimal valueComp, ComparisonKind newComparisonKind, ILInstruction hasValueTest)
 		{
 			Debug.Assert(newComparisonKind.IsEqualityOrInequality());
@@ -757,9 +766,11 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 
 			return null;
 		}
+
 		#endregion
 
 		#region LiftNormal / DoLift
+
 		/// <summary>
 		/// Performs nullable lifting.
 		/// 
@@ -1029,9 +1040,11 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				return inst;
 			}
 		}
+
 		#endregion
 
 		#region Match...Call
+
 		/// <summary>
 		/// Matches 'call get_HasValue(arg)'
 		/// </summary>
@@ -1165,6 +1178,7 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 		{
 			return MatchNull(inst, out var utype) && utype.Equals(underlyingType);
 		}
+
 		#endregion
 	}
 

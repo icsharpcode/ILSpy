@@ -24,12 +24,11 @@ using System.Threading.Tasks;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Platform.Storage;
 
-using ICSharpCode.Decompiler.Util;
 using ICSharpCode.Decompiler.CSharp.ProjectDecompiler;
-using ICSharpCode.ILSpy.Properties;
-
+using ICSharpCode.Decompiler.Util;
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.AssemblyTree;
+using ICSharpCode.ILSpy.Properties;
 using ICSharpCode.ILSpy.TreeNodes;
 
 namespace ICSharpCode.ILSpy.Commands

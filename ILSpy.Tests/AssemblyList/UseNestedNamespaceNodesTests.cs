@@ -28,7 +28,6 @@ using AwesomeAssertions;
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.AssemblyTree;
 using ICSharpCode.ILSpy.TreeNodes;
-
 using ICSharpCode.ILSpyX.TreeView;
 
 using NUnit.Framework;
@@ -67,6 +66,7 @@ public class UseNestedNamespaceNodesTests
 			await Waiters.WaitForAsync(() => assemblyNode.Children.OfType<NamespaceTreeNode>().Any());
 
 			var visibleRows = (IList)grid.ItemsSource!;
+
 			bool VisibleNamespace(string name) => visibleRows.Cast<SharpTreeNode>()
 				.OfType<NamespaceTreeNode>()
 				.Any(n => string.Equals(n.Text?.ToString(), name, StringComparison.Ordinal));

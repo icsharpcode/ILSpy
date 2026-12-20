@@ -26,11 +26,10 @@ using Avalonia.VisualTree;
 
 using AwesomeAssertions;
 
-using ICSharpCode.ILSpyX.TreeView;
-
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.AssemblyTree;
 using ICSharpCode.ILSpy.Views;
+using ICSharpCode.ILSpyX.TreeView;
 
 namespace ICSharpCode.ILSpy.Tests;
 

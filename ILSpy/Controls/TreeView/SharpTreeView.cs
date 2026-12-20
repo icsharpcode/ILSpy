@@ -289,7 +289,9 @@ namespace ICSharpCode.ILSpy.Controls.TreeView
 				return false;
 			if (ContainerFromItem(node) is Control row && row.IsVisible
 				&& row.TranslatePoint(new Point(0, 0), scrollViewer) is { } top)
+			{
 				return top.Y >= 0 && top.Y + row.Bounds.Height <= scrollViewer.Viewport.Height;
+			}
 			return false;
 		}
 
@@ -725,7 +727,9 @@ namespace ICSharpCode.ILSpy.Controls.TreeView
 			if (ResolveEmptySpaceDropTarget() is { } fallback
 				&& (initial is null || !ReferenceEquals(fallback.Node, initial.Value.Node))
 				&& fallback.Node.CanDrop(args, fallback.Index))
+			{
 				return fallback;
+			}
 			return null;
 		}
 
@@ -739,7 +743,9 @@ namespace ICSharpCode.ILSpy.Controls.TreeView
 			// empty list still calls the root's CanDrop/Drop -- the WPF SharpTreeView did the same.
 			if (e.Source is not Visual hit
 				|| hit.FindAncestorOfType<SharpTreeViewItem>(includeSelf: true) is not { Node: { } node } item)
+			{
 				return ResolveEmptySpaceDropTarget();
+			}
 			double h = item.Bounds.Height;
 			double y = e.GetPosition(item).Y;
 			DropPlace place = y < h * 0.25 ? DropPlace.Before : y > h * 0.75 ? DropPlace.After : DropPlace.Inside;

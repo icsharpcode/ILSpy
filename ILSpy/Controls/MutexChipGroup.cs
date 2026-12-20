@@ -127,8 +127,10 @@ namespace ICSharpCode.ILSpy.Views.Filters
 			// value whose chip is currently checked.
 			var checkedValues = ImmutableHashSet.CreateBuilder<uint>();
 			foreach (var (v, chip) in valueChips)
+			{
 				if (chip.IsChecked == true)
 					checkedValues.Add(v);
+			}
 			var selection = checkedValues.ToImmutable();
 
 			// Spec: "Selecting all values collapses back to 'any.' Selecting none re-activates 'any.'"

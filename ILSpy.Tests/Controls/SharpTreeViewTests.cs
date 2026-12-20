@@ -30,10 +30,9 @@ using Avalonia.VisualTree;
 
 using AwesomeAssertions;
 
-using ICSharpCode.ILSpyX.TreeView;
-
 using ICSharpCode.ILSpy.Controls;
 using ICSharpCode.ILSpy.Controls.TreeView;
+using ICSharpCode.ILSpyX.TreeView;
 
 using NUnit.Framework;
 
@@ -202,6 +201,7 @@ public class SharpTreeViewTests
 	static int VisibleRowCount(SharpTreeNode root)
 	{
 		int count = 0;
+
 		void Walk(SharpTreeNode node)
 		{
 			foreach (SharpTreeNode child in node.Children)
@@ -213,6 +213,7 @@ public class SharpTreeViewTests
 					Walk(child);
 			}
 		}
+
 		Walk(root);
 		return count;
 	}

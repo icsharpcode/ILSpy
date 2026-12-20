@@ -1,14 +1,14 @@
 // Copyright (c) 2010-2013 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -111,27 +111,17 @@ namespace ICSharpCode.Decompiler.TypeSystem
 		/// <summary>
 		/// Gets the top-level type name.
 		/// </summary>
-		public TopLevelTypeName TopLevelTypeName {
-			get { return topLevelType; }
-		}
+		public TopLevelTypeName TopLevelTypeName => topLevelType;
 
 		/// <summary>
 		/// Gets whether this is a nested type.
 		/// </summary>
-		public bool IsNested {
-			get {
-				return nestedTypes != null;
-			}
-		}
+		public bool IsNested => nestedTypes != null;
 
 		/// <summary>
 		/// Gets the nesting level.
 		/// </summary>
-		public int NestingLevel {
-			get {
-				return nestedTypes != null ? nestedTypes.Length : 0;
-			}
-		}
+		public int NestingLevel => nestedTypes != null ? nestedTypes.Length : 0;
 
 		/// <summary>
 		/// Gets the name of the type.
@@ -262,6 +252,7 @@ namespace ICSharpCode.Decompiler.TypeSystem
 		}
 
 		#region Equals and GetHashCode implementation
+
 		public override bool Equals(object obj)
 		{
 			return obj is FullTypeName && Equals((FullTypeName)obj);
@@ -286,6 +277,7 @@ namespace ICSharpCode.Decompiler.TypeSystem
 		{
 			return !left.Equals(right);
 		}
+
 		#endregion
 	}
 

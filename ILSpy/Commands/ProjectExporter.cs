@@ -24,15 +24,14 @@ using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 
-using ICSharpCode.Decompiler.Util;
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.CSharp;
 using ICSharpCode.Decompiler.CSharp.ProjectDecompiler;
 using ICSharpCode.Decompiler.DebugInfo;
 using ICSharpCode.Decompiler.Metadata;
-using ICSharpCode.ILSpyX;
-
+using ICSharpCode.Decompiler.Util;
 using ICSharpCode.ILSpy.Languages;
+using ICSharpCode.ILSpyX;
 
 namespace ICSharpCode.ILSpy.Commands
 {

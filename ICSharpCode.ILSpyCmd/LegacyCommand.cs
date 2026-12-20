@@ -357,6 +357,7 @@ Examples:
 			// registration is disposed may cancel the source after that.
 			var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
 			int? signalExitCode = null;
+
 			void OnSignal(PosixSignalContext context)
 			{
 				context.Cancel = true;
@@ -367,6 +368,7 @@ Examples:
 				// returns to look at it. Past this grace period the process ends regardless.
 				Task.Delay(TimeSpan.FromSeconds(2)).ContinueWith(_ => Environment.Exit(exitCode));
 			}
+
 			using var sigint = PosixSignalRegistration.Create(PosixSignal.SIGINT, OnSignal);
 			using var sigterm = PosixSignalRegistration.Create(PosixSignal.SIGTERM, OnSignal);
 			try

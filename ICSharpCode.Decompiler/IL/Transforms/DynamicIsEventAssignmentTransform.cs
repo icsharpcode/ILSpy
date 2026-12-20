@@ -111,7 +111,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 			if (!(diamondPos + 1 < block.Instructions.Count && (cached
 					? MatchIsEventReturnAssignment(block.Instructions[diamondPos], block.Instructions[diamondPos + 1], isEvent, flagVar, getMemberVar, out returnSetMember, out returnGetMemberUse)
 					: MatchUncachedIsEventReturnAssignment(block.Instructions[diamondPos], block.Instructions[diamondPos + 1]))))
+			{
 				return;
+			}
 			context.Step("DynamicIsEventAssignmentTransform (return form)", block.Instructions[pos]);
 			// Drop the 'if (isevent) leave add' branch; the compound leave stays and becomes the result.
 			block.Instructions.RemoveAt(diamondPos);
@@ -307,7 +309,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				isEventConditionUse = condition;
 			}
 			else
+			{
 				return false;
+			}
 			// trueInst is now the compound branch, falseInst the add/remove accessor invoke.
 			return Block.Unwrap(falseInst) is DynamicInvokeMemberInstruction addInvoke && addInvoke.Arguments.Count == 2
 				&& MatchCachedEventCompound(Block.Unwrap(trueInst), addInvoke, isEvent, getMemberVar, out setMemberInst, out getMemberVarUse);

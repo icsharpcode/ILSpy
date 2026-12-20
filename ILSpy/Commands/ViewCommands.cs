@@ -18,9 +18,8 @@
 
 using System.Composition;
 
-using ICSharpCode.ILSpy.Properties;
-
 using ICSharpCode.ILSpy.AssemblyTree;
+using ICSharpCode.ILSpy.Properties;
 
 namespace ICSharpCode.ILSpy.Commands
 {
@@ -41,6 +40,5 @@ namespace ICSharpCode.ILSpy.Commands
 	{
 		public override void Execute(object? parameter) => assemblyTreeModel.CollapseAll();
 	}
-
 	// ShowOptionsCommand moved to its own file (Commands/ShowOptionsCommand.cs) — see there.
 }

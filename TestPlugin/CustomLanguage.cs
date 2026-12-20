@@ -8,7 +8,6 @@ using Avalonia.Controls;
 
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.TypeSystem;
-
 using ICSharpCode.ILSpy;
 using ICSharpCode.ILSpy.Languages;
 using ICSharpCode.ILSpy.TextView;
@@ -22,11 +21,7 @@ namespace TestPlugin
 	[Shared]
 	public class CustomLanguage : Language
 	{
-		public override string Name {
-			get {
-				return "Custom";
-			}
-		}
+		public override string Name => "Custom";
 
 		public override string FileExtension {
 			get {

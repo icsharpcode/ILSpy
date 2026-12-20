@@ -26,10 +26,9 @@ using System.Linq;
 using System.Xml;
 using System.Xml.Linq;
 
-using ICSharpCode.Decompiler.TypeSystem;
-
 using ICSharpCode.BamlDecompiler.Baml;
 using ICSharpCode.BamlDecompiler.Xaml;
+using ICSharpCode.Decompiler.TypeSystem;
 
 namespace ICSharpCode.BamlDecompiler.Handlers
 {
@@ -69,9 +68,11 @@ namespace ICSharpCode.BamlDecompiler.Handlers
 				if (assembly.Assembly?.IsMainModule == true)
 				{
 					foreach (var clrNs in ResolveCLRNamespaces(assembly.Assembly, record.XmlNamespace))
+					{
 						ctx.XmlNs.Add(new NamespaceMap(record.Prefix, assembly.FullAssemblyName, record.XmlNamespace, clrNs) {
 							Assembly = assembly.Assembly
 						});
+					}
 				}
 			}
 

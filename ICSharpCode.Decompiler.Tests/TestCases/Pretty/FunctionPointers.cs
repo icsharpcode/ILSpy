@@ -227,6 +227,7 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 		public class D<T, U>
 		{
 		}
+
 		public class A<T>
 		{
 			public class B<U>

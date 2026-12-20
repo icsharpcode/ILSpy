@@ -21,10 +21,9 @@ using System;
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.Output;
 using ICSharpCode.Decompiler.TypeSystem;
-using ICSharpCode.ILSpyX;
-
 using ICSharpCode.ILSpy;
 using ICSharpCode.ILSpy.Languages;
+using ICSharpCode.ILSpyX;
 
 namespace ICSharpCode.ILSpy.TreeNodes
 {
@@ -54,22 +53,30 @@ namespace ICSharpCode.ILSpy.TreeNodes
 				|| (method.ResolveExtensionInfo()?.InfoOfExtensionMember((IMethod)method.MemberDefinition).HasValue == true);
 
 			if (method.IsOperator)
+			{
 				return Images.GetIcon(Images.Operator,
 					Images.GetOverlay(method.Accessibility), false, isExtensionMethod);
+			}
 
 			if (isExtensionMethod)
+			{
 				return Images.GetIcon(Images.Method,
 					Images.GetOverlay(method.Accessibility), false, true);
+			}
 
 			if (method.IsConstructor)
+			{
 				return Images.GetIcon(Images.Constructor,
 					Images.GetOverlay(method.Accessibility), method.IsStatic);
+			}
 
 			// P/Invoke: extern method tagged with [DllImport]. !HasBody filters out the
 			// managed wrappers that also carry the attribute via attribute-forwarding.
 			if (!method.HasBody && method.HasAttribute(KnownAttribute.DllImport))
+			{
 				return Images.GetIcon(Images.PInvokeMethod,
 					Images.GetOverlay(method.Accessibility), true);
+			}
 
 			return Images.GetIcon(
 				method.IsVirtual ? Images.VirtualMethod : Images.Method,

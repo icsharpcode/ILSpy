@@ -18,9 +18,9 @@
 
 using System.Linq;
 
-using AvaloniaEdit;
-
 using Avalonia.Headless.NUnit;
+
+using AvaloniaEdit;
 
 using AwesomeAssertions;
 

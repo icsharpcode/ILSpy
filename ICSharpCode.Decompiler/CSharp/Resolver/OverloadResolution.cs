@@ -1,14 +1,14 @@
 // Copyright (c) 2010-2013 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -154,6 +154,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 		OverloadResolutionErrors bestCandidateValidationResult;
 
 		#region Constructor
+
 		public OverloadResolution(ICompilation compilation, ResolveResult[] arguments, string[] argumentNames = null, IType[] typeArguments = null, CSharpConversions conversions = null)
 		{
 			if (compilation == null)
@@ -176,9 +177,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			this.AllowExpandingParams = true;
 			this.AllowOptionalParameters = true;
 		}
+
 		#endregion
 
 		#region Input Properties
+
 		/// <summary>
 		/// Gets/Sets whether the methods are extension methods that are being called using extension method syntax.
 		/// </summary>
@@ -223,12 +226,12 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 		/// <summary>
 		/// Gets the arguments for which this OverloadResolution instance was created.
 		/// </summary>
-		public IList<ResolveResult> Arguments {
-			get { return arguments; }
-		}
+		public IList<ResolveResult> Arguments => arguments;
+
 		#endregion
 
 		#region AddCandidate
+
 		/// <summary>
 		/// Adds a candidate to overload resolution.
 		/// </summary>
@@ -324,9 +327,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			}
 			return true;
 		}
+
 		#endregion
 
 		#region AddMethodLists
+
 		/// <summary>
 		/// Adds all candidates from the method lists.
 		/// 
@@ -392,9 +397,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 									   ));
 #endif
 		}
+
 		#endregion
 
 		#region MapCorrespondingParameters
+
 		void MapCorrespondingParameters(Candidate candidate)
 		{
 			// C# spec (draft-v11): §12.6.2.2 Corresponding parameters
@@ -448,9 +455,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				}
 			}
 		}
+
 		#endregion
 
 		#region RunTypeInference
+
 		void RunTypeInference(Candidate candidate)
 		{
 			if (candidate.TypeParameters == null)
@@ -551,9 +560,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				return newType;
 			}
 		}
+
 		#endregion
 
 		#region Validate Constraints
+
 		OverloadResolutionErrors ValidateMethodConstraints(Candidate candidate)
 		{
 			// If type inference already failed, we won't check the constraints:
@@ -630,9 +641,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			}
 			return true;
 		}
+
 		#endregion
 
 		#region CheckApplicability
+
 		/// <summary>
 		/// Returns whether a candidate with the given errors is still considered to be applicable.
 		/// </summary>
@@ -731,9 +744,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				}
 			}
 		}
+
 		#endregion
 
 		#region BetterFunctionMember
+
 		/// <summary>
 		/// Returns 1 if c1 is better than c2; 2 if c2 is better than c1; or 0 if neither is better.
 		/// </summary>
@@ -982,9 +997,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			}
 			return 0;
 		}
+
 		#endregion
 
 		#region ConsiderIfNewCandidateIsBest
+
 		void ConsiderIfNewCandidateIsBest(Candidate candidate)
 		{
 			if (bestCandidate == null)
@@ -1011,12 +1028,12 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				}
 			}
 		}
+
 		#endregion
 
 		#region Output Properties
-		public IParameterizedMember BestCandidate {
-			get { return bestCandidate != null ? bestCandidate.Member : null; }
-		}
+
+		public IParameterizedMember BestCandidate => bestCandidate != null ? bestCandidate.Member : null;
 
 		/// <summary>
 		/// Returns the errors that apply to the best candidate.
@@ -1038,21 +1055,13 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			}
 		}
 
-		public bool FoundApplicableCandidate {
-			get { return bestCandidate != null && IsApplicable(bestCandidate.Errors); }
-		}
+		public bool FoundApplicableCandidate => bestCandidate != null && IsApplicable(bestCandidate.Errors);
 
-		public IParameterizedMember BestCandidateAmbiguousWith {
-			get { return bestCandidateAmbiguousWith != null ? bestCandidateAmbiguousWith.Member : null; }
-		}
+		public IParameterizedMember BestCandidateAmbiguousWith => bestCandidateAmbiguousWith != null ? bestCandidateAmbiguousWith.Member : null;
 
-		public bool BestCandidateIsExpandedForm {
-			get { return bestCandidate != null ? bestCandidate.IsExpandedForm : false; }
-		}
+		public bool BestCandidateIsExpandedForm => bestCandidate != null ? bestCandidate.IsExpandedForm : false;
 
-		public bool IsAmbiguous {
-			get { return bestCandidateAmbiguousWith != null; }
-		}
+		public bool IsAmbiguous => bestCandidateAmbiguousWith != null;
 
 		public IReadOnlyList<IType> InferredTypeArguments {
 			get {
@@ -1213,6 +1222,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				initializerStatements: initializerStatements,
 				returnTypeOverride: returnTypeOverride);
 		}
+
 		#endregion
 	}
 }

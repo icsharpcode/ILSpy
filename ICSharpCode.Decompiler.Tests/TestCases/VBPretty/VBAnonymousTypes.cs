@@ -70,6 +70,7 @@ internal sealed class VB_AnonymousType_0<T0, T1>
 #endif
 	}
 }
+
 [StandardModule]
 public sealed class VBAnonymousTypes
 {

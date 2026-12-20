@@ -1,14 +1,14 @@
 // Copyright (c) 2011 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -32,6 +32,7 @@ namespace ICSharpCode.Decompiler.CSharp.Transforms
 	public class AddCheckedBlocks : IAstTransform
 	{
 		#region Annotation
+
 		sealed class CheckedUncheckedAnnotation
 		{
 			/// <summary>
@@ -48,6 +49,7 @@ namespace ICSharpCode.Decompiler.CSharp.Transforms
 		public static readonly object CheckedAnnotation = new CheckedUncheckedAnnotation { IsChecked = true };
 		public static readonly object UncheckedAnnotation = new CheckedUncheckedAnnotation { IsChecked = false };
 		public static readonly object ExplicitUncheckedAnnotation = new CheckedUncheckedAnnotation { IsChecked = false, IsExplicit = true };
+
 		#endregion
 
 		/* 
@@ -72,6 +74,7 @@ namespace ICSharpCode.Decompiler.CSharp.Transforms
 		 */
 
 		#region struct Cost
+
 		struct Cost
 		{
 			// highest possible cost so that the Blocks+Expressions addition doesn't overflow
@@ -138,9 +141,11 @@ namespace ICSharpCode.Decompiler.CSharp.Transforms
 				}
 			}
 		}
+
 		#endregion
 
 		#region class InsertedNode
+
 		/// <summary>
 		/// Holds the blocks and expressions that should be inserted
 		/// </summary>
@@ -235,9 +240,11 @@ namespace ICSharpCode.Decompiler.CSharp.Transforms
 				context.EndStep(checkedBlock);
 			}
 		}
+
 		#endregion
 
 		#region class Result
+
 		/// <summary>
 		/// Holds the result of an insertion operation.
 		/// </summary>
@@ -248,6 +255,7 @@ namespace ICSharpCode.Decompiler.CSharp.Transforms
 			public Cost CostInUncheckedContext;
 			public InsertedNode? NodesToInsertInUncheckedContext;
 		}
+
 		#endregion
 
 		public void Run(AstNode node, TransformContext context)

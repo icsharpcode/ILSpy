@@ -1,14 +1,14 @@
 // Copyright (c) 2019 Siegfried Pammer
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -737,10 +737,12 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 			var initializer = GetClosureInitializer(closureVar);
 			if (initializer == null)
 				return false;
-			// determine the capture scope of closureVar and the declaration scope of the function 
+			// determine the capture scope of closureVar and the declaration scope of the function
 			var additionalScope = BlockContainer.FindClosestContainer(initializer);
 			if (closureVar.CaptureScope == null)
+			{
 				closureVar.CaptureScope = additionalScope;
+			}
 			else
 			{
 				BlockContainer combinedScope = FindCommonAncestorInstruction<BlockContainer>(closureVar.CaptureScope, additionalScope);
@@ -752,7 +754,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				closureVar.Kind = VariableKind.DisplayClassLocal;
 			}
 			if (function.DeclarationScope == null)
+			{
 				function.DeclarationScope = closureVar.CaptureScope;
+			}
 			else if (closureVar.CaptureScope.IsDescendantOf(function.DeclarationScope))
 			{
 				// The closures captured by one local function are nested in one another: a

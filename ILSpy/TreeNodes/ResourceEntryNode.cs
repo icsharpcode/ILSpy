@@ -21,12 +21,11 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
-using ICSharpCode.Decompiler.Util;
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.CSharp.ProjectDecompiler;
 using ICSharpCode.Decompiler.IL;
 using ICSharpCode.Decompiler.Metadata;
-
+using ICSharpCode.Decompiler.Util;
 using ICSharpCode.ILSpy.Commands;
 using ICSharpCode.ILSpy.Languages;
 using ICSharpCode.ILSpy.TextView;

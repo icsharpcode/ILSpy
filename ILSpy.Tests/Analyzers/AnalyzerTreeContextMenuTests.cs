@@ -16,7 +16,6 @@
 // OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
-
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -31,14 +30,13 @@ using Avalonia.VisualTree;
 using AwesomeAssertions;
 
 using ICSharpCode.Decompiler.TypeSystem;
-using ICSharpCode.ILSpyX.TreeView;
-
 using ICSharpCode.ILSpy;
 using ICSharpCode.ILSpy.Analyzers;
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.Controls.TreeView;
 using ICSharpCode.ILSpy.Docking;
 using ICSharpCode.ILSpy.TreeNodes;
+using ICSharpCode.ILSpyX.TreeView;
 
 using NUnit.Framework;
 
@@ -53,8 +51,7 @@ namespace ICSharpCode.ILSpy.Tests.Analyzers;
 [TestFixture]
 public class AnalyzerTreeContextMenuTests
 {
-	static async Task<(ICSharpCode.ILSpy.Views.MainWindow Window, AnalyzerTreeView View, SharpTreeView Tree,
-		AnalyzerEntityTreeNode First, AnalyzerEntityTreeNode Second)> SetupTwoAnalysedTypesAsync()
+	static async Task<(ICSharpCode.ILSpy.Views.MainWindow Window, AnalyzerTreeView View, SharpTreeView Tree, AnalyzerEntityTreeNode First, AnalyzerEntityTreeNode Second)> SetupTwoAnalysedTypesAsync()
 	{
 		var (window, vm) = await TestHarness.BootAsync(3);
 		var dockWorkspace = AppComposition.Current.GetExport<DockWorkspace>();

@@ -1,14 +1,14 @@
 // Copyright (c) 2010-2013 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -65,13 +65,9 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 			this.defaultValue = defaultValue;
 		}
 
-		SymbolKind ISymbol.SymbolKind {
-			get { return SymbolKind.Parameter; }
-		}
+		SymbolKind ISymbol.SymbolKind => SymbolKind.Parameter;
 
-		public IParameterizedMember Owner {
-			get { return owner; }
-		}
+		public IParameterizedMember Owner => owner;
 
 		public IEnumerable<IAttribute> GetAttributes() => attributes;
 
@@ -81,21 +77,13 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 
 		public bool IsOptional => isOptional;
 
-		public string Name {
-			get { return name; }
-		}
+		public string Name => name;
 
-		public IType Type {
-			get { return type; }
-		}
+		public IType Type => type;
 
-		bool IVariable.IsConst {
-			get { return false; }
-		}
+		bool IVariable.IsConst => false;
 
-		public bool HasConstantValueInSignature {
-			get { return IsOptional; }
-		}
+		public bool HasConstantValueInSignature => IsOptional;
 
 		public LifetimeAnnotation Lifetime => default;
 

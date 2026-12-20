@@ -34,7 +34,6 @@ using AwesomeAssertions;
 
 using ICSharpCode.Decompiler.DebugInfo;
 using ICSharpCode.Decompiler.Metadata;
-
 using ICSharpCode.ILSpy.Metadata;
 using ICSharpCode.ILSpy.Metadata.DebugTables;
 using ICSharpCode.ILSpy.TextView;

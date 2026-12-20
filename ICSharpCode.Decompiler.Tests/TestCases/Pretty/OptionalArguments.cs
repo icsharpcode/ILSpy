@@ -1,14 +1,14 @@
 // Copyright (c) 2018 Siegfried Pammer
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -166,16 +166,13 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 
 		public OptionalArguments(string name, int a = 5)
 		{
-
 		}
 		public OptionalArguments(int num, bool flag = true)
 		{
-
 		}
 
 		public void Add(string name, int a = 5)
 		{
-
 		}
 
 		private void SimpleTests()
@@ -253,17 +250,14 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 
 		private void CallerMemberName([CallerMemberName] string memberName = null)
 		{
-
 		}
 
 		private void CallerFilePath([CallerFilePath] string filePath = null)
 		{
-
 		}
 
 		private void CallerLineNumber([CallerLineNumber] int lineNumber = 0)
 		{
-
 		}
 
 		private void ParamsMethod(int a = 5, params int[] values)
@@ -317,42 +311,34 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 
 		public static void Definition_Enum(MyEnum p = MyEnum.A)
 		{
-
 		}
 
 		public static void Definition_Enum_OutOfRangeDefault(MyEnum p = (MyEnum)(-1))
 		{
-
 		}
 
 		public static void Definition_NullableEnum(MyEnum? p = MyEnum.A)
 		{
-
 		}
 
 		public static void Definition_NullableEnum_OutOfRangeDefault(MyEnum? p = (MyEnum)(-1))
 		{
-
 		}
 
 		public static void Definition_Int(int p = 0)
 		{
-
 		}
 
 		public static void Definition_NullableInt(int? p = 0)
 		{
-
 		}
 
 		public static void Definition_Int100(int p = 100)
 		{
-
 		}
 
 		public static void Definition_NullableInt100(int? p = 100)
 		{
-
 		}
 
 #if CS90

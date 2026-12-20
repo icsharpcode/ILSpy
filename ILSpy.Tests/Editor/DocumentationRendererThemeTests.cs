@@ -28,7 +28,6 @@ using AvaloniaEdit.Highlighting;
 using AwesomeAssertions;
 
 using ICSharpCode.Decompiler.CSharp.OutputVisitor;
-
 using ICSharpCode.ILSpy.TextView;
 
 using NUnit.Framework;

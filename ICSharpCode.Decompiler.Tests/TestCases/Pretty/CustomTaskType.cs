@@ -153,6 +153,7 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty.Issue1788
 			throw null;
 		}
 	}
+
 	internal class await
 	{
 		public awaiter GetAwaiter()

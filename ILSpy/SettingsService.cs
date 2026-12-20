@@ -20,11 +20,10 @@ using System;
 using System.ComponentModel;
 using System.Composition;
 
-using ICSharpCode.ILSpyX;
-using ICSharpCode.ILSpyX.Settings;
-
 using ICSharpCode.ILSpy.Options;
 using ICSharpCode.ILSpy.Util;
+using ICSharpCode.ILSpyX;
+using ICSharpCode.ILSpyX.Settings;
 
 namespace ICSharpCode.ILSpy
 {

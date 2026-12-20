@@ -25,9 +25,9 @@ using ICSharpCode.BamlDecompiler;
 using ICSharpCode.Decompiler.Metadata;
 using ICSharpCode.Decompiler.TypeSystem;
 
-using NUnit.Framework;
-
 using ILSpy.BamlDecompiler.Tests;
+
+using NUnit.Framework;
 
 // This assembly plays the role of an assembly that maps one CLR namespace to two XML namespaces,
 // the way PresentationFramework maps its namespaces to both presentation namespaces.

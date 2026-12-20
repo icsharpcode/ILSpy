@@ -59,20 +59,26 @@ public class ManageAssemblyListsButtonStateTests
 			Dispatcher.UIThread.RunJobs();
 
 			foreach (var name in SelectionDependent)
+			{
 				dialog.FindControl<Button>(name)!.IsEnabled.Should().BeFalse(
 					$"{name} acts on the selected list, so it must be disabled when nothing is selected");
+			}
 
 			foreach (var name in SelectionIndependent)
+			{
 				dialog.FindControl<Button>(name)!.IsEnabled.Should().BeTrue(
 					$"{name} does not depend on a selection and stays enabled");
+			}
 
 			// Selecting a list enables the selection-dependent buttons.
 			dialog.ListsControl.SelectedIndex = 0;
 			Dispatcher.UIThread.RunJobs();
 
 			foreach (var name in SelectionDependent)
+			{
 				dialog.FindControl<Button>(name)!.IsEnabled.Should().BeTrue(
 					$"{name} must be enabled once a list is selected");
+			}
 		}
 		finally
 		{

@@ -22,7 +22,6 @@ using System.Linq;
 using AwesomeAssertions;
 
 using ICSharpCode.Decompiler.TypeSystem;
-
 using ICSharpCode.ILSpy.Compare;
 
 using NUnit.Framework;

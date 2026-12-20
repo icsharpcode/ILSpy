@@ -1,15 +1,15 @@
 #nullable enable
 // Copyright (c) 2014 Daniel Grunwald
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -40,7 +40,7 @@ namespace ICSharpCode.Decompiler.IL
 
 		ILInstruction tryBlock = null!;
 		public ILInstruction TryBlock {
-			get { return this.tryBlock; }
+			get => this.tryBlock;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.tryBlock, value, 0);
@@ -92,11 +92,7 @@ namespace ICSharpCode.Decompiler.IL
 			return flags | InstructionFlags.ControlFlow;
 		}
 
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.ControlFlow;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.ControlFlow;
 
 		protected override int GetChildCount()
 		{
@@ -201,7 +197,7 @@ namespace ICSharpCode.Decompiler.IL
 
 		ILInstruction finallyBlock = null!;
 		public ILInstruction FinallyBlock {
-			get { return this.finallyBlock; }
+			get => this.finallyBlock;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.finallyBlock, value, 1);
@@ -228,11 +224,7 @@ namespace ICSharpCode.Decompiler.IL
 			return TryBlock.Flags | finallyBlock.Flags | InstructionFlags.ControlFlow;
 		}
 
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.ControlFlow;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.ControlFlow;
 
 		protected override int GetChildCount()
 		{
@@ -292,7 +284,7 @@ namespace ICSharpCode.Decompiler.IL
 
 		ILInstruction faultBlock = null!;
 		public ILInstruction FaultBlock {
-			get { return this.faultBlock; }
+			get => this.faultBlock;
 			set {
 				ValidateChild(value);
 				SetChildInstruction(ref this.faultBlock, value, 1);
@@ -319,11 +311,7 @@ namespace ICSharpCode.Decompiler.IL
 			return TryBlock.Flags | (faultBlock.Flags & ~InstructionFlags.EndPointUnreachable) | InstructionFlags.ControlFlow;
 		}
 
-		public override InstructionFlags DirectFlags {
-			get {
-				return InstructionFlags.ControlFlow;
-			}
-		}
+		public override InstructionFlags DirectFlags => InstructionFlags.ControlFlow;
 
 		protected override int GetChildCount()
 		{

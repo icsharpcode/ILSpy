@@ -1,4 +1,5 @@
 using System;
+
 namespace CustomAttributes2
 {
 	public static class CustomAttributes
@@ -13,6 +14,7 @@ namespace CustomAttributes2
 			Item3 = 4,
 			Item4 = 8
 		}
+
 		[AttributeUsage(AttributeTargets.All)]
 		public class MyAttribute : Attribute
 		{

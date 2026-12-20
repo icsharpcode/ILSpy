@@ -1,9 +1,11 @@
 #pragma warning disable format
 using System.Runtime.CompilerServices;
+
 public interface ICancellable
 {
 	bool IsCancellable { get; }
 }
+
 public class TestClass : ICancellable
 {
 	public bool IsCancellable => false;

@@ -40,8 +40,11 @@ namespace ICSharpCode.Decompiler.Tests.Semantics
 	public class TypeInferenceTests
 	{
 		public interface ICo<out T> { }
+
 		public interface IContra<in T> { }
+
 		public interface IInv<T> { }
+
 		public class DoubleImpl : IInv<int>, IInv<string> { }
 
 		public struct ConvertibleToString
@@ -83,6 +86,7 @@ namespace ICSharpCode.Decompiler.Tests.Semantics
 		}
 
 		#region Type Inference
+
 		[Test]
 		public void ArrayToEnumerable()
 		{
@@ -201,9 +205,11 @@ namespace ICSharpCode.Decompiler.Tests.Semantics
 				Is.EqualTo(new[] { SpecialType.Dynamic }));
 			Assert.That(success);
 		}
+
 		#endregion
 
 		#region Inference with Method Groups
+
 		[Test]
 		public void CannotInferFromMethodParameterTypes()
 		{
@@ -243,10 +249,13 @@ namespace ICSharpCode.Decompiler.Tests.Semantics
 				Is.EqualTo(new[] { compilation.FindType(typeof(ConsoleKeyInfo)) }));
 			Assert.That(success);
 		}
+
 		#endregion
 
 		#region Inference with Lambda
+
 		#region MockImplicitLambda
+
 		sealed class MockImplicitLambda : LambdaResolveResult
 		{
 			IType[] expectedParameterTypes;
@@ -267,9 +276,7 @@ namespace ICSharpCode.Decompiler.Tests.Semantics
 				}
 			}
 
-			public override IReadOnlyList<IParameter> Parameters {
-				get { return parameters; }
-			}
+			public override IReadOnlyList<IParameter> Parameters => parameters;
 
 			public override Conversion IsValid(IType[] parameterTypes, IType returnType, CSharpConversions conversions)
 			{
@@ -277,29 +284,17 @@ namespace ICSharpCode.Decompiler.Tests.Semantics
 				return conversions.ImplicitConversion(inferredReturnType, returnType);
 			}
 
-			public override bool IsImplicitlyTyped {
-				get { return true; }
-			}
+			public override bool IsImplicitlyTyped => true;
 
-			public override bool IsAnonymousMethod {
-				get { return false; }
-			}
+			public override bool IsAnonymousMethod => false;
 
-			public override bool HasParameterList {
-				get { return true; }
-			}
+			public override bool HasParameterList => true;
 
-			public override bool IsAsync {
-				get { return isAsync; }
-			}
+			public override bool IsAsync => isAsync;
 
-			public override ResolveResult Body {
-				get { throw new NotImplementedException(); }
-			}
+			public override ResolveResult Body => throw new NotImplementedException();
 
-			public override IType ReturnType {
-				get { return SpecialType.UnknownType; }
-			}
+			public override IType ReturnType => SpecialType.UnknownType;
 
 			public override IType GetInferredReturnType(IType[] parameterTypes)
 			{
@@ -330,38 +325,24 @@ namespace ICSharpCode.Decompiler.Tests.Semantics
 				}
 			}
 
-			public override IReadOnlyList<IParameter> Parameters {
-				get { return parameters; }
-			}
+			public override IReadOnlyList<IParameter> Parameters => parameters;
 
 			public override Conversion IsValid(IType[] parameterTypes, IType returnType, CSharpConversions conversions)
 			{
 				return conversions.ImplicitConversion(inferredReturnType, returnType);
 			}
 
-			public override bool IsImplicitlyTyped {
-				get { return false; }
-			}
+			public override bool IsImplicitlyTyped => false;
 
-			public override bool IsAnonymousMethod {
-				get { return false; }
-			}
+			public override bool IsAnonymousMethod => false;
 
-			public override bool HasParameterList {
-				get { return true; }
-			}
+			public override bool HasParameterList => true;
 
-			public override bool IsAsync {
-				get { return isAsync; }
-			}
+			public override bool IsAsync => isAsync;
 
-			public override ResolveResult Body {
-				get { throw new NotImplementedException(); }
-			}
+			public override ResolveResult Body => throw new NotImplementedException();
 
-			public override IType ReturnType {
-				get { return inferredReturnType; }
-			}
+			public override IType ReturnType => inferredReturnType;
 
 			public override IType GetInferredReturnType(IType[] parameterTypes)
 			{
@@ -373,6 +354,7 @@ namespace ICSharpCode.Decompiler.Tests.Semantics
 				return "[MockExplicitLambda (" + string.Join<IParameter>(", ", parameters) + ") => " + inferredReturnType + "]";
 			}
 		}
+
 		#endregion
 
 		[Test]
@@ -480,6 +462,7 @@ namespace ICSharpCode.Decompiler.Tests.Semantics
 				Is.EqualTo(new[] { intType }));
 			Assert.That(success);
 		}
+
 		#endregion
 
 		[Test]
@@ -616,6 +599,7 @@ namespace ICSharpCode.Decompiler.Tests.Semantics
 		}
 
 		#region Input type inferences (spec 12.6.3.7)
+
 		[Test]
 		public void RefParameterUsesExactInference()
 		{
@@ -669,9 +653,11 @@ namespace ICSharpCode.Decompiler.Tests.Semantics
 				Is.EqualTo(new[] { compilation.FindType(KnownTypeCode.Int32) }));
 			Assert.That(success);
 		}
+
 		#endregion
 
 		#region Tuple literal inferences (spec 12.6.3.7)
+
 		[Test]
 		[Ignore("Not implemented: elementwise input type inference from a tuple literal (spec 12.6.3.7); the literal is currently inferred through its tuple type, which makes conflicting exact element bounds instead of elementwise lower-bound inferences.")]
 		public void TupleLiteralInputTypeInference()
@@ -699,9 +685,11 @@ namespace ICSharpCode.Decompiler.Tests.Semantics
 				Is.EqualTo(new[] { comp.FindType(KnownTypeCode.Int64) }));
 			Assert.That(success);
 		}
+
 		#endregion
 
 		#region Tuple element name merging
+
 		// The C# standard does not mention tuple element names in type inference;
 		// csc merges names when bounds differ only by them: names are kept where all
 		// bounds agree and dropped where they conflict (MergeTupleNames in Roslyn's
@@ -866,6 +854,7 @@ namespace ICSharpCode.Decompiler.Tests.Semantics
 
 			IType NullableListOf(TupleType elementType)
 				=> new ParameterizedType(listType, new[] { elementType }).ChangeNullability(Nullability.Nullable);
+
 			IType NullableArrayOf(TupleType elementType)
 				=> new ArrayType(comp, elementType, 1, Nullability.Nullable);
 
@@ -923,9 +912,11 @@ namespace ICSharpCode.Decompiler.Tests.Semantics
 				Is.EqualTo(new[] { MakeTupleType(comp, "a", null) }));
 			Assert.That(success);
 		}
+
 		#endregion
 
 		#region Explicit parameter type inferences (spec 12.6.3.9)
+
 		[Test]
 		public void ExplicitLambdaParameterTypesGiveExactBounds()
 		{
@@ -948,9 +939,11 @@ namespace ICSharpCode.Decompiler.Tests.Semantics
 				Is.EqualTo(new[] { stringType }));
 			Assert.That(success);
 		}
+
 		#endregion
 
 		#region Exact inferences (spec 12.6.3.10)
+
 		[Test]
 		public void ExactInferenceUnwrapsNullable()
 		{
@@ -986,9 +979,11 @@ namespace ICSharpCode.Decompiler.Tests.Semantics
 				Is.EqualTo(new[] { stringType }));
 			Assert.That(success);
 		}
+
 		#endregion
 
 		#region Lower-bound inferences (spec 12.6.3.11)
+
 		[Test]
 		public void ArrayToCollection()
 		{
@@ -1065,9 +1060,11 @@ namespace ICSharpCode.Decompiler.Tests.Semantics
 				out success);
 			Assert.That(!success);
 		}
+
 		#endregion
 
 		#region Upper-bound inferences (spec 12.6.3.12)
+
 		[Test]
 		public void UpperBoundInferenceKeepsDirectionForCovariance()
 		{
@@ -1167,9 +1164,11 @@ namespace ICSharpCode.Decompiler.Tests.Semantics
 				Is.EqualTo(new[] { compilation.FindType(KnownTypeCode.Int32) }));
 			Assert.That(success);
 		}
+
 		#endregion
 
 		#region Fixing (spec 12.6.3.13)
+
 		[Test]
 		public void FixingFailsOnConflictingExactBounds()
 		{
@@ -1189,9 +1188,11 @@ namespace ICSharpCode.Decompiler.Tests.Semantics
 				out success);
 			Assert.That(!success);
 		}
+
 		#endregion
 
 		#region Best common type (spec 12.6.3.17)
+
 		[Test]
 		public void BestCommonTypeIntAndShort()
 		{
@@ -1305,9 +1306,11 @@ namespace ICSharpCode.Decompiler.Tests.Semantics
 				Is.EqualTo(compilation.FindType(KnownTypeCode.Object).ChangeNullability(Nullability.Nullable)));
 			Assert.That(success);
 		}
+
 		#endregion
 
 		#region FindTypeInBounds
+
 		IType[] Resolve(params Type[] types)
 		{
 			IType[] r = new IType[types.Length];
@@ -1455,9 +1458,11 @@ namespace ICSharpCode.Decompiler.Tests.Semantics
 				typesInBounds,
 				Is.EqualTo(Resolve(typeof(List<string>), typeof(List<Version>), typeof(Collection<string>), typeof(Collection<Version>), typeof(ReadOnlyCollection<string>), typeof(ReadOnlyCollection<Version>), typeof(System.Runtime.CompilerServices.ReadOnlyCollectionBuilder<string>), typeof(System.Runtime.CompilerServices.ReadOnlyCollectionBuilder<Version>))));
 		}
+
 		#endregion
 
 		#region First-class span type inference
+
 		IType[] InferSpan(Func<ICompilation, ITypeParameter, IType[]> parameterTypes,
 			Func<ICompilation, ResolveResult[]> arguments, out bool success)
 		{
@@ -1554,6 +1559,7 @@ namespace ICSharpCode.Decompiler.Tests.Semantics
 				Is.EqualTo(new[] { RefAssemblyCompilation.Instance.FindType(KnownTypeCode.Object) }));
 			Assert.That(success);
 		}
+
 		#endregion
 	}
 }

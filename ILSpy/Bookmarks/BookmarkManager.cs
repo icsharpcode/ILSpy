@@ -238,7 +238,9 @@ namespace ICSharpCode.ILSpy.Bookmarks
 		{
 			if (sender is Bookmark bookmark
 				&& (e.PropertyName == nameof(Bookmark.Name) || e.PropertyName == nameof(Bookmark.Enabled)))
+			{
 				PersistBookmarkEdit(bookmark);
+			}
 		}
 
 		void PersistBookmarkEdit(Bookmark bookmark)

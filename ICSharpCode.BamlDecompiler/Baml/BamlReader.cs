@@ -87,7 +87,9 @@ namespace ICSharpCode.BamlDecompiler.Baml
 			if (ret.ReaderVersion.Major != 0 || ret.ReaderVersion.Minor != 0x60 ||
 				ret.UpdaterVersion.Major != 0 || ret.UpdaterVersion.Minor != 0x60 ||
 				ret.WriterVersion.Major != 0 || ret.WriterVersion.Minor != 0x60)
+			{
 				throw new NotSupportedException();
+			}
 
 			var recs = new Dictionary<long, BamlRecord>();
 			while (str.Position < str.Length)
@@ -268,9 +270,11 @@ namespace ICSharpCode.BamlDecompiler.Baml
 			for (int i = 0; i < ret.Count; i++)
 			{
 				if (ret[i] is IBamlDeferRecord defer)
+				{
 					defer.ReadDefer(ret, i, offset => recs.TryGetValue(offset, out var rec)
 						? rec
 						: throw new InvalidDataException("BAML defer record points at an offset that is not a record boundary."));
+				}
 			}
 
 			return ret;

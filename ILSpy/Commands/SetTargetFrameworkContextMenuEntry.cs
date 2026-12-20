@@ -73,7 +73,9 @@ namespace ICSharpCode.ILSpy.Commands
 			var frameworkName = result.Length == 0 ? null : result;
 			if (frameworkName == assembly.TargetFrameworkIdOverride
 				|| (assembly.TargetFrameworkIdOverride == null && frameworkName == current))
+			{
 				return; // unchanged
+			}
 
 			ApplyOverride(assemblyTreeModel, node, frameworkName);
 		}

@@ -68,8 +68,7 @@ namespace ICSharpCode.ILSpy.ViewModels
 		/// <see cref="IsRowDetailsVisible"/>; <c>VisibleWhenSelected</c> previews the selected
 		/// row's details as the user moves through the table.
 		/// </summary>
-		public DataGridRowDetailsVisibilityMode RowDetailsVisibilityMode { get; set; }
-			= DataGridRowDetailsVisibilityMode.Collapsed;
+		public DataGridRowDetailsVisibilityMode RowDetailsVisibilityMode { get; set; } = DataGridRowDetailsVisibilityMode.Collapsed;
 
 		/// <summary>
 		/// Per-row initial details visibility, applied by the view each time a row container
@@ -108,11 +107,15 @@ namespace ICSharpCode.ILSpy.ViewModels
 		void OnColumnFiltersCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
 		{
 			if (e.OldItems is not null)
+			{
 				foreach (ColumnFilter f in e.OldItems)
 					f.PropertyChanged -= OnColumnFilterTextChanged;
+			}
 			if (e.NewItems is not null)
+			{
 				foreach (ColumnFilter f in e.NewItems)
 					f.PropertyChanged += OnColumnFilterTextChanged;
+			}
 		}
 
 		void OnColumnFilterTextChanged(object? sender, PropertyChangedEventArgs e)
@@ -221,7 +224,9 @@ namespace ICSharpCode.ILSpy.ViewModels
 
 			if ((IsIntegerType(prop.PropertyType) || prop.PropertyType.IsEnum)
 				&& TryMatchNumeric(value, filter.Text, out var numericResult))
+			{
 				return numericResult;
+			}
 
 			// Substring matches the formatted display value so a typed "06000010" hits a
 			// "06000010" cell — the predicate sees what the user sees, not the raw int.
@@ -281,8 +286,10 @@ namespace ICSharpCode.ILSpy.ViewModels
 		static bool TryParseInt64(string text, out long value)
 		{
 			if (text.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
+			{
 				return long.TryParse(text.AsSpan(2), System.Globalization.NumberStyles.HexNumber,
 					System.Globalization.CultureInfo.InvariantCulture, out value);
+			}
 			return long.TryParse(text, System.Globalization.NumberStyles.Integer,
 				System.Globalization.CultureInfo.InvariantCulture, out value);
 		}

@@ -172,9 +172,11 @@ namespace ICSharpCode.ILSpy.AppEnv
 			// nested aggregates; append the fully unwrapped chain so the dialog carries it too.
 			var detailText = exception.ToString();
 			if (InputDiagnostics.ContainsDBusException(exception))
+			{
 				detailText += Environment.NewLine + Environment.NewLine
 					+ "--- unwrapped DBus chain ---" + Environment.NewLine
 					+ InputDiagnostics.DescribeException(exception);
+			}
 
 			var details = new TextBox {
 				IsReadOnly = true,
@@ -223,9 +225,11 @@ namespace ICSharpCode.ILSpy.AppEnv
 		{
 			var text = exception.GetType().FullName + ": " + exception.Message + Environment.NewLine + exception;
 			if (InputDiagnostics.ContainsDBusException(exception))
+			{
 				text += Environment.NewLine + Environment.NewLine
 					+ "--- unwrapped DBus chain ---" + Environment.NewLine
 					+ InputDiagnostics.DescribeException(exception);
+			}
 			return text;
 		}
 

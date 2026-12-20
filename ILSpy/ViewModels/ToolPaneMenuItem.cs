@@ -61,7 +61,9 @@ namespace ICSharpCode.ILSpy.ViewModels
 						factory.RestoreDockable(pane);
 				}
 				else
+				{
 					factory.HideDockable(pane);
+				}
 				OnPropertyChanged();
 			}
 		}

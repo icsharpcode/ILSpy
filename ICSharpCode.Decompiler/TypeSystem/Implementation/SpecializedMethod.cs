@@ -1,14 +1,14 @@
 // Copyright (c) 2010-2013 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -100,9 +100,7 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 			}
 		}
 
-		public IReadOnlyList<IType> TypeArguments {
-			get { return this.Substitution.MethodTypeArguments ?? EmptyList<IType>.Instance; }
-		}
+		public IReadOnlyList<IType> TypeArguments => this.Substitution.MethodTypeArguments ?? EmptyList<IType>.Instance;
 
 		public IEnumerable<IAttribute> GetReturnTypeAttributes() => methodDefinition.GetReturnTypeAttributes();
 		public bool ReturnTypeIsRefReadOnly => methodDefinition.ReturnTypeIsRefReadOnly;
@@ -110,45 +108,25 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 		bool IMethod.ThisIsRefReadOnly => methodDefinition.ThisIsRefReadOnly;
 		bool IMethod.IsInitOnly => methodDefinition.IsInitOnly;
 
-		public IReadOnlyList<ITypeParameter> TypeParameters {
-			get {
-				return specializedTypeParameters ?? methodDefinition.TypeParameters;
-			}
-		}
+		public IReadOnlyList<ITypeParameter> TypeParameters => specializedTypeParameters ?? methodDefinition.TypeParameters;
 
-		public bool IsExtensionMethod {
-			get { return methodDefinition.IsExtensionMethod; }
-		}
+		public bool IsExtensionMethod => methodDefinition.IsExtensionMethod;
 
-		public bool IsLocalFunction {
-			get { return methodDefinition.IsLocalFunction; }
-		}
+		public bool IsLocalFunction => methodDefinition.IsLocalFunction;
 
-		public bool IsConstructor {
-			get { return methodDefinition.IsConstructor; }
-		}
+		public bool IsConstructor => methodDefinition.IsConstructor;
 
-		public bool IsDestructor {
-			get { return methodDefinition.IsDestructor; }
-		}
+		public bool IsDestructor => methodDefinition.IsDestructor;
 
-		public bool IsOperator {
-			get { return methodDefinition.IsOperator; }
-		}
+		public bool IsOperator => methodDefinition.IsOperator;
 
-		public bool HasBody {
-			get { return methodDefinition.HasBody; }
-		}
+		public bool HasBody => methodDefinition.HasBody;
 
-		public bool IsAccessor {
-			get { return methodDefinition.IsAccessor; }
-		}
+		public bool IsAccessor => methodDefinition.IsAccessor;
 
 		public MethodSemanticsAttributes AccessorKind => methodDefinition.AccessorKind;
 
-		public IMethod ReducedFrom {
-			get { return null; }
-		}
+		public IMethod ReducedFrom => null;
 
 		IMember accessorOwner;
 
@@ -168,9 +146,7 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 					return LazyInit.GetOrSet(ref accessorOwner, result);
 				}
 			}
-			internal set {
-				accessorOwner = value;
-			}
+			internal set => accessorOwner = value;
 		}
 
 		public override bool Equals(IMember obj, TypeVisitor typeNormalization)

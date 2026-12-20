@@ -127,8 +127,7 @@ public class MetadataTokenNavigationTests
 
 		var rowWithBase = tab.Items.Cast<TypeDefTableTreeNode.TypeDefEntry>()
 			.First(e => e.BaseType != 0);
-		var expectedTableIndex = (System.Reflection.Metadata.Ecma335.TableIndex)
-			(int)MetadataTokens.EntityHandle(rowWithBase.BaseType).Kind;
+		var expectedTableIndex = (System.Reflection.Metadata.Ecma335.TableIndex)(int)MetadataTokens.EntityHandle(rowWithBase.BaseType).Kind;
 
 		var metadataPage = await window.WaitForComponent<MetadataTablePage>();
 

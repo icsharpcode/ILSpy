@@ -224,14 +224,12 @@ if (pdbLint)
 }
 else
 {
-	await Parallel.ForEachAsync(arguments, new ParallelOptions { MaxDegreeOfParallelism = jobs }, async (spec, _) =>
-	{
+	await Parallel.ForEachAsync(arguments, new ParallelOptions { MaxDegreeOfParallelism = jobs }, async (spec, _) => {
 		try
 		{
 			await ProcessPackage(spec);
 		}
-		catch (Exception ex) when (
-			ex is InvalidOperationException && ex.Message.Contains("not found")
+		catch (Exception ex) when (ex is InvalidOperationException && ex.Message.Contains("not found")
 			|| ex is InvalidDataException)
 		{
 			// Deleted/delisted package or corrupt nupkg on nuget.org - not a decompiler issue.
@@ -344,7 +342,9 @@ async Task ProcessPackage(string spec)
 		searchDirs.AddRange(localFrameworkDirs);
 	}
 	else
+	{
 		fallbackDir = Path.GetDirectoryName(typeof(object).Assembly.Location);
+	}
 
 	foreach (var dll in Directory.GetFiles(libDir, "*.dll").OrderBy(f => f))
 		await DecompileAssembly(id, dll, searchDirs, matchTarget, fallbackDir);
@@ -490,6 +490,7 @@ async Task<List<string>> GetNetFxRefDirs(NuGetFramework libFw)
 	if (!knownPacks.Contains(shortName))
 	{
 		static Version DigitsVersion(string tfm) => Version.Parse(string.Join('.', tfm[3..].ToCharArray()));
+
 		var requested = DigitsVersion(shortName);
 		shortName = knownPacks.FirstOrDefault(k => DigitsVersion(k) >= requested) ?? "net48";
 	}
@@ -589,6 +590,7 @@ async Task<bool> TryFetchMissingRef(IAssemblyReference reference, Version? coreV
 			return AssemblyReferenceCompatibility.Find(dirs, reference) != null;
 		}
 	}
+
 	if (coreVersion != null
 		&& windowsDesktopPrefixes.Any(p => reference.Name.StartsWith(p, StringComparison.Ordinal)))
 	{
@@ -1671,7 +1673,9 @@ static void WriteHtmlReport(string path, List<Finding> findings, int assemblies,
 {
 	bool IsDegraded(Finding f) =>
 		degradedKeys?.Contains($"{f.Kind}|{f.ExceptionType}|{f.Message}|{f.Frame}") == true;
+
 	string Esc(string s) => s.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+
 	var fullPath = Path.GetFullPath(path);
 	var outputDir = Path.GetDirectoryName(fullPath)!;
 	Directory.CreateDirectory(outputDir);

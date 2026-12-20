@@ -14,6 +14,7 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.ILPretty
 		{
 		}
 	}
+
 	public class InaccessibleParameterTypesConsumer
 	{
 		public InaccessibleParameterTypes.Handler Create()

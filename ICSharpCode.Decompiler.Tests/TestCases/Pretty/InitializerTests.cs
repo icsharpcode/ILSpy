@@ -1,14 +1,14 @@
 // Copyright (c) AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -46,6 +46,7 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty.InitializerTests
 	public class TestCases
 	{
 		#region Types
+
 		public class CustomList<T> : IEnumerable<T>, IEnumerable
 		{
 			public IEnumerator<T> GetEnumerator()
@@ -318,6 +319,7 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty.InitializerTests
 			}
 		}
 #endif
+
 		#endregion
 
 		private S s1;
@@ -325,6 +327,7 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty.InitializerTests
 		private static int mixedArrayInitializerValue = 5;
 
 		#region Field initializer tests
+
 		private static V3f[] Issue1336_rg0 = new V3f[3] {
 			new V3f(1f, 1f, 1f),
 			new V3f(2f, 2f, 2f),
@@ -478,9 +481,11 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty.InitializerTests
 		public static ReadOnlySpan<byte> UTF8LiteralWithEscapeSequences => "line1\nline2\t\"quoted\"\\"u8;
 		public static ReadOnlySpan<byte> UTF8LiteralWithEscapedControlCharacters => "PK\u0003\u0004"u8;
 #endif
+
 		#endregion
 
 		#region Helper methods used to ensure initializers used within expressions work correctly
+
 		private static void X(object a, object b)
 		{
 		}
@@ -492,7 +497,6 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty.InitializerTests
 
 		public static void TestCall(int a, Thread thread)
 		{
-
 		}
 
 		public static C TestCall(int a, C c)
@@ -512,16 +516,17 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty.InitializerTests
 
 		private static void NoOp(Guid?[] array)
 		{
-
 		}
 
 		private void Data_TestEvent(object sender, EventArgs e)
 		{
 			throw new NotImplementedException();
 		}
+
 		#endregion
 
 		#region Array initializers
+
 		public static void Array1()
 		{
 			X(Y(), new int[10] { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 });
@@ -896,6 +901,7 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty.InitializerTests
 		#endregion
 
 		#region Object initializers
+
 		public C Test1()
 		{
 			C c = new C();
@@ -1036,8 +1042,8 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty.InitializerTests
 			X(Y(), new Data {
 				a = MyEnum.b,
 				MoreData = {
-				  a = MyEnum.a,
-				  MoreData = {
+					a = MyEnum.a,
+					MoreData = {
 						MoreData = {
 							MoreData = {
 								MoreData = {
@@ -1050,7 +1056,7 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty.InitializerTests
 							}
 						}
 					}
-			  }
+				}
 			});
 		}
 
@@ -1262,6 +1268,7 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty.InitializerTests
 			};
 		}
 #endif
+
 		#endregion
 
 		#region Collection initializer
@@ -1420,6 +1427,7 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty.InitializerTests
 		}
 
 #endif
+
 		#endregion
 	}
 }

@@ -111,7 +111,6 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.ILPretty
 	{
 		protected internal virtual void Test(int a)
 		{
-
 		}
 	}
 

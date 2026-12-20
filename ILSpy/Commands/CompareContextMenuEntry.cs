@@ -18,13 +18,12 @@
 
 using System.Composition;
 
-using ICSharpCode.ILSpy.Properties;
-using ICSharpCode.ILSpyX.TreeView;
-
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.Compare;
 using ICSharpCode.ILSpy.Docking;
+using ICSharpCode.ILSpy.Properties;
 using ICSharpCode.ILSpy.TreeNodes;
+using ICSharpCode.ILSpyX.TreeView;
 
 namespace ICSharpCode.ILSpy.Commands
 {
@@ -49,7 +48,9 @@ namespace ICSharpCode.ILSpy.Commands
 		{
 			if (context.SelectedTreeNodes is not
 				[AssemblyTreeNode left, AssemblyTreeNode right])
+			{
 				return;
+			}
 
 			var dockWorkspace = AppComposition.TryGetExport<DockWorkspace>();
 			if (dockWorkspace == null)

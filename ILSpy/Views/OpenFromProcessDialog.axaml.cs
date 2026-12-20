@@ -74,7 +74,9 @@ namespace ICSharpCode.ILSpy.Views
 				viewModel.SelectedModules.Clear();
 				foreach (var module in modulesList.SelectedItems?.OfType<ProcessModuleRowViewModel>()
 					?? Enumerable.Empty<ProcessModuleRowViewModel>())
+				{
 					viewModel.SelectedModules.Add(module);
+				}
 			};
 
 			cancelButton.Click += (_, _) => Close(null);

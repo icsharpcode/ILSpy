@@ -1,15 +1,15 @@
 #nullable enable
 // Copyright (c) 2016 Daniel Grunwald
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -39,11 +39,7 @@ namespace ICSharpCode.Decompiler.IL
 		/// <summary>
 		/// Gets a variable given its <c>IndexInFunction</c>.
 		/// </summary>
-		public ILVariable this[int index] {
-			get {
-				return list[index];
-			}
-		}
+		public ILVariable this[int index] => list[index];
 
 		public bool Add(ILVariable item)
 		{
@@ -137,18 +133,14 @@ namespace ICSharpCode.Decompiler.IL
 			}
 		}
 
-		public int Count {
-			get { return list.Count; }
-		}
+		public int Count => list.Count;
 
 		public void CopyTo(ILVariable[] array, int arrayIndex)
 		{
 			list.CopyTo(array, arrayIndex);
 		}
 
-		bool ICollection<ILVariable>.IsReadOnly {
-			get { return false; }
-		}
+		bool ICollection<ILVariable>.IsReadOnly => false;
 
 		public List<ILVariable>.Enumerator GetEnumerator()
 		{

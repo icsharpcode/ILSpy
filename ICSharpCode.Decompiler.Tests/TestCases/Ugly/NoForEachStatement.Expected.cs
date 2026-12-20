@@ -25,7 +25,7 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Ugly
 			{
 				IDisposable disposable = enumerator as IDisposable;
 				if (disposable != null)
-				{ 
+				{
 					disposable.Dispose();
 				}
 			}

@@ -1,14 +1,14 @@
 // Copyright (c) 2011 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -61,6 +61,7 @@ namespace ICSharpCode.Decompiler.CSharp.Transforms
 		}
 
 		#region Visitor Overrides
+
 		protected override AstNode VisitChildren(AstNode node)
 		{
 			// Go through the children, and keep visiting a node as long as it changes.
@@ -156,6 +157,7 @@ namespace ICSharpCode.Decompiler.CSharp.Transforms
 		{
 			return TransformTryCatchFinally(tryCatchStatement) ?? base.VisitTryCatchStatement(tryCatchStatement);
 		}
+
 		#endregion
 
 		/// <summary>
@@ -168,6 +170,7 @@ namespace ICSharpCode.Decompiler.CSharp.Transforms
 			));
 
 		#region for
+
 		static readonly WhileStatement forPattern = new WhileStatement {
 			Condition = new BinaryOperatorExpression {
 				Left = new NamedNode("ident", new IdentifierExpression(Pattern.AnyString)),
@@ -286,6 +289,7 @@ namespace ICSharpCode.Decompiler.CSharp.Transforms
 			}
 			return false;
 		}
+
 		#endregion
 
 		#region foreach
@@ -482,7 +486,9 @@ namespace ICSharpCode.Decompiler.CSharp.Transforms
 				return null;
 			if (elementAccess.Arguments.Last() is not IdentifierExpression indexIdentifier
 				|| indexIdentifier.GetILVariable() != indexVariable)
+			{
 				return null;
+			}
 
 			// Soundness: the loop counts 0..length-1 over exactly the inline array's length, so the
 			// index is provably in range. Any other bound (or a non-inline-array buffer) is rejected.
@@ -670,7 +676,9 @@ namespace ICSharpCode.Decompiler.CSharp.Transforms
 				|| (itemVariable.Kind != IL.VariableKind.Local && itemVariable.Kind != IL.VariableKind.StackSlot)
 				|| !upperBounds.All(ub => ub.IsSingleDefinition && ub.LoadCount == 1)
 				|| !lowerBounds.All(lb => lb.StoreCount == 2 && lb.LoadCount == 3 && lb.AddressCount == 0))
+			{
 				return null;
+			}
 			context.Step("Introduce foreach over multidimensional array", expressionStatement);
 			var body = new BlockStatement();
 			foreach (var statement in statements)
@@ -696,6 +704,7 @@ namespace ICSharpCode.Decompiler.CSharp.Transforms
 		#endregion
 
 		#region Automatic Properties
+
 		static readonly PropertyDeclaration automaticPropertyPattern = new PropertyDeclaration {
 			Attributes = { new Repeat(new AnyNode()) },
 			Modifiers = Modifiers.Any,
@@ -1111,6 +1120,7 @@ namespace ICSharpCode.Decompiler.CSharp.Transforms
 					section.Remove();
 			}
 		}
+
 		#endregion
 
 		public override AstNode VisitIdentifier(Identifier identifier)
@@ -1156,8 +1166,7 @@ namespace ICSharpCode.Decompiler.CSharp.Transforms
 		///		<item>_Property (used by VB)</item>
 		/// </list>
 		/// </summary>
-		static readonly System.Text.RegularExpressions.Regex automaticPropertyBackingFieldNameRegex
-			= new System.Text.RegularExpressions.Regex(@"^(<(?<name>.+)>k__BackingField|_(?<name>.+))$");
+		static readonly System.Text.RegularExpressions.Regex automaticPropertyBackingFieldNameRegex = new System.Text.RegularExpressions.Regex(@"^(<(?<name>.+)>k__BackingField|_(?<name>.+))$");
 
 		internal static bool NameCouldBeBackingFieldOfAutomaticProperty(string name, [NotNullWhen(true)] out string? propertyName)
 		{
@@ -1279,6 +1288,7 @@ namespace ICSharpCode.Decompiler.CSharp.Transforms
 		}
 
 		#region Automatic Events
+
 		internal static readonly string[] attributeTypesToRemoveFromAutoProperties = new[] {
 			"System.Runtime.CompilerServices.CompilerGeneratedAttribute",
 			"System.Diagnostics.DebuggerBrowsableAttribute"
@@ -1296,9 +1306,11 @@ namespace ICSharpCode.Decompiler.CSharp.Transforms
 				&& ev.ReturnType.Equals(f.ReturnType)
 				&& module.MetadataFile.PropertyAndEventBackingFieldLookup.IsEventBackingField((FieldDefinitionHandle)f.MetadataToken, out _);
 		}
+
 		#endregion
 
 		#region Destructor
+
 		static readonly TryCatchStatement destructorTryFinallyPattern = new TryCatchStatement {
 			TryBlock = new AnyNode("body"),
 			FinallyBlock = new AnyNode("finallyBlock")
@@ -1394,9 +1406,11 @@ namespace ICSharpCode.Decompiler.CSharp.Transforms
 			}
 			return null;
 		}
+
 		#endregion
 
 		#region Try-Catch-Finally
+
 		static readonly TryCatchStatement tryCatchFinallyPattern = new TryCatchStatement {
 			TryBlock = new BlockStatement {
 				new TryCatchStatement {
@@ -1423,9 +1437,11 @@ namespace ICSharpCode.Decompiler.CSharp.Transforms
 			// Since the tryFinally instance is not changed, we can continue in the visitor as usual, so return null
 			return null;
 		}
+
 		#endregion
 
 		#region Simplify cascading if-else-if statements
+
 		static readonly IfElseStatement cascadingIfElsePattern = new IfElseStatement {
 			Condition = new AnyNode(),
 			TrueStatement = new AnyNode(),
@@ -1498,9 +1514,11 @@ namespace ICSharpCode.Decompiler.CSharp.Transforms
 			}
 			return base.VisitUnaryOperatorExpression(expr);
 		}
+
 		#endregion
 
 		#region C# 7.3 pattern based fixed (for value types)
+
 		// reference types are handled by DetectPinnedRegions.IsCustomRefPinPattern
 		static readonly Expression addressOfPinnableReference = new UnaryOperatorExpression {
 			Operator = UnaryOperatorType.AddressOf,
@@ -1530,9 +1548,11 @@ namespace ICSharpCode.Decompiler.CSharp.Transforms
 			}
 			return base.VisitFixedStatement(fixedStatement);
 		}
+
 		#endregion
 
 		#region C# 8.0 Using variables
+
 		public override AstNode VisitUsingStatement(UsingStatement usingStatement)
 		{
 			usingStatement = (UsingStatement)base.VisitUsingStatement(usingStatement);
@@ -1549,6 +1569,7 @@ namespace ICSharpCode.Decompiler.CSharp.Transforms
 			usingStatement.IsEnhanced = true;
 			return usingStatement;
 		}
+
 		#endregion
 	}
 }

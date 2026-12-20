@@ -1,14 +1,14 @@
 // Copyright (c) 2011 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -166,7 +166,9 @@ namespace ICSharpCode.Decompiler
 				return true;
 			if (node.Slot?.Kind == Slots.TargetExpression && node.Parent is InvocationExpression
 				&& node.Parent.Annotation<ResolveResult>() is DynamicInvocationResolveResult)
+			{
 				return true;
+			}
 			// new T(dynamicArg): the object creation (or its type-name slot) is backed by a dynamic newobj,
 			// whose synthesized constructor has no metadata to navigate to.
 			if (node.Annotation<IL.DynamicInvokeConstructorInstruction>() != null)
@@ -371,14 +373,20 @@ namespace ICSharpCode.Decompiler
 									output.Write(token);
 								}
 								else if (IsDynamicMemberReference(node))
+								{
 									output.WriteLocalReference(token, m, isHoverOnly: true);
+								}
 								else
+								{
 									output.WriteReference(m, token, false);
+								}
 								return;
 						}
 					}
 					else
+					{
 						output.Write(token);
+					}
 					break;
 			}
 		}

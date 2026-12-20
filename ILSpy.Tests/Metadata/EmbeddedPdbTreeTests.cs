@@ -23,10 +23,9 @@ using Avalonia.Headless.NUnit;
 
 using AwesomeAssertions;
 
-using ICSharpCode.ILSpy.Properties;
-
 using ICSharpCode.ILSpy.Metadata;
 using ICSharpCode.ILSpy.Metadata.DebugTables;
+using ICSharpCode.ILSpy.Properties;
 using ICSharpCode.ILSpy.TreeNodes;
 
 using NUnit.Framework;

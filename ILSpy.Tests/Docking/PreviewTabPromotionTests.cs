@@ -190,6 +190,7 @@ public class PreviewTabPromotionTests
 			}
 			return new global::Avalonia.Point(x, y);
 		}
+
 		var freezeTopLeft = OriginRelativeTo(freezeButton, mainTabItem);
 		var freezeRight = freezeTopLeft.X + freezeButton.Bounds.Width;
 		var tabRight = mainTabItem.Bounds.Width;
@@ -264,6 +265,7 @@ public class PreviewTabPromotionTests
 			}
 			return new global::Avalonia.Point(x, y);
 		}
+
 		var freezeTopLeft = OriginRelativeTo(freezeButton, mainTabItem);
 		var freezeRight = freezeTopLeft.X + freezeButton.Bounds.Width;
 		var tabRight = mainTabItem.Bounds.Width;

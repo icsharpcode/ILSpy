@@ -1,14 +1,14 @@
 // Copyright (c) 2010-2018 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -48,7 +48,6 @@ namespace ICSharpCode.Decompiler.Tests.TypeSystem
 #pragma warning disable CS0465
 		private void Finalize()
 		{
-
 		}
 #pragma warning restore CS0465
 	}
@@ -61,7 +60,7 @@ namespace ICSharpCode.Decompiler.Tests.TypeSystem
 		[Params(Property = new string[] { "a", "b" })]
 		public string[] Property {
 			[return: Params("Attribute on return type of getter")]
-			get { return null; }
+			get => null;
 			set { }
 		}
 	}
@@ -107,11 +106,11 @@ namespace ICSharpCode.Decompiler.Tests.TypeSystem
 
 		public object PropertyWithPrivateSetter { get; private set; }
 
-		public object PropertyWithoutSetter { get { return null; } }
+		public object PropertyWithoutSetter => null;
 
 		public object PropertyWithPrivateGetter { private get; set; }
 
-		public string this[int index] { get { return "Test"; } set { } }
+		public string this[int index] { get => "Test"; set { } }
 	}
 
 	public enum MyEnum : short
@@ -131,6 +130,7 @@ namespace ICSharpCode.Decompiler.Tests.TypeSystem
 
 		public virtual void GenericMethodWithConstraints<X>(T a) where X : IComparer<T>, new() { }
 	}
+
 	public class Derived<A, B> : Base<B>
 	{
 		~Derived() { }
@@ -243,9 +243,7 @@ namespace ICSharpCode.Decompiler.Tests.TypeSystem
 
 		public ref int AccessorUnscopedProperty {
 			[UnscopedRef]
-			get {
-				return ref value;
-			}
+			get => ref value;
 		}
 	}
 
@@ -333,8 +331,8 @@ namespace ICSharpCode.Decompiler.Tests.TypeSystem
 		public static event System.EventHandler Event3;
 		public event System.EventHandler Event4;
 
-		public static int Prop1 { get { return 0; } set { } }
-		public int Prop2 { get { return 0; } set { } }
+		public static int Prop1 { get => 0; set { } }
+		public int Prop2 { get => 0; set { } }
 		public static int Prop3 { get; set; }
 		public int Prop4 { get; set; }
 	}
@@ -371,7 +369,7 @@ namespace ICSharpCode.Decompiler.Tests.TypeSystem
 
 	public class ClassThatOverridesGetterOnly : ClassWithVirtualProperty
 	{
-		public override int Prop { get { return 1; } }
+		public override int Prop => 1;
 	}
 
 	public class ClassThatOverridesSetterOnly : ClassThatOverridesGetterOnly
@@ -409,18 +407,18 @@ namespace ICSharpCode.Decompiler.Tests.TypeSystem
 
 	public class ClassThatImplementsIndexers : IInterfaceWithIndexers, IGenericInterfaceWithIndexer<int>
 	{
-		public int this[int x] { get { return 0; } set { } }
-		public int this[string x] { get { return 0; } set { } }
-		public int this[int x, int y] { get { return 0; } set { } }
+		public int this[int x] { get => 0; set { } }
+		public int this[string x] { get => 0; set { } }
+		public int this[int x, int y] { get => 0; set { } }
 	}
 
 	public class ClassThatImplementsIndexersExplicitly : IInterfaceWithIndexers, IGenericInterfaceWithIndexer<int>, IInterfaceWithRenamedIndexer
 	{
-		int IInterfaceWithIndexers.this[int x] { get { return 0; } set { } }
-		int IGenericInterfaceWithIndexer<int>.this[int x] { get { return 0; } set { } }
-		int IInterfaceWithIndexers.this[string x] { get { return 0; } set { } }
-		int IInterfaceWithIndexers.this[int x, int y] { get { return 0; } set { } }
-		int IInterfaceWithRenamedIndexer.this[int x] { get { return 0; } set { } }
+		int IInterfaceWithIndexers.this[int x] { get => 0; set { } }
+		int IGenericInterfaceWithIndexer<int>.this[int x] { get => 0; set { } }
+		int IInterfaceWithIndexers.this[string x] { get => 0; set { } }
+		int IInterfaceWithIndexers.this[int x, int y] { get => 0; set { } }
+		int IInterfaceWithRenamedIndexer.this[int x] { get => 0; set { } }
 	}
 
 	public interface IHasEvent
@@ -469,9 +467,7 @@ namespace ICSharpCode.Decompiler.Tests.TypeSystem
 	public class IndexerNonDefaultName
 	{
 		[IndexerName("Foo")]
-		public int this[int index] {
-			get { return 0; }
-		}
+		public int this[int index] => 0;
 	}
 
 	public class ClassWithMethodThatHasNullableDefaultParameter
@@ -552,12 +548,12 @@ namespace ICSharpCode.Decompiler.Tests.TypeSystem
 		public void M(int a) { }
 		public int P { get; set; }
 		public event Action E;
-		public int this[int x] { get { return 0; } set { } }
+		public int this[int x] { get => 0; set { } }
 
 		void IExplicitImplementationTests.M(int a) { }
 		int IExplicitImplementationTests.P { get; set; }
 		event Action IExplicitImplementationTests.E { add { } remove { } }
-		int IExplicitImplementationTests.this[int x] { get { return 0; } set { } }
+		int IExplicitImplementationTests.this[int x] { get => 0; set { } }
 	}
 
 	[TypeTest(C, typeof(Inner), typeof(int)), My]
@@ -566,6 +562,7 @@ namespace ICSharpCode.Decompiler.Tests.TypeSystem
 		sealed class MyAttribute : Attribute { }
 
 		const int C = 42;
+
 		class Inner
 		{
 		}
@@ -584,6 +581,7 @@ namespace ICSharpCode.Decompiler.Tests.TypeSystem
 			sealed class MyAttribute : Attribute { }
 
 			const int C = 43;
+
 			class Inner { }
 		}
 	}
@@ -1306,6 +1304,7 @@ namespace ICSharpCode.Decompiler.Tests.TypeSystem
 	public static class ExpansiveInheritanceTestCases
 	{
 		public interface A<in U> { }
+
 		public interface B<X> : A<A<B<X>>> { }
 	}
 

@@ -149,7 +149,9 @@ namespace ICSharpCode.BamlDecompiler.Baml
 						current = stack.Pop();
 				}
 				else
+				{
 					current.Children.Add(new BamlRecordNode(document[i]) { Parent = current });
+				}
 			}
 			Debug.Assert(stack.Count == 0);
 			return current;

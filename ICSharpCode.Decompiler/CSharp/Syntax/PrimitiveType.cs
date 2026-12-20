@@ -1,21 +1,21 @@
-// 
+//
 // FullTypeName.cs
 //
 // Author:
 //       Mike Krüger <mkrueger@novell.com>
-// 
+//
 // Copyright (c) 2010 Novell, Inc (http://www.novell.com)
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy
 // of this software and associated documentation files (the "Software"), to deal
 // in the Software without restriction, including without limitation the rights
 // to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 // copies of the Software, and to permit persons to whom the Software is
 // furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in
 // all copies or substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 // IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 // FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
@@ -43,7 +43,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		string keyword = string.Empty;
 
 		public string Keyword {
-			get { return keyword; }
+			get => keyword;
 			set {
 				if (value == null)
 					throw new ArgumentNullException();
@@ -54,9 +54,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		// Derived from Keyword (which DoMatch already compares); exclude it so the match
 		// doesn't redundantly re-run the keyword switch.
 		[ExcludeFromMatch]
-		public KnownTypeCode KnownTypeCode {
-			get { return GetTypeCodeForPrimitiveType(this.Keyword); }
-		}
+		public KnownTypeCode KnownTypeCode => GetTypeCodeForPrimitiveType(this.Keyword);
 
 		public PrimitiveType()
 		{
@@ -74,11 +72,7 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		}
 
 		// StartLocation comes from the base (stored at print time); only the end needs deriving.
-		public override TextLocation EndLocation {
-			get {
-				return new TextLocation(StartLocation.Line, StartLocation.Column + keyword.Length);
-			}
-		}
+		public override TextLocation EndLocation => new TextLocation(StartLocation.Line, StartLocation.Column + keyword.Length);
 
 		public override string ToString(CSharpFormattingOptions? formattingOptions)
 		{
@@ -127,4 +121,3 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		}
 	}
 }
-

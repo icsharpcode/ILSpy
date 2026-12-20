@@ -43,9 +43,13 @@ public class AnalyzerPaneVisibilityTests
 			yield break;
 		yield return root;
 		if (root is IDock dock && dock.VisibleDockables is { } kids)
+		{
 			foreach (var k in kids)
+			{
 				foreach (var d in AllDockables(k))
 					yield return d;
+			}
+		}
 	}
 
 	[AvaloniaTest]

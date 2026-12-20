@@ -1,14 +1,14 @@
 // Copyright (c) 2010-2013 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -57,30 +57,22 @@ namespace ICSharpCode.Decompiler.Semantics
 		/// <summary>
 		/// Gets the operator type.
 		/// </summary>
-		public ExpressionType OperatorType {
-			get { return operatorType; }
-		}
+		public ExpressionType OperatorType => operatorType;
 
 		/// <summary>
 		/// Gets the operands.
 		/// </summary>
-		public IList<ResolveResult> Operands {
-			get { return operands; }
-		}
+		public IList<ResolveResult> Operands => operands;
 
 		/// <summary>
 		/// Gets the user defined operator method.
 		/// Returns null if this is a predefined operator.
 		/// </summary>
-		public IMethod UserDefinedOperatorMethod {
-			get { return userDefinedOperatorMethod; }
-		}
+		public IMethod UserDefinedOperatorMethod => userDefinedOperatorMethod;
 
 		/// <summary>
 		/// Gets whether this is a lifted operator.
 		/// </summary>
-		public bool IsLiftedOperator {
-			get { return isLiftedOperator; }
-		}
+		public bool IsLiftedOperator => isLiftedOperator;
 	}
 }

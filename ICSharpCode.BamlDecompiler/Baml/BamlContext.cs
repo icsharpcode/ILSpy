@@ -107,7 +107,9 @@ namespace ICSharpCode.BamlDecompiler.Baml
 					}
 				}
 				else
+				{
 					assembly = (null, null);
+				}
 
 				assemblyMap[id] = assembly;
 			}

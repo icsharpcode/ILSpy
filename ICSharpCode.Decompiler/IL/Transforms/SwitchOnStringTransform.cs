@@ -1,14 +1,14 @@
 // Copyright (c) 2017 Siegfried Pammer
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -142,7 +142,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				return hashtables;
 			if (!(condition.MatchCompNotEquals(out var left, out var right) && right.MatchLdNull() &&
 				MatchDictionaryFieldLoad(left, IsNonGenericHashtable, out var dictField, out var dictionaryType)))
+			{
 				return hashtables;
+			}
 			if (!branchToSwitchHead.MatchBranch(out var switchHead))
 				return hashtables;
 			// match second block: initialization of compiler-generated Hashtable
@@ -167,7 +169,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				{
 					if (!(nextHashtableInitHead.Condition.MatchCompNotEquals(out left, out right) && right.MatchLdNull() &&
 						MatchDictionaryFieldLoad(left, IsNonGenericHashtable, out var nextDictField, out _)))
+					{
 						break;
+					}
 					if (!nextHashtableInitHead.TrueInst.MatchBranch(switchHead))
 						break;
 					tableInitBlock = blockAfterThisInitBlock;
@@ -460,7 +464,7 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				return false;
 			context.Step(nameof(SimplifyCSharp1CascadingIfStatements), instructions[i]);
 
-			// switch contains case null: 
+			// switch contains case null:
 			if (currentCaseBlock != defaultOrNullBlock)
 			{
 				values.Add((null, new Branch(defaultOrNullBlock)));
@@ -610,7 +614,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				return false;
 			if (!(condition.MatchCompNotEquals(out left, out right) && right.MatchLdNull() &&
 				MatchDictionaryFieldLoad(left, IsStringToIntDictionary, out var dictField, out var dictionaryType)))
+			{
 				return false;
+			}
 			// match third block: initialization of compiler-generated Dictionary<string, int>
 			// stloc dict(newobj Dictionary..ctor(ldc.i4 valuesLength))
 			// call Add(ldloc dict, ldstr value, ldc.i4 index)
@@ -634,7 +640,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				return false;
 			if (!(condition.MatchLogicNot(out var arg) && arg is CallInstruction c && c.Method.Name == "TryGetValue" &&
 				MatchDictionaryFieldLoad(c.Arguments[0], IsStringToIntDictionary, out var dictField2, out _) && dictField2.Equals(dictField)))
+			{
 				return false;
+			}
 			if (!c.Arguments[1].MatchLdLoc(switchValueVar) || !c.Arguments[2].MatchLdLoca(out var switchIndexVar))
 				return false;
 			if (!tryGetValueBlock.Instructions[1].MatchBranch(out var switchBlock))
@@ -766,7 +774,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 			var label = new LongSet(stringValues.Max(item => item.Index) + 1);
 			var possibleConflicts = sections.Where(sec => sec.Labels.Overlaps(label)).ToArray();
 			if (possibleConflicts.Length > 1)
+			{
 				return false;
+			}
 			else if (possibleConflicts.Length == 1)
 			{
 				if (possibleConflicts[0].Labels.Count() == 1)
@@ -832,7 +842,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 			if (!(block.Instructions[i + 1].MatchStObj(out var loadField, out var dictVarLoad, out var dictType) &&
 				dictType.Equals(dictionaryType) && loadField.MatchLdsFlda(out var dictField) && dictField.Equals(dictionaryField) &&
 				dictVarLoad.MatchLdLoc(dictVar)))
+			{
 				return false;
+			}
 			if (isHashtablePattern && block.Instructions[i + 2] is IfInstruction)
 			{
 				return block.Instructions[i + 3].MatchBranch(out blockAfterInit);
@@ -942,9 +954,11 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				return false;
 			if (!(switchBlock.Instructions[0] is SwitchInstruction switchInst && switchInst.Value.MatchLdObj(out var target, out var ldobjType) &&
 				target.MatchUnbox(out var arg, out var unboxType) && arg.MatchLdLoc(switchVariable2) && ldobjType.IsKnownType(KnownTypeCode.Int32) && unboxType.Equals(ldobjType)))
+			{
 				return false;
+			}
 			var sections = new List<SwitchSection>(switchInst.Sections);
-			// switch contains case null: 
+			// switch contains case null:
 			if (!(nullCaseBlockBranch is Leave) && nullCaseBlock != defaultBlock)
 			{
 				if (!AddNullSection(sections, stringValues, nullCaseBlock))
@@ -983,7 +997,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				return false;
 			if (!(condition.MatchCompNotEquals(out var left, out var right) && right.MatchLdNull() &&
 				MatchDictionaryFieldLoad(left, IsNonGenericHashtable, out dictField, out var dictionaryType)))
+			{
 				return false;
+			}
 			if (!branchToSwitchHead.MatchBranch(out var switchHead))
 				return false;
 			thisSwitchInitJumpInst = entryPoint.Instructions[0];
@@ -1003,7 +1019,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 			{
 				if (!(nextHashtableInitHead.Condition.MatchCompNotEquals(out left, out right) && right.MatchLdNull() &&
 					MatchDictionaryFieldLoad(left, IsNonGenericHashtable, out var nextSwitchInitField, out _)))
+				{
 					return false;
+				}
 				if (!nextHashtableInitHead.TrueInst.MatchBranch(switchHead))
 					return false;
 				nextSwitchInitJumpInst = nextHashtableInitHead;

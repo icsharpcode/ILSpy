@@ -83,11 +83,15 @@ namespace ICSharpCode.ILSpy.Metadata.Filters
 		public bool IsEmpty {
 			get {
 				foreach (var sel in MutexSelections.Values)
+				{
 					if (sel is not null)
 						return false;
+				}
 				foreach (var s in FlagStates.Values)
+				{
 					if (s != TriState.DontCare)
 						return false;
+				}
 				return true;
 			}
 		}

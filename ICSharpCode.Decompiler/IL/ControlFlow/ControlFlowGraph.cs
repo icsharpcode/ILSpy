@@ -40,7 +40,7 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 		/// This may differ from the container currently holding a block,
 		/// because a transform could have moved the block since the CFG was created.
 		/// </summary>
-		public BlockContainer Container { get { return container; } }
+		public BlockContainer Container => container;
 
 		/// <summary>
 		/// Nodes array, indexed by original block index.

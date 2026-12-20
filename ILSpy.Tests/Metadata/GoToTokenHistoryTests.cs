@@ -24,7 +24,6 @@ using Avalonia.Headless.NUnit;
 using AwesomeAssertions;
 
 using ICSharpCode.Decompiler.Metadata;
-
 using ICSharpCode.ILSpy.Metadata;
 using ICSharpCode.ILSpy.TreeNodes;
 

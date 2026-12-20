@@ -1,14 +1,14 @@
 // Copyright (c) 2015 Siegfried Pammer
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -18,8 +18,8 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Collections.Immutable;
+using System.Linq;
 using System.Reflection.Metadata;
 using System.Text;
 
@@ -507,7 +507,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				// match the basic stobj pattern
 				if (!block.Instructions[i].MatchStObj(out ILInstruction target, out var value, out var currentType)
 					|| value.Descendants.OfType<IInstructionWithVariableOperand>().Any(inst => inst.Variable == store))
+				{
 					break;
+				}
 				// first
 				if (elementType == null)
 				{
@@ -554,7 +556,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 			// represented as an initializer and has to stay a sequence of individual stores.
 			if (values == null || Array.IndexOf(values, null) >= 0 || store.Kind != VariableKind.StackSlot
 				|| store.StoreCount != 1 || store.AddressCount != 0 || store.LoadCount > values.Length + 1)
+			{
 				return false;
+			}
 
 			if (store.LoadInstructions.Last().Parent is StLoc finalStore)
 			{
@@ -630,7 +634,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 		{
 			ILInstruction targetInst;
 			if (storeInstruction.Target.MatchLdLoc(out _))
+			{
 				targetInst = new LdLoc(target);
+			}
 			else if (storeInstruction.Target.MatchBinaryNumericInstruction(BinaryNumericOperator.Add, out var left, out var right))
 			{
 				var old = (BinaryNumericInstruction)storeInstruction.Target;
@@ -638,7 +644,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 					old.CheckForOverflow, old.Sign);
 			}
 			else
+			{
 				throw new NotSupportedException("This should never happen: Bug in HandleSequentialLocAllocInitializer!");
+			}
 
 			return new StObj(targetInst, storeInstruction.Value, storeInstruction.Type);
 		}
@@ -793,7 +801,7 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				if (block.Instructions[i].MatchStObj(out ILInstruction target, out ILInstruction value, out IType type))
 				{
 					// An element of the array is modified directly after the initializer:
-					// Abort transform, so that partial initializers are not constructed. 
+					// Abort transform, so that partial initializers are not constructed.
 					if (target is LdElema ldelem && ldelem.Array.MatchLdLoc(store))
 						return false;
 				}

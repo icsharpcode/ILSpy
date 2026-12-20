@@ -1,14 +1,14 @@
 // Copyright (c) 2017 Siegfried Pammer
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -94,7 +94,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				return false;
 			if (!(block.Instructions[i] is TryFinally body) || !(block.Instructions[i - 2] is StLoc objectStore) ||
 				!MatchCall(block.Instructions[i - 1] as Call, "Enter", objectStore.Variable))
+			{
 				return false;
+			}
 			if (!objectStore.Variable.IsSingleDefinition)
 				return false;
 			if (!(body.TryBlock is BlockContainer tryContainer) || tryContainer.EntryPoint.Instructions.Count == 0 || tryContainer.EntryPoint.IncomingEdgeCount != 1)
@@ -140,7 +142,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				return false;
 			if (!(block.Instructions[i] is TryFinally body) || !(block.Instructions[i - 2] is StLoc objectStore) ||
 				!objectStore.Value.MatchLdLoc(out var tempVar) || !MatchCall(block.Instructions[i - 1] as Call, "Enter", tempVar))
+			{
 				return false;
+			}
 			if (!objectStore.Variable.IsSingleDefinition)
 				return false;
 			if (!(body.TryBlock is BlockContainer tryContainer) || tryContainer.EntryPoint.Instructions.Count == 0 || tryContainer.EntryPoint.IncomingEdgeCount != 1)
@@ -374,7 +378,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 			const string ThreadingMonitor = "System.Threading.Monitor";
 			if (call == null || call.Method.Name != methodName || call.Method.DeclaringType.FullName != ThreadingMonitor ||
 				call.Method.TypeArguments.Count != 0 || call.Arguments.Count != 2)
+			{
 				return false;
+			}
 			if (!call.Arguments[1].MatchLdLoca(flag) || !(call.Arguments[0] is StLoc val))
 				return false;
 			obj = val;
@@ -386,7 +392,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 			const string ThreadingMonitor = "System.Threading.Monitor";
 			if (call == null || call.Method.Name != methodName || call.Method.DeclaringType.FullName != ThreadingMonitor ||
 				call.Method.TypeArguments.Count != 0 || call.Arguments.Count != variables.Length)
+			{
 				return false;
+			}
 			if (!call.Arguments[0].MatchLdLoc(variables[0]))
 				return false;
 			if (variables.Length == 2)

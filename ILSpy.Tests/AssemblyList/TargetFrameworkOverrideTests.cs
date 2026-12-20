@@ -24,9 +24,8 @@ using Avalonia.Headless.NUnit;
 
 using AwesomeAssertions;
 
-using ICSharpCode.ILSpyX;
-
 using ICSharpCode.ILSpy.AppEnv;
+using ICSharpCode.ILSpyX;
 
 using NUnit.Framework;
 

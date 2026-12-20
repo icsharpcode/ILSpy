@@ -19,9 +19,8 @@
 using System.Composition;
 using System.Linq;
 
-using ICSharpCode.ILSpy.Properties;
-
 using ICSharpCode.ILSpy.Docking;
+using ICSharpCode.ILSpy.Properties;
 using ICSharpCode.ILSpy.TreeNodes;
 
 namespace ICSharpCode.ILSpy.Commands

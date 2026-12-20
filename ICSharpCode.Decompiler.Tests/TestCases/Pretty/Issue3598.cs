@@ -28,12 +28,10 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty.Playstation
 		public CopilotContextId_Class(Guid id, int value)
 			: this(Guid.NewGuid())
 		{
-
 		}
 		public CopilotContextId_Class()
 			: this(Guid.NewGuid(), 222)
 		{
-
 		}
 	}
 
@@ -44,7 +42,6 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty.Playstation
 		public CopilotContextId_RecordClass()
 			: this(Guid.NewGuid())
 		{
-
 		}
 	}
 
@@ -55,7 +52,6 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty.Playstation
 		public CopilotContextId_RecordStruct()
 			: this(Guid.NewGuid())
 		{
-
 		}
 	}
 
@@ -71,7 +67,6 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty.Playstation
 		public CopilotContextId_Struct()
 			: this(Guid.NewGuid())
 		{
-
 		}
 	}
 
@@ -395,6 +390,4 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty.Playstation
 		private string? WebValue { get; } = (name != null) ? "111" : value;
 		private string? WebValue2 { get; } = (value != null) ? name : "222";
 	}
-
 }
-

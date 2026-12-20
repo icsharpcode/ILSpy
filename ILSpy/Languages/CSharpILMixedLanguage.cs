@@ -36,10 +36,9 @@ using ICSharpCode.Decompiler.Disassembler;
 using ICSharpCode.Decompiler.Metadata;
 using ICSharpCode.Decompiler.TypeSystem;
 using ICSharpCode.Decompiler.Util;
+using ICSharpCode.ILSpy.TextView;
 using ICSharpCode.ILSpyX;
 using ICSharpCode.ILSpyX.Extensions;
-
-using ICSharpCode.ILSpy.TextView;
 
 namespace ICSharpCode.ILSpy.Languages
 {
@@ -153,7 +152,9 @@ namespace ICSharpCode.ILSpy.Languages
 								WriteHighlightedCommentLine(highlightingOutput, text, startColumn - 1, endColumn - 1, info.StartLine == info.EndLine);
 							}
 							else
+							{
 								WriteCommentLine(output, codeLines[line - 1]);
+							}
 						}
 					}
 					else

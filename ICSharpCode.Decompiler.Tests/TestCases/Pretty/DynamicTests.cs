@@ -41,7 +41,6 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 
 			public void Method(dynamic a)
 			{
-
 			}
 		}
 

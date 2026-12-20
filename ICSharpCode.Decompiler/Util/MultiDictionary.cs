@@ -1,15 +1,15 @@
 #nullable enable
 // Copyright (c) 2010-2013 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -100,21 +100,13 @@ namespace ICSharpCode.Decompiler.Util
 		/// <summary>
 		/// Returns the number of different keys.
 		/// </summary>
-		public int Count {
-			get { return dict.Count; }
-		}
+		public int Count => dict.Count;
 
-		public ICollection<TKey> Keys {
-			get { return dict.Keys; }
-		}
+		public ICollection<TKey> Keys => dict.Keys;
 
-		public IEnumerable<TValue> Values {
-			get { return dict.Values.SelectMany(list => list); }
-		}
+		public IEnumerable<TValue> Values => dict.Values.SelectMany(list => list);
 
-		IEnumerable<TValue> ILookup<TKey, TValue>.this[TKey key] {
-			get { return this[key]; }
-		}
+		IEnumerable<TValue> ILookup<TKey, TValue>.this[TKey key] => this[key];
 
 		public bool Contains(TKey key)
 		{
@@ -143,9 +135,7 @@ namespace ICSharpCode.Decompiler.Util
 				this.values = values;
 			}
 
-			public TKey Key {
-				get { return key; }
-			}
+			public TKey Key => key;
 
 			public IEnumerator<TValue> GetEnumerator()
 			{

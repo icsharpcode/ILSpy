@@ -19,9 +19,9 @@
 using System.Linq;
 using System.Threading.Tasks;
 
-using AvaloniaEdit.Document;
-
 using Avalonia.Headless.NUnit;
+
+using AvaloniaEdit.Document;
 
 using AwesomeAssertions;
 

@@ -27,10 +27,9 @@ using AwesomeAssertions;
 using ICSharpCode.Decompiler;
 using ICSharpCode.Decompiler.CSharp;
 using ICSharpCode.Decompiler.Solution;
-
 using ICSharpCode.ILSpy.AppEnv;
-using ICSharpCode.ILSpy.Commands;
 using ICSharpCode.ILSpy.AssemblyTree;
+using ICSharpCode.ILSpy.Commands;
 using ICSharpCode.ILSpy.Languages;
 using ICSharpCode.ILSpy.ViewModels;
 using ICSharpCode.ILSpy.Views;

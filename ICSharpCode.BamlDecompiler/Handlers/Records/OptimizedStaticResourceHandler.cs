@@ -100,7 +100,9 @@ namespace ICSharpCode.BamlDecompiler.Handlers
 				key = staticElem;
 			}
 			else
+			{
 				key = ctx.ResolveString(record.ValueId);
+			}
 
 			var extType = ctx.ResolveType(0xfda5);
 			var resElem = new XElement(extType.ToXName(ctx));

@@ -1,14 +1,14 @@
 // Copyright (c) 2010-2013 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -60,6 +60,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 		int nestingLevel;
 
 		#region Constructor
+
 		public TypeInference(ICompilation compilation)
 		{
 			if (compilation == null)
@@ -75,15 +76,17 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			this.compilation = compilation;
 			this.conversions = conversions;
 		}
+
 		#endregion
 
 		#region Properties
+
 		/// <summary>
 		/// Gets/Sets the type inference algorithm used.
 		/// </summary>
 		public TypeInferenceAlgorithm Algorithm {
-			get { return algorithm; }
-			set { algorithm = value; }
+			get => algorithm;
+			set => algorithm = value;
 		}
 
 		TypeInference CreateNestedInstance()
@@ -93,6 +96,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			c.nestingLevel = nestingLevel + 1;
 			return c;
 		}
+
 		#endregion
 
 		TP[] typeParameters;
@@ -102,6 +106,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 		IReadOnlyList<IType> classTypeArguments;
 
 		#region InferTypeArguments (main function)
+
 		/// <summary>
 		/// Performs type inference.
 		/// </summary>
@@ -212,6 +217,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			Reset();
 			return result;
 		}
+
 		#endregion
 
 		sealed class TP
@@ -223,13 +229,9 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			public readonly ITypeParameter TypeParameter;
 			public IType FixedTo;
 
-			public bool IsFixed {
-				get { return FixedTo != null; }
-			}
+			public bool IsFixed => FixedTo != null;
 
-			public bool HasBounds {
-				get { return LowerBounds.Count > 0 || UpperBounds.Count > 0 || ExactBound != null; }
-			}
+			public bool HasBounds => LowerBounds.Count > 0 || UpperBounds.Count > 0 || ExactBound != null;
 
 			public TP(ITypeParameter typeParameter)
 			{
@@ -285,6 +287,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 		}
 
 		#region Inference Phases
+
 		void PhaseOne()
 		{
 			// C# 4.0 spec: §7.5.2.1 The first phase
@@ -402,9 +405,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				return PhaseTwo();
 			}
 		}
+
 		#endregion
 
 		#region Input Types / Output Types (§12.6.3.4 + §12.6.3.5)
+
 		IType[] InputTypes(ResolveResult e, IType t)
 		{
 			// C# spec (draft-v11): §12.6.3.4 Input types
@@ -474,9 +479,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			}
 			return false;
 		}
+
 		#endregion
 
 		#region DependsOn (§12.6.3.6)
+
 		// C# spec (draft-v11): §12.6.3.6 Dependence
 
 		void CalculateDependencyMatrix()
@@ -527,9 +534,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			// x depends on y
 			return dependencyMatrix[x.TypeParameter.Index, y.TypeParameter.Index];
 		}
+
 		#endregion
 
 		#region MakeOutputTypeInference (§7.5.2.6)
+
 		void MakeOutputTypeInference(ResolveResult e, IType t)
 		{
 			Log.WriteLine(" MakeOutputTypeInference from " + e + " to " + t);
@@ -619,9 +628,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			}
 			return new TypeParameterSubstitution(classTypeArguments, fixedTypes);
 		}
+
 		#endregion
 
 		#region MakeExplicitParameterTypeInference (§12.6.3.9)
+
 		void MakeExplicitParameterTypeInference(LambdaResolveResult e, IType t)
 		{
 			// C# spec (draft-v11): §12.6.3.9 Explicit parameter type inferences
@@ -636,9 +647,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				MakeExactInference(e.Parameters[i].Type, m.Parameters[i].Type);
 			}
 		}
+
 		#endregion
 
 		#region MakeExactInference (§7.5.2.8)
+
 		/// <summary>
 		/// Make exact inference from U to V.
 		/// C# 4.0 spec: §7.5.2.8 Exact inferences
@@ -737,9 +750,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			}
 			return null;
 		}
+
 		#endregion
 
 		#region MakeLowerBoundInference (§12.6.3.11)
+
 		/// <summary>
 		/// Make lower bound inference from U to V.
 		/// C# spec (draft-v11): §12.6.3.11 Lower-bound inferences
@@ -868,9 +883,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				return;
 			}
 		}
+
 		#endregion
 
 		#region MakeUpperBoundInference (§7.5.2.10)
+
 		/// <summary>
 		/// Make upper bound inference from U to V.
 		/// C# 4.0 spec: §7.5.2.10 Upper-bound inferences
@@ -972,9 +989,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				return;
 			}
 		}
+
 		#endregion
 
 		#region Fixing (§12.6.3.13)
+
 		bool Fix(TP tp)
 		{
 			Log.WriteLine(" Trying to fix " + tp);
@@ -1192,9 +1211,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				_ => throw new NotSupportedException("Unexpected nullability combination: " + a + ", " + b + " with variance " + variance)
 			};
 		}
+
 		#endregion
 
 		#region Finding the best common type of a set of expressions
+
 		/// <summary>
 		/// Gets the best common type (C# spec draft-v11: §12.6.3.17) of a set of expressions.
 		/// </summary>
@@ -1224,9 +1245,11 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 				Reset();
 			}
 		}
+
 		#endregion
 
 		#region FindTypeInBounds
+
 		/// <summary>
 		/// Finds a type that satisfies the given lower and upper bounds.
 		/// </summary>
@@ -1278,6 +1301,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			// equivalent types.
 			Nullability? topLevelNullability = null;
 			var candidateMergeDict = new Dictionary<IType, IType>();
+
 			void AddCandidates(IReadOnlyCollection<IType> bounds, VarianceModifier variance)
 			{
 				// This helper function works like Roslyn's MethodTypeInference.AddAllCandidates().
@@ -1315,6 +1339,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 					}
 				}
 			}
+
 			AddCandidates(lowerBounds, VarianceModifier.Covariant);
 			AddCandidates(upperBounds, VarianceModifier.Contravariant);
 
@@ -1445,6 +1470,7 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			Log.Unindent();
 			return candidateTypes;
 		}
+
 		#endregion
 	}
 }

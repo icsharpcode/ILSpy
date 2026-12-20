@@ -94,7 +94,9 @@ public class TabItemColorTests
 	static Color Composite(ISolidColorBrush brush, Color canvas)
 	{
 		var alpha = brush.Color.A / 255.0 * brush.Opacity;
+
 		byte Mix(byte over, byte under) => (byte)Math.Round(over * alpha + under * (1 - alpha));
+
 		return Color.FromRgb(Mix(brush.Color.R, canvas.R), Mix(brush.Color.G, canvas.G), Mix(brush.Color.B, canvas.B));
 	}
 

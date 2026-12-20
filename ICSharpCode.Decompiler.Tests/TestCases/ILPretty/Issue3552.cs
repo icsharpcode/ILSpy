@@ -22,11 +22,13 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.ILPretty
 			return issue3552_IntegerPairBuilder.ToPair();
 		}
 	}
+
 	public struct Issue3552_IntegerPair
 	{
 		public int X;
 		public int Y;
 	}
+
 	public struct Issue3552_IntegerPairBuilder : IEnumerable<int>, IEnumerable
 	{
 		private int index;

@@ -127,7 +127,9 @@ namespace ICSharpCode.ILSpy.Views
 				return;
 			if (e.Source is not Visual hit
 				|| !e.GetCurrentPoint(hit).Properties.IsMiddleButtonPressed)
+			{
 				return;
+			}
 			if (FindActivatableRow(hit) is not { } row || row.DataContext is null)
 				return;
 			page.RaiseRowActivated(row.DataContext, openInNewTab: true);
@@ -297,8 +299,10 @@ namespace ICSharpCode.ILSpy.Views
 			if (!string.IsNullOrEmpty(info?.Format))
 			{
 				if (value is Enum enumValue)
+				{
 					value = System.Convert.ChangeType(enumValue, enumValue.GetTypeCode(),
 						System.Globalization.CultureInfo.InvariantCulture);
+				}
 				if (value is IFormattable f)
 					return f.ToString(info.Format, System.Globalization.CultureInfo.InvariantCulture);
 			}
@@ -350,9 +354,13 @@ namespace ICSharpCode.ILSpy.Views
 		{
 			if (e.PropertyName is nameof(MetadataTablePageModel.Columns)
 				or nameof(MetadataTablePageModel.Items))
+			{
 				ApplySchema();
+			}
 			else if (e.PropertyName == nameof(MetadataTablePageModel.ScrollToRow))
+			{
 				ApplyScrollTarget();
+			}
 		}
 
 		void OnAnyColumnFilterChanged() => itemsView?.Refresh();

@@ -1,14 +1,14 @@
 // Copyright (c) 2018 Daniel Grunwald
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -162,6 +162,7 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 		}
 
 		#region Signature (ReturnType + Parameters)
+
 		public IReadOnlyList<IParameter> Parameters {
 			get {
 				var parameters = LazyInit.VolatileRead(ref this.parameters);
@@ -293,6 +294,7 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 				additionalAttributes: additionalReturnTypeAttributes);
 			return (returnType, parameters, signature.ReturnType as ModifiedType);
 		}
+
 		#endregion
 
 		public bool IsExplicitInterfaceImplementation {
@@ -337,6 +339,7 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 		public ICompilation Compilation => module.Compilation;
 
 		#region Attributes
+
 		IType FindInteropType(string name)
 		{
 			return module.Compilation.FindType(new TopLevelTypeName(
@@ -358,6 +361,7 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 			int methodCodeType = (int)(def.ImplAttributes & MethodImplAttributes.CodeTypeMask);
 
 			#region DllImportAttribute
+
 			var info = def.GetImport();
 			if ((attributes & MethodAttributes.PinvokeImpl) == MethodAttributes.PinvokeImpl && !info.Module.IsNil)
 			{
@@ -451,17 +455,21 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 
 				b.Add(dllImport.Build());
 			}
+
 			#endregion
 
 			#region PreserveSigAttribute
+
 			if (implAttributes == MethodImplAttributes.PreserveSig && methodCodeType == 0)
 			{
 				b.Add(KnownAttribute.PreserveSig);
 				implAttributes = 0;
 			}
+
 			#endregion
 
 			#region MethodImplAttribute
+
 			if (implAttributes != 0)
 			{
 				var methodImpl = new AttributeBuilder(module, KnownAttribute.MethodImpl);
@@ -472,6 +480,7 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 				}
 				b.Add(methodImpl.Build());
 			}
+
 			#endregion
 
 			// SpecialName
@@ -510,9 +519,11 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 			var def = metadata.GetMethodDefinition(handle);
 			return b.GetAttribute(metadata, def.GetCustomAttributes(), attribute, symbolKind);
 		}
+
 		#endregion
 
 		#region Return type attributes
+
 		public IEnumerable<IAttribute> GetReturnTypeAttributes()
 		{
 			var b = new AttributeListBuilder(module);

@@ -21,9 +21,8 @@ using System.Reflection;
 
 using Avalonia.Controls;
 
-using ICSharpCode.ILSpy.Properties;
-
 using ICSharpCode.ILSpy.Metadata;
+using ICSharpCode.ILSpy.Properties;
 using ICSharpCode.ILSpy.ViewModels;
 
 namespace ICSharpCode.ILSpy.Commands

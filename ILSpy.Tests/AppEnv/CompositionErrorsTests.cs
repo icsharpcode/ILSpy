@@ -26,7 +26,6 @@ using Avalonia.Threading;
 using AwesomeAssertions;
 
 using ICSharpCode.Decompiler;
-
 using ICSharpCode.ILSpy.AppEnv;
 using ICSharpCode.ILSpy.Docking;
 using ICSharpCode.ILSpy.TextView;

@@ -20,9 +20,8 @@ using System;
 using System.Composition;
 using System.Windows.Input;
 
-using ICSharpCode.ILSpy.Properties;
-
 using ICSharpCode.ILSpy.Docking;
+using ICSharpCode.ILSpy.Properties;
 
 namespace ICSharpCode.ILSpy.Commands
 {

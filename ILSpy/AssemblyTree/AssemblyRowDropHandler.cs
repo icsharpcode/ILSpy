@@ -24,9 +24,8 @@ using Avalonia.Controls.DataGridDragDrop;
 using Avalonia.Controls.DataGridHierarchical;
 using Avalonia.Input;
 
-using ICSharpCode.ILSpyX;
-
 using ICSharpCode.ILSpy.TreeNodes;
+using ICSharpCode.ILSpyX;
 
 namespace ICSharpCode.ILSpy.AssemblyTree
 {
@@ -94,7 +93,9 @@ namespace ICSharpCode.ILSpy.AssemblyTree
 			{
 				if (!TryUnwrapTopLevelAssemblyNode(item, out var node)
 					|| node.PackageEntry != null)
+				{
 					return false;
+				}
 				if (ReferenceEquals(node, target))
 					return false;
 				sources.Add(node);

@@ -24,12 +24,11 @@ using Avalonia.Headless.NUnit;
 
 using AwesomeAssertions;
 
-using ICSharpCode.ILSpy.Properties;
-using ICSharpCode.ILSpyX.Search;
-
 using ICSharpCode.ILSpy.AppEnv;
+using ICSharpCode.ILSpy.Properties;
 using ICSharpCode.ILSpy.Search;
 using ICSharpCode.ILSpy.Views;
+using ICSharpCode.ILSpyX.Search;
 
 using NUnit.Framework;
 

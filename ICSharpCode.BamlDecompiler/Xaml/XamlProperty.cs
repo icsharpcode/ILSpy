@@ -107,7 +107,9 @@ namespace ICSharpCode.BamlDecompiler.Xaml
 			var typeName = DeclaringType.ToXName(ctx);
 			XName name;
 			if (!isFullName)
+			{
 				name = XmlConvert.EncodeLocalName(PropertyName);
+			}
 			else
 			{
 				name = typeName.LocalName + "." + XmlConvert.EncodeLocalName(PropertyName);

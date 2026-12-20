@@ -1,14 +1,14 @@
 // Copyright (c) 2026 Siegfried Pammer
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -328,12 +328,16 @@ namespace ICSharpCode.Decompiler.CSharp
 			method = (IMethod)method.MemberDefinition;
 			IReadOnlyList<IType> paramTypesInArgumentOrder;
 			if (Arguments.ArgumentToParameterMap == null)
+			{
 				paramTypesInArgumentOrder = method.Parameters.SelectReadOnlyArray(p => p.Type);
+			}
 			else
+			{
 				paramTypesInArgumentOrder = Arguments.ArgumentToParameterMap
 					.SelectReadOnlyArray(
 						index => index >= 0 ? method.Parameters[index].Type : SpecialType.UnknownType
 					);
+			}
 			expressionBuilder.typeInference.InferTypeArguments(method.TypeParameters,
 				Arguments.Arguments.SelectReadOnlyArray(a => a.ResolveResult), paramTypesInArgumentOrder,
 				out bool success);
@@ -751,7 +755,9 @@ namespace ICSharpCode.Decompiler.CSharp
 			{
 				if (LookUpName(expressionBuilder, target, method.Name, typeArguments, invocation: true)
 					is not MethodGroupResolveResult methodGroup)
+				{
 					return OverloadResolutionErrors.AmbiguousMatch;
+				}
 				or.AddMethodLists(methodGroup.MethodsGroupedByDeclaringType.ToArray());
 			}
 			bestCandidateIsExpandedForm = or.BestCandidateIsExpandedForm;
@@ -860,7 +866,9 @@ namespace ICSharpCode.Decompiler.CSharp
 			CSharpResolver resolver = expressionBuilder.resolver;
 			if (resolver.ResolveMemberAccess(target, expected.Name, [], NameLookupMode.InvocationTarget)
 			is not MethodGroupResolveResult mgrr)
+			{
 				return false;
+			}
 			var or = mgrr.PerformOverloadResolution(resolver.Compilation, []);
 			if (or.BestCandidateErrors != OverloadResolutionErrors.None || or.IsAmbiguous)
 				return false;

@@ -26,7 +26,6 @@ using Avalonia.Media;
 
 using ICSharpCode.Decompiler;
 using ICSharpCode.ILSpy.Properties;
-
 using ICSharpCode.ILSpy.TextView;
 using ICSharpCode.ILSpy.Util;
 

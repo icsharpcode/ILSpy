@@ -90,7 +90,9 @@ namespace ICSharpCode.ILSpy.TextView
 		{
 			if (e.PropertyName is nameof(DisplaySettings.SelectedFont) or nameof(DisplaySettings.SelectedFontSize)
 				or nameof(DisplaySettings.EditorZoomFactor))
+			{
 				ApplyFontSettings();
+			}
 		}
 
 		void ApplyFontSettings()

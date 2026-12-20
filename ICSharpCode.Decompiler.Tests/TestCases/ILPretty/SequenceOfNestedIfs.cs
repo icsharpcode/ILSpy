@@ -1,4 +1,5 @@
 using System;
+
 [Serializable]
 public class Material
 {
@@ -7,6 +8,7 @@ public class Material
 		return m == null;
 	}
 }
+
 [Serializable]
 public class SequenceOfNestedIfs
 {

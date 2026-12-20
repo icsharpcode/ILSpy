@@ -1,14 +1,14 @@
 // Copyright (c) 2010-2013 AlphaSierraPapa for the SharpDevelop Team
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -70,43 +70,23 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 			this.externAlias = parentNamespace.ExternAlias;
 		}
 
-		public string ExternAlias {
-			get { return externAlias; }
-		}
+		public string ExternAlias => externAlias;
 
-		public string FullName {
-			get { return namespaces[0].FullName; }
-		}
+		public string FullName => namespaces[0].FullName;
 
-		public string Name {
-			get { return namespaces[0].Name; }
-		}
+		public string Name => namespaces[0].Name;
 
-		public INamespace ParentNamespace {
-			get { return parentNamespace; }
-		}
+		public INamespace ParentNamespace => parentNamespace;
 
-		public IEnumerable<ITypeDefinition> Types {
-			get {
-				return namespaces.SelectMany(ns => ns.Types);
-			}
-		}
+		public IEnumerable<ITypeDefinition> Types => namespaces.SelectMany(ns => ns.Types);
 
-		public SymbolKind SymbolKind {
-			get { return SymbolKind.Namespace; }
-		}
+		public SymbolKind SymbolKind => SymbolKind.Namespace;
 
-		public ICompilation Compilation {
-			get { return compilation; }
-		}
+		public ICompilation Compilation => compilation;
 
-		public IEnumerable<IModule> ContributingModules {
-			get { return namespaces.SelectMany(ns => ns.ContributingModules); }
-		}
+		public IEnumerable<IModule> ContributingModules => namespaces.SelectMany(ns => ns.ContributingModules);
 
-		public IEnumerable<INamespace> ChildNamespaces {
-			get { return GetChildNamespaces().Values; }
-		}
+		public IEnumerable<INamespace> ChildNamespaces => GetChildNamespaces().Values;
 
 		public INamespace GetChildNamespace(string name)
 		{

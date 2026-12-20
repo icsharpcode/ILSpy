@@ -17,8 +17,8 @@
 // DEALINGS IN THE SOFTWARE.
 
 using System.Linq;
-using System.Threading.Tasks;
 using System.Reflection;
+using System.Threading.Tasks;
 
 using Avalonia;
 using Avalonia.Controls;
@@ -132,11 +132,13 @@ public class MetadataFilterRowEndToEndTests
 		// the flyout's on-screen rect — clicking a scrolled-out control's nominal position
 		// is a click outside the flyout and legitimately light-dismisses.
 		var popupContent = (Visual)flyout.Content!;
+
 		Rect PopupRect()
 		{
 			var topLeft = popupContent.TranslatePoint(default, window)!.Value;
 			return new Rect(topLeft, popupContent.Bounds.Size);
 		}
+
 		var targets = popupContent.GetVisualDescendants()
 			.Where(v => v is Button || (v is TextBlock { Text: { } hintText } && hintText.StartsWith("Click a chip")))
 			.Concat(popupContent.GetVisualDescendants().Where(v => v is ComboBox))

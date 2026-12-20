@@ -110,9 +110,11 @@ namespace ICSharpCode.ILSpy.AppEnv
 
 			current?.Dispose();
 			using (AppLog.Phase($"AppComposition.CreateContainer ({composedAssemblies.Count} assemblies)"))
+			{
 				current = new ContainerConfiguration()
 					.WithAssemblies(composedAssemblies.Concat(additionalAssemblies))
 					.CreateContainer();
+			}
 
 			return current;
 		}
