@@ -94,6 +94,72 @@ namespace ICSharpCode.ILSpyCmd.Tests
 			Assert.That(File.ReadAllText(Path.Combine(outputDirectory, secondName + extension)), Is.EqualTo(secondControl.Output));
 		}
 
+		string CopyAssembly(string sourcePath, string relativePath)
+		{
+			string path = Path.Combine(tempDirectory, relativePath);
+			Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+			File.Copy(sourcePath, path);
+			return path;
+		}
+
+		[TestCase(new string[] { }, ".decompiled.cs", TestName = "CSharpOutputWithSameInputName")]
+		[TestCase(new string[] { "-il" }, ".il", TestName = "ILOutputWithSameInputName")]
+		[TestCase(new string[] { "-l", "c" }, ".list.txt", TestName = "TypeListOutputWithSameInputName")]
+		[TestCase(new string[] { "--list-resources" }, ".resources.txt", TestName = "ResourceListOutputWithSameInputName")]
+		public async Task InputsThatMapToTheSameOutputFileFailBeforeAnythingIsWritten(string[] mode, string extension)
+		{
+			string first = CopyAssembly(firstAssemblyPath, Path.Combine("x", "Lib.dll"));
+			string second = CopyAssembly(secondAssemblyPath, Path.Combine("y", "Lib.dll"));
+			string outputDirectory = Path.Combine(tempDirectory, "output");
+
+			var result = await RunAsync([.. mode, "-o", outputDirectory, first, second]);
+
+			Assert.That(result.ExitCode, Is.EqualTo(ProgramExitCodes.EX_USAGE));
+			Assert.That(result.Error, Does.Contain(first).And.Contain(second).And.Contain(Path.Combine(outputDirectory, "Lib" + extension)));
+			Assert.That(Directory.Exists(outputDirectory), Is.False);
+		}
+
+		[Test]
+		public async Task SameTypeFromSeveralInputsFailsBeforeAnythingIsWritten()
+		{
+			string outputDirectory = Path.Combine(tempDirectory, "output");
+
+			var result = await RunAsync("-t", "FirstType", "-o", outputDirectory, firstAssemblyPath, secondAssemblyPath);
+
+			Assert.That(result.ExitCode, Is.EqualTo(ProgramExitCodes.EX_USAGE));
+			Assert.That(result.Error, Does.Contain(firstAssemblyPath).And.Contain(secondAssemblyPath).And.Contain(Path.Combine(outputDirectory, "FirstType.decompiled.cs")));
+			Assert.That(Directory.Exists(outputDirectory), Is.False);
+		}
+
+		[Test]
+		[Platform(Include = "Linux", Reason = "file names that differ only by case are different files")]
+		public async Task InputNamesThatDifferOnlyByCaseAreWrittenSeparatelyOnLinux()
+		{
+			string first = CopyAssembly(firstAssemblyPath, Path.Combine("x", "Lib.dll"));
+			string second = CopyAssembly(secondAssemblyPath, Path.Combine("y", "lib.dll"));
+			string outputDirectory = Path.Combine(tempDirectory, "output");
+
+			var result = await RunAsync("-l", "c", "-o", outputDirectory, first, second);
+
+			Assert.That(result.ExitCode, Is.EqualTo(0), result.Error);
+			Assert.That(Directory.GetFiles(outputDirectory).Select(Path.GetFileName), Is.EquivalentTo(new[] { "Lib.list.txt", "lib.list.txt" }));
+		}
+
+		[Test]
+		[Platform(Exclude = "Linux", Reason = "file names that differ only by case are the same file")]
+		public async Task InputNamesThatDifferOnlyByCaseFailBeforeAnythingIsWritten()
+		{
+			string first = CopyAssembly(firstAssemblyPath, Path.Combine("x", "Lib.dll"));
+			string second = CopyAssembly(secondAssemblyPath, Path.Combine("y", "lib.dll"));
+			string outputDirectory = Path.Combine(tempDirectory, "output");
+
+			var result = await RunAsync("-l", "c", "-o", outputDirectory, first, second);
+
+			Assert.That(result.ExitCode, Is.EqualTo(ProgramExitCodes.EX_USAGE));
+			Assert.That(result.Error, Does.Contain(first).And.Contain(second));
+			Assert.That(Directory.Exists(outputDirectory), Is.False);
+		}
+
 		[Test]
 		public async Task SolutionExportRejectsProjectDirectoriesThatDifferOnlyByCase()
 		{

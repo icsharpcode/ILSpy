@@ -193,7 +193,70 @@ namespace ICSharpCode.ILSpyCmd
 				if (DumpPackageFlag)
 					return "--dump-package cannot be used unless --outputdir is also specified";
 			}
+			return FindOutputCollision();
+		}
+
+		/// <summary>
+		/// Two inputs with the same file name in different directories write the same output file,
+		/// as do several inputs decompiled with the same --type. The second would replace the
+		/// first, so this is an error before anything is written.
+		/// </summary>
+		/// <returns>The usage error to report, or null when no two inputs share an output.</returns>
+		string FindOutputCollision()
+		{
+			string outputDirectory = ResolveOutputDirectory(OutputDirectory);
+			// Windows and macOS file systems ignore case by default.
+			var inputByOutput = new Dictionary<string, string>(OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase);
+			foreach (string file in InputAssemblyNames)
+			{
+				if (GetOutputPath(file, outputDirectory) is { } path && !inputByOutput.TryAdd(path, file))
+				{
+					string Escape(string value) => ControlCharEscaping.EscapeControlCharsIfNeeded(value, StderrIsTerminal);
+					return $"'{Escape(inputByOutput[path])}' and '{Escape(file)}' would both be written to '{Escape(path)}'. Nothing was written.";
+				}
+			}
 			return null;
+		}
+
+		/// <summary>
+		/// The file that the action selected by the options writes for one input. Null when the
+		/// action writes to standard output, for --project, whose directories are checked where
+		/// the solution is planned, and for the actions whose file names come from what the input
+		/// contains (--dump-package, --resource, --generate-diagrammer).
+		/// </summary>
+		string GetOutputPath(string fileName, string outputDirectory)
+		{
+			string name = Path.GetFileNameWithoutExtension(fileName);
+			string outputName;
+			if (CreateCompilableProjectFlag || GenerateDiagrammer)
+				return null;
+			else if (EntityTypes.Any())
+				outputName = name + ".list.txt";
+			else if (ShowILCodeFlag || ShowILSequencePointsFlag)
+				outputName = GetCodeOutputName(fileName, ".il");
+#if DEBUG
+			else if (ShowILAstFlag || AfterTransformName != null)
+				outputName = name + ".ilast";
+#endif
+			else if (CreateDebugInfoFlag)
+				return outputDirectory != null ? Path.Combine(outputDirectory, name + ".pdb") : Path.ChangeExtension(fileName, ".pdb");
+			else if (DumpPackageFlag)
+				return null;
+			else if (ListResourcesFlag)
+				outputName = name + ".resources.txt";
+			else if (ResourceName != null)
+				return null;
+			else if (DumpTableName != null)
+			{
+				if (!MetadataTableDumper.TryParseTableName(DumpTableName, out var table))
+					return null;
+				outputName = $"{name}.{table}.{(JsonOutputFlag ? "json" : "txt")}";
+			}
+			else if (DumpPdbFlag)
+				outputName = $"{name}.pdb.{(JsonOutputFlag ? "json" : "txt")}";
+			else
+				outputName = GetCodeOutputName(fileName, ".decompiled.cs");
+			return outputDirectory != null ? Path.Combine(outputDirectory, outputName) : null;
 		}
 
 		CancellationToken cancellationToken;
@@ -329,8 +392,7 @@ namespace ICSharpCode.ILSpyCmd
 					HashSet<TypeKind> kinds = TypesParser.ParseSelection(values);
 					if (outputDirectory != null)
 					{
-						string outputName = Path.GetFileNameWithoutExtension(fileName);
-						using var listOutput = File.CreateText(Path.Combine(outputDirectory, outputName) + ".list.txt");
+						using var listOutput = File.CreateText(GetOutputPath(fileName, outputDirectory));
 						return ListContent(fileName, listOutput, kinds);
 					}
 
@@ -340,7 +402,7 @@ namespace ICSharpCode.ILSpyCmd
 				{
 					if (outputDirectory != null)
 					{
-						using var ilOutput = File.CreateText(Path.Combine(outputDirectory, GetCodeOutputName(fileName, ".il")));
+						using var ilOutput = File.CreateText(GetOutputPath(fileName, outputDirectory));
 						return ShowIL(fileName, ilOutput);
 					}
 
@@ -354,8 +416,7 @@ namespace ICSharpCode.ILSpyCmd
 						// per-file writer, disposed here: the shared 'output' is only closed once
 						// at the end of the run, which would lose the buffered tail of every file
 						// but the last when dumping multiple assemblies
-						string outputName = Path.GetFileNameWithoutExtension(fileName);
-						using var ilastOutput = File.CreateText(Path.Combine(outputDirectory, outputName) + ".ilast");
+						using var ilastOutput = File.CreateText(GetOutputPath(fileName, outputDirectory));
 						return ShowILAst(fileName, ilastOutput);
 					}
 
@@ -364,18 +425,7 @@ namespace ICSharpCode.ILSpyCmd
 #endif
 				else if (CreateDebugInfoFlag)
 				{
-					string pdbFileName = null;
-					if (outputDirectory != null)
-					{
-						string outputName = Path.GetFileNameWithoutExtension(fileName);
-						pdbFileName = Path.Combine(outputDirectory, outputName) + ".pdb";
-					}
-					else
-					{
-						pdbFileName = Path.ChangeExtension(fileName, ".pdb");
-					}
-
-					return GeneratePdbForAssembly(fileName, pdbFileName);
+					return GeneratePdbForAssembly(fileName, GetOutputPath(fileName, outputDirectory));
 				}
 				else if (DumpPackageFlag)
 				{
@@ -385,8 +435,7 @@ namespace ICSharpCode.ILSpyCmd
 				{
 					if (outputDirectory != null)
 					{
-						string outputName = Path.GetFileNameWithoutExtension(fileName);
-						using var resourcesOutput = File.CreateText(Path.Combine(outputDirectory, outputName) + ".resources.txt");
+						using var resourcesOutput = File.CreateText(GetOutputPath(fileName, outputDirectory));
 						return ListResources(fileName, resourcesOutput);
 					}
 
@@ -415,8 +464,7 @@ namespace ICSharpCode.ILSpyCmd
 							// per-file writer, disposed here: the shared 'output' is only closed once
 							// at the end of the run, which would lose the buffered tail of every file
 							// but the last when dumping multiple assemblies
-							string outputName = Path.GetFileNameWithoutExtension(fileName);
-							using var tableOutput = File.CreateText(Path.Combine(outputDirectory, outputName) + $".{table}.{(JsonOutputFlag ? "json" : "txt")}");
+							using var tableOutput = File.CreateText(GetOutputPath(fileName, outputDirectory));
 							return MetadataTableDumper.DumpTable(tableModule, tableOutput, table, JsonOutputFlag);
 						}
 
@@ -433,8 +481,7 @@ namespace ICSharpCode.ILSpyCmd
 					if (outputDirectory != null)
 					{
 						// per-file writer, disposed here, for the same reason as in --dump-table
-						string outputName = Path.GetFileNameWithoutExtension(fileName);
-						using var pdbOutput = File.CreateText(Path.Combine(outputDirectory, outputName) + $".pdb.{(JsonOutputFlag ? "json" : "txt")}");
+						using var pdbOutput = File.CreateText(GetOutputPath(fileName, outputDirectory));
 						return DumpPdb(fileName, pdbOutput);
 					}
 
@@ -450,7 +497,7 @@ namespace ICSharpCode.ILSpyCmd
 
 					if (outputDirectory != null)
 					{
-						using var csharpOutput = File.CreateText(Path.Combine(outputDirectory, GetCodeOutputName(fileName, ".decompiled.cs")));
+						using var csharpOutput = File.CreateText(GetOutputPath(fileName, outputDirectory));
 						if (MemberIdString != null)
 							return DecompileMember(fileName, csharpOutput, MemberIdString);
 						return Decompile(fileName, csharpOutput, TypeName);
