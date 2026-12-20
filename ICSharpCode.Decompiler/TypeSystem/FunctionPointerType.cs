@@ -195,13 +195,17 @@ namespace ICSharpCode.Decompiler.TypeSystem
 					pt[i] = p;
 			}
 			if (pt == null)
+			{
 				return this;
+			}
 			else
+			{
 				return new FunctionPointerType(
 					module, CallingConvention, CustomCallingConventions,
 					r, ReturnIsRefReadOnly,
 					pt.ToImmutableArray(),
 					ParameterReferenceKinds);
+			}
 		}
 
 		public override bool Equals(IType other)

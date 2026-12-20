@@ -66,7 +66,9 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 				var cfg = new ControlFlowGraph(container, context.CancellationToken);
 				if (transformableCatchBlocks.Any(result =>
 					AwaitInFinallyTransform.WouldMoveBlock(result.RealCatchBlockEntryPoint, null, cfg, (Block)tryCatch.Parent)))
+				{
 					continue;
+				}
 				if (transformableCatchBlocks.Count > 0)
 					changedContainers.Add(container);
 				SwitchInstruction switchInstructionOpt = null;

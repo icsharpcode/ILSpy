@@ -94,7 +94,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				return false;
 			if (!(block.Instructions[i] is TryFinally body) || !(block.Instructions[i - 2] is StLoc objectStore) ||
 				!MatchCall(block.Instructions[i - 1] as Call, "Enter", objectStore.Variable))
+			{
 				return false;
+			}
 			if (!objectStore.Variable.IsSingleDefinition)
 				return false;
 			if (!(body.TryBlock is BlockContainer tryContainer) || tryContainer.EntryPoint.Instructions.Count == 0 || tryContainer.EntryPoint.IncomingEdgeCount != 1)
@@ -140,7 +142,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				return false;
 			if (!(block.Instructions[i] is TryFinally body) || !(block.Instructions[i - 2] is StLoc objectStore) ||
 				!objectStore.Value.MatchLdLoc(out var tempVar) || !MatchCall(block.Instructions[i - 1] as Call, "Enter", tempVar))
+			{
 				return false;
+			}
 			if (!objectStore.Variable.IsSingleDefinition)
 				return false;
 			if (!(body.TryBlock is BlockContainer tryContainer) || tryContainer.EntryPoint.Instructions.Count == 0 || tryContainer.EntryPoint.IncomingEdgeCount != 1)
@@ -374,7 +378,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 			const string ThreadingMonitor = "System.Threading.Monitor";
 			if (call == null || call.Method.Name != methodName || call.Method.DeclaringType.FullName != ThreadingMonitor ||
 				call.Method.TypeArguments.Count != 0 || call.Arguments.Count != 2)
+			{
 				return false;
+			}
 			if (!call.Arguments[1].MatchLdLoca(flag) || !(call.Arguments[0] is StLoc val))
 				return false;
 			obj = val;
@@ -386,7 +392,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 			const string ThreadingMonitor = "System.Threading.Monitor";
 			if (call == null || call.Method.Name != methodName || call.Method.DeclaringType.FullName != ThreadingMonitor ||
 				call.Method.TypeArguments.Count != 0 || call.Arguments.Count != variables.Length)
+			{
 				return false;
+			}
 			if (!call.Arguments[0].MatchLdLoc(variables[0]))
 				return false;
 			if (variables.Length == 2)

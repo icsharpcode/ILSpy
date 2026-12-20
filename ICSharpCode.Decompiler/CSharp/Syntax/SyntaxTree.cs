@@ -62,7 +62,9 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 				{
 					if (!(child is Statement || child is Expression) &&
 						(child.Slot?.Kind != Slots.TypeMember || ((child is TypeDeclaration || child is DelegateDeclaration) && includeInnerTypes)))
+					{
 						nodeStack.Push(child);
+					}
 				}
 			}
 		}

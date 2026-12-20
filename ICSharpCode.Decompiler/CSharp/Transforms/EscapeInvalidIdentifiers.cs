@@ -221,7 +221,9 @@ namespace ICSharpCode.Decompiler.CSharp.Transforms
 					return;
 			}
 			else if (!nonEmbeddedAttributeNames.Contains(typeDefinition.FullName))
+			{
 				return;
+			}
 
 			if (typeDeclaration.Parent is NamespaceDeclaration ns && ns.Members.Count == 1)
 				ns.Remove();

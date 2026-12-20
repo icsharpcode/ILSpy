@@ -1002,7 +1002,9 @@ namespace ICSharpCode.Decompiler.CSharp
 			if (nestedBlock.Instructions.Count != 2 ||
 				!(nestedBlock.Instructions[0] is BlockContainer nestedContainer) ||
 				!(nestedBlock.Instructions[1] is Leave leave))
+			{
 				return container;
+			}
 			// If the leave has no value, just unwrap the BlockContainer.
 			if (leave.MatchLeave(container))
 				return nestedContainer;

@@ -57,7 +57,9 @@ namespace ICSharpCode.ILSpyX.Search
 					if (!(entity.Accessibility == Accessibility.Public ||
 						entity.Accessibility == Accessibility.Protected ||
 						entity.Accessibility == Accessibility.ProtectedOrInternal))
+					{
 						return false;
+					}
 				}
 				else if (apiVisibility == ApiVisibility.PublicAndInternal)
 				{

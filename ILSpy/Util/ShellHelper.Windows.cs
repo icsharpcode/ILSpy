@@ -118,7 +118,9 @@ namespace ICSharpCode.ILSpy.Util
 						Process.Start(new ProcessStartInfo(executable, $"/select,\"{files[0]}\"") { UseShellExecute = false });
 				}
 				else
+				{
 					OpenFolder(folder);
+				}
 			}
 			catch
 			{

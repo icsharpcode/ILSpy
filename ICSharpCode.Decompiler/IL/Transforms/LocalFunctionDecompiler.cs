@@ -740,7 +740,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 			// determine the capture scope of closureVar and the declaration scope of the function
 			var additionalScope = BlockContainer.FindClosestContainer(initializer);
 			if (closureVar.CaptureScope == null)
+			{
 				closureVar.CaptureScope = additionalScope;
+			}
 			else
 			{
 				BlockContainer combinedScope = FindCommonAncestorInstruction<BlockContainer>(closureVar.CaptureScope, additionalScope);
@@ -752,7 +754,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				closureVar.Kind = VariableKind.DisplayClassLocal;
 			}
 			if (function.DeclarationScope == null)
+			{
 				function.DeclarationScope = closureVar.CaptureScope;
+			}
 			else if (closureVar.CaptureScope.IsDescendantOf(function.DeclarationScope))
 			{
 				// The closures captured by one local function are nested in one another: a

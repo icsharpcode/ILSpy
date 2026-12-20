@@ -123,7 +123,9 @@ namespace ICSharpCode.BamlDecompiler.Rewrite
 			}
 			else if (ctxElement.Annotation<XamlProperty>() == null &&
 					 ctxElement.Name != ctor)
+			{
 				return false;
+			}
 
 			foreach (var child in ctxElement.Elements())
 			{
@@ -191,7 +193,9 @@ namespace ICSharpCode.BamlDecompiler.Rewrite
 				var property = elem.Annotation<XamlProperty>();
 				if (property == null || elem.Nodes().Count() != 1 ||
 					elem.Attributes().Any(attr => attr.Name.Namespace != XNamespace.Xmlns))
+				{
 					return null;
+				}
 
 				var name = property.PropertyName;
 				var value = InlineObject(ctx, elem.Nodes().Single());

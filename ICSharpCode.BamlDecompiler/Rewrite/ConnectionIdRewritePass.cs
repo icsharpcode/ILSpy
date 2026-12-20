@@ -254,7 +254,9 @@ namespace ICSharpCode.BamlDecompiler.Rewrite
 			field = null;
 			if (!inst.MatchStFld(out _, out var fld, out var value) || !value.MatchCastClass(out var arg, out _)
 				|| !(arg.MatchLdLoc(out var t) && t.Kind == VariableKind.Parameter && t.Index == 1))
+			{
 				return false;
+			}
 
 			field = new FieldAssignment { Field = fld };
 			return true;

@@ -79,8 +79,10 @@ namespace ICSharpCode.ILSpy.Util
 			if (dead != null)
 			{
 				lock (gate)
+				{
 					foreach (var d in dead)
 						handlers.Remove(d);
+				}
 			}
 		}
 

@@ -2550,7 +2550,9 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 						allApplicable.Add(ctor);
 				}
 				else
+				{
 					or.AddCandidate(ctor, OverloadResolutionErrors.Inaccessible);
+				}
 			}
 
 			if (allApplicable != null && allApplicable.Count > 1)

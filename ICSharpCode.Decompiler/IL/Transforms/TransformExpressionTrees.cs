@@ -55,7 +55,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 			if (!(inst is CallInstruction call
 				&& call.Method.FullNameIs("System.Linq.Expressions.Expression", "Lambda")
 				&& call.Arguments.Count == 2))
+			{
 				return false;
+			}
 			if (!(IsEmptyParameterList(call.Arguments[1]) || (call.Arguments[1] is Block block && block.Kind == BlockKind.ArrayInitializer)))
 				return false;
 			//if (!ILInlining.CanUninline(call, stmt))
@@ -2133,7 +2135,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 						if (context is CallInstruction parentCall
 							&& parentCall.Method.FullName == "System.Linq.Expressions.Expression.Call"
 							&& v.StackType.IsIntegerType())
+						{
 							return new LdLoca(v).WithILRange(ldloc);
+						}
 						return null;
 					}
 					else if (IsClosureReference(ldloc.Variable))

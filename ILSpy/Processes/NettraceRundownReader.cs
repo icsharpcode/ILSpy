@@ -97,8 +97,10 @@ namespace ICSharpCode.ILSpy.Processes
 				{
 					case "Trace":
 						if (version > MaxSupportedTraceVersion)
+						{
 							throw new InvalidDataException(
 								$"Nettrace version {version} is newer than this reader supports.");
+						}
 						SkipTraceObject(reader);
 						break;
 					case "MetadataBlock":

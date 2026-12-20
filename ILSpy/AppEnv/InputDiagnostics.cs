@@ -176,9 +176,13 @@ namespace ICSharpCode.ILSpy.AppEnv
 		public static bool ContainsDBusException(Exception? exception)
 		{
 			foreach (var root in Roots(exception))
+			{
 				for (var ex = root; ex != null; ex = ex.InnerException)
+				{
 					if (IsDBusException(ex))
 						return true;
+				}
+			}
 			return false;
 		}
 

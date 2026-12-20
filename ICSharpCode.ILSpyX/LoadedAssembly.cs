@@ -568,8 +568,10 @@ namespace ICSharpCode.ILSpyX
 				try
 				{
 					if (PdbFileName != null)
+					{
 						return DebugInfoUtils.FromFile(module, PdbFileName)
 							?? DebugInfoUtils.LoadSymbols(module);
+					}
 
 					var packagePdb = FindAssociatedPackageEntry(".pdb");
 					if (packagePdb != null)

@@ -307,7 +307,9 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 			// where dispatchHead is the block containing the isinst Exception + ExceptionDispatchInfo idiom.
 			if (!FindFinallyDispatchExit(continuation, objectVariable, container,
 				out var finallyExitBlock, out var dispatchBlocks, out var afterFinallyExit))
+			{
 				return false;
+			}
 
 			context.StepStartGroup("Rewrite runtime-async try-finally", tryCatch);
 
@@ -640,7 +642,9 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 			// alternatively a "num != 1" check that leaves outer.
 			if (!MatchCatchEntryCheck(continuation, numVariable, container,
 				out var catchBodyEntry, out var afterCatchExit))
+			{
 				return false;
+			}
 
 			context.StepStartGroup("Rewrite runtime-async try-catch", tryCatch);
 
@@ -785,11 +789,15 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 			// instead of a switch — a chain of `if (num == K_i) br case_K_i` blocks ending in a leave.
 			if (!MatchSwitchDispatch(continuation, numVariable, out var caseBlocks, out var defaultExit)
 				&& !MatchIfChainDispatch(continuation, numVariable, container, out caseBlocks, out defaultExit))
+			{
 				return false;
+			}
 			// Every K we recorded must have a case in the switch.
 			foreach (var info in handlerInfos)
+			{
 				if (!caseBlocks.ContainsKey(info.k))
 					return false;
+			}
 
 			context.StepStartGroup("Rewrite runtime-async multi-handler try-catch", tryCatch);
 			var cfg = new ControlFlowGraph(container, context.CancellationToken);
@@ -871,7 +879,9 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 				if (!ifInst.Condition.MatchCompEquals(out var lhs, out var rhs)
 					|| !lhs.MatchLdLoc(numVariable)
 					|| !rhs.MatchLdcI4(out int k))
+				{
 					return false;
+				}
 				if (!ifInst.TrueInst.MatchBranch(out var caseBlock))
 					return false;
 				if (caseBlocks.ContainsKey(k))

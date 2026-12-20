@@ -166,7 +166,9 @@ namespace ICSharpCode.Decompiler
 				return true;
 			if (node.Slot?.Kind == Slots.TargetExpression && node.Parent is InvocationExpression
 				&& node.Parent.Annotation<ResolveResult>() is DynamicInvocationResolveResult)
+			{
 				return true;
+			}
 			// new T(dynamicArg): the object creation (or its type-name slot) is backed by a dynamic newobj,
 			// whose synthesized constructor has no metadata to navigate to.
 			if (node.Annotation<IL.DynamicInvokeConstructorInstruction>() != null)
@@ -371,14 +373,20 @@ namespace ICSharpCode.Decompiler
 									output.Write(token);
 								}
 								else if (IsDynamicMemberReference(node))
+								{
 									output.WriteLocalReference(token, m, isHoverOnly: true);
+								}
 								else
+								{
 									output.WriteReference(m, token, false);
+								}
 								return;
 						}
 					}
 					else
+					{
 						output.Write(token);
+					}
 					break;
 			}
 		}

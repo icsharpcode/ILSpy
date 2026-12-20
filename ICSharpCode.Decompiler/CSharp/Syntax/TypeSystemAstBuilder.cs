@@ -1711,7 +1711,9 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 			{
 				IType mathType;
 				if (isDouble)
+				{
 					mathType = compilation.FindType(typeof(Math));
+				}
 				else
 				{
 					mathType = compilation.FindType(new TopLevelTypeName("System", "MathF"));

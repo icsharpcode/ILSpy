@@ -152,7 +152,9 @@ namespace ICSharpCode.ILSpy.Languages
 								WriteHighlightedCommentLine(highlightingOutput, text, startColumn - 1, endColumn - 1, info.StartLine == info.EndLine);
 							}
 							else
+							{
 								WriteCommentLine(output, codeLines[line - 1]);
+							}
 						}
 					}
 					else

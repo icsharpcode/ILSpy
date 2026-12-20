@@ -1129,7 +1129,9 @@ namespace ICSharpCode.Decompiler.CSharp
 				return AdjustConstantExpressionToType(left, compilation.FindType(KnownTypeCode.Int32));
 			}
 			else
+			{
 				return AdjustConstantExpressionToType(left, right.Type);
+			}
 
 			static bool AvoidConvertingZeroToEnum(TranslatedExpression right)
 			{
@@ -3696,7 +3698,9 @@ namespace ICSharpCode.Decompiler.CSharp
 			// Check basic structure of block
 			if (stloc == null || final == null || stloc.Variable != final.Variable
 				|| stloc.Variable.Kind != VariableKind.InitializerTarget)
+			{
 				throw new ArgumentException("given Block is invalid!");
+			}
 			InitializedObjectResolveResult initObjRR;
 			TranslatedExpression expr;
 			// Detect type of initializer
@@ -5273,7 +5277,9 @@ namespace ICSharpCode.Decompiler.CSharp
 							assignmentPos++;
 						}
 						else
+						{
 							expr.Elements.Add(new IdentifierExpression("_"));
+						}
 					}
 					else
 					{

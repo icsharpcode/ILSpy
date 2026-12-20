@@ -88,7 +88,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 			if (!instructions[i - 2].MatchStLoc(out var tmp, out var ldloca) ||
 				!instructions[i - 1].MatchStLoc(out var switchVariable, out var getValueOrDefault) ||
 				!instructions[i].MatchIfInstruction(out var condition, out var trueInst))
+			{
 				return false;
+			}
 			if (!tmp.IsSingleDefinition || tmp.LoadCount != 2)
 				return false;
 			if (!switchVariable.IsSingleDefinition || switchVariable.LoadCount != 1)

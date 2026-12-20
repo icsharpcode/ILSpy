@@ -76,7 +76,9 @@ namespace ICSharpCode.ILSpy.Metadata.Filters
 			{
 				if (!state.MutexSelections.TryGetValue(group.Name, out var selection)
 					|| selection is null)
+				{
 					continue; // "any" — no constraint on this axis
+				}
 				int shift = BitOperations.TrailingZeroCount(group.Mask);
 				uint normalisedMask = group.Mask >> shift;
 				if (normalisedMask < 64)

@@ -184,7 +184,9 @@ namespace ICSharpCode.ILSpyX.PdbProvider
 			{
 				if (entry.Type == DebugDirectoryEntryType.EmbeddedPortablePdb
 					&& IsEmbeddedPortablePdbTooLarge(reader, entry))
+				{
 					return PortablePdbOpenResult.Rejected;
+				}
 				hasPortableCodeView |= entry.IsPortableCodeView;
 			}
 			// Native PDBs have CodeView entries but are not recognized as Portable CodeView.

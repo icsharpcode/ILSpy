@@ -204,7 +204,9 @@ namespace ICSharpCode.ILSpyX.Metadata
 		{
 			if (reader.ReadDebugDirectory().Any(e => e.Type == DebugDirectoryEntryType.EmbeddedPortablePdb
 				&& DebugInfoUtils.IsEmbeddedPortablePdbTooLarge(reader, e)))
+			{
 				throw new NoDebugSymbolsException($"Embedded Portable PDB is too large for '{assemblyName}'.");
+			}
 		}
 
 		static void ApplyExplicitSymbolFile(ReaderParameters parameters, string? pdbFileName)

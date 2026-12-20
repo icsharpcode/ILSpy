@@ -372,7 +372,9 @@ namespace ICSharpCode.ILSpy.Docking
 			// CancellationToken / CancellationTokenSource carry similar internal state.
 			if (type == typeof(System.Threading.CancellationToken)
 				|| type == typeof(System.Threading.CancellationTokenSource))
+			{
 				return true;
+			}
 			// IDockable.Factory back-ref cycles through the parent chain. Stripping it
 			// removes the cycle entirely; Factory.InitLayout reconstructs the chain on
 			// Load via parent-walk.

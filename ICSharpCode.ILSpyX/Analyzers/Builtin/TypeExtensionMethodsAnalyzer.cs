@@ -61,7 +61,9 @@ namespace ICSharpCode.ILSpyX.Analyzers.Builtin
 				if (firstParamType != null &&
 					firstParamType.MetadataToken == analyzedType.MetadataToken &&
 					firstParamType.ParentModule?.MetadataFile == analyzedType.ParentModule.MetadataFile)
+				{
 					yield return method;
+				}
 			}
 		}
 	}

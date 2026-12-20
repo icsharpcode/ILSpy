@@ -48,7 +48,9 @@ namespace ICSharpCode.ILSpy.Commands
 		{
 			if (context.SelectedTreeNodes is not
 				[AssemblyTreeNode left, AssemblyTreeNode right])
+			{
 				return;
+			}
 
 			var dockWorkspace = AppComposition.TryGetExport<DockWorkspace>();
 			if (dockWorkspace == null)

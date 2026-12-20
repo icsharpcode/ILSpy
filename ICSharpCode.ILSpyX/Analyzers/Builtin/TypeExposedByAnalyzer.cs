@@ -49,7 +49,9 @@ namespace ICSharpCode.ILSpyX.Analyzers.Builtin
 			if (analyzedType.Kind == TypeKind.Enum
 				&& type.MetadataToken == analyzedType.MetadataToken
 				&& type.ParentModule?.MetadataFile == analyzedType.ParentModule?.MetadataFile)
+			{
 				yield break;
+			}
 
 			if (!context.Language.ShowMember(type))
 				yield break;

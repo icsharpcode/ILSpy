@@ -507,7 +507,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				// match the basic stobj pattern
 				if (!block.Instructions[i].MatchStObj(out ILInstruction target, out var value, out var currentType)
 					|| value.Descendants.OfType<IInstructionWithVariableOperand>().Any(inst => inst.Variable == store))
+				{
 					break;
+				}
 				// first
 				if (elementType == null)
 				{
@@ -554,7 +556,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 			// represented as an initializer and has to stay a sequence of individual stores.
 			if (values == null || Array.IndexOf(values, null) >= 0 || store.Kind != VariableKind.StackSlot
 				|| store.StoreCount != 1 || store.AddressCount != 0 || store.LoadCount > values.Length + 1)
+			{
 				return false;
+			}
 
 			if (store.LoadInstructions.Last().Parent is StLoc finalStore)
 			{
@@ -630,7 +634,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 		{
 			ILInstruction targetInst;
 			if (storeInstruction.Target.MatchLdLoc(out _))
+			{
 				targetInst = new LdLoc(target);
+			}
 			else if (storeInstruction.Target.MatchBinaryNumericInstruction(BinaryNumericOperator.Add, out var left, out var right))
 			{
 				var old = (BinaryNumericInstruction)storeInstruction.Target;
@@ -638,7 +644,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 					old.CheckForOverflow, old.Sign);
 			}
 			else
+			{
 				throw new NotSupportedException("This should never happen: Bug in HandleSequentialLocAllocInitializer!");
+			}
 
 			return new StObj(targetInst, storeInstruction.Value, storeInstruction.Type);
 		}

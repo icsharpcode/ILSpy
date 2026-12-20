@@ -102,7 +102,9 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 				{
 					if (HighLevelLoopTransform.MatchDoWhileConditionBlock((Block)pred.UserData, out var t1, out var t2) &&
 						(t1 == loopHead.UserData || t2 == loopHead.UserData))
+					{
 						return pred;
+					}
 				}
 
 				return loopHead;

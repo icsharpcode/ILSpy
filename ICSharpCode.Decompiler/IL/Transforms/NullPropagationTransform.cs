@@ -516,7 +516,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				return false;
 			if (!MatchStLocResultTemporary(block, pos, type, target, defaultTemporary, fallbackBlock1, out nonNullInst, out nullInst, out endBlock)
 				&& !MatchLeaveResult(block, pos, type, target, defaultTemporary, fallbackBlock1, out nonNullInst, out nullInst))
+			{
 				return false;
+			}
 			return true;
 		}
 
@@ -600,7 +602,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 			{
 				if (!(fallbackInst is Leave fallbackLeave && endBlockOrLeaveContainer is BlockContainer leaveContainer
 					&& fallbackLeave.TargetContainer == leaveContainer && !fallbackLeave.Value.MatchNop()))
+				{
 					return false;
+				}
 				nullInst = fallbackLeave.Value;
 			}
 			return true;

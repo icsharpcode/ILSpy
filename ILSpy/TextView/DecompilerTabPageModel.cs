@@ -674,6 +674,7 @@ namespace ICSharpCode.ILSpy.TextView
 				var effectiveSyntaxExtension = output.SyntaxExtensionOverride ?? newSyntaxExtension;
 				ICSharpCode.ILSpy.AppEnv.AppLog.Mark($"DecompileAsync #{callNumber}: {rendered.Length} chars, {(output.Foldings?.Count ?? 0)} foldings, {(output.References?.Count ?? 0)} refs");
 				using (ICSharpCode.ILSpy.AppEnv.AppLog.Phase($"DecompileAsync #{callNumber}: Dispatcher.InvokeAsync (apply Text + props, triggers ApplyDocument)"))
+				{
 					await Dispatcher.UIThread.InvokeAsync(() => {
 						// Re-check on the UI thread, not just before rendering: collecting the text
 						// and waiting for this callback both take time, and a cancel that lands in
@@ -685,6 +686,7 @@ namespace ICSharpCode.ILSpy.TextView
 						Title = cachedBaseTitle;
 						ApplyOutput(output, effectiveSyntaxExtension, rendered);
 					});
+				}
 			}
 			catch (OperationCanceledException)
 			{

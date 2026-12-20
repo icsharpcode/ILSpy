@@ -76,9 +76,13 @@ namespace ICSharpCode.Decompiler.Util
 			if (rootA == rootB)
 				return;
 			if (rootA.rank < rootB.rank)
+			{
 				rootA.parent = rootB;
+			}
 			else if (rootA.rank > rootB.rank)
+			{
 				rootB.parent = rootA;
+			}
 			else
 			{
 				rootB.parent = rootA;

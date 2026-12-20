@@ -328,12 +328,16 @@ namespace ICSharpCode.Decompiler.CSharp
 			method = (IMethod)method.MemberDefinition;
 			IReadOnlyList<IType> paramTypesInArgumentOrder;
 			if (Arguments.ArgumentToParameterMap == null)
+			{
 				paramTypesInArgumentOrder = method.Parameters.SelectReadOnlyArray(p => p.Type);
+			}
 			else
+			{
 				paramTypesInArgumentOrder = Arguments.ArgumentToParameterMap
 					.SelectReadOnlyArray(
 						index => index >= 0 ? method.Parameters[index].Type : SpecialType.UnknownType
 					);
+			}
 			expressionBuilder.typeInference.InferTypeArguments(method.TypeParameters,
 				Arguments.Arguments.SelectReadOnlyArray(a => a.ResolveResult), paramTypesInArgumentOrder,
 				out bool success);
@@ -751,7 +755,9 @@ namespace ICSharpCode.Decompiler.CSharp
 			{
 				if (LookUpName(expressionBuilder, target, method.Name, typeArguments, invocation: true)
 					is not MethodGroupResolveResult methodGroup)
+				{
 					return OverloadResolutionErrors.AmbiguousMatch;
+				}
 				or.AddMethodLists(methodGroup.MethodsGroupedByDeclaringType.ToArray());
 			}
 			bestCandidateIsExpandedForm = or.BestCandidateIsExpandedForm;
@@ -860,7 +866,9 @@ namespace ICSharpCode.Decompiler.CSharp
 			CSharpResolver resolver = expressionBuilder.resolver;
 			if (resolver.ResolveMemberAccess(target, expected.Name, [], NameLookupMode.InvocationTarget)
 			is not MethodGroupResolveResult mgrr)
+			{
 				return false;
+			}
 			var or = mgrr.PerformOverloadResolution(resolver.Compilation, []);
 			if (or.BestCandidateErrors != OverloadResolutionErrors.None || or.IsAmbiguous)
 				return false;

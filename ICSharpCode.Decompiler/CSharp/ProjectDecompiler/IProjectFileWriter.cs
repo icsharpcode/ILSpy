@@ -84,7 +84,9 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 				string directory = Path.GetDirectoryName(Path.GetFullPath(referencedFile.FileName)) ?? "";
 				if (!directory.Equals(applicationDirectory, StringComparison.OrdinalIgnoreCase)
 					&& !directory.StartsWith(applicationDirectory + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+				{
 					continue;
+				}
 				if (seen.Add(referencedFile.Name))
 					yield return AssemblyNameReference.Parse(referencedFile.Metadata.GetFullAssemblyName());
 			}

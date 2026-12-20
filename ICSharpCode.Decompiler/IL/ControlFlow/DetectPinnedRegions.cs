@@ -933,10 +933,14 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 					return;
 				if (!(adjustOffsetToStringData.Parent == body && adjustOffsetToStringData.IncomingEdgeCount == 1
 						&& IsOffsetToStringDataBlock(adjustOffsetToStringData, nativeVar, targetBlock)))
+				{
 					return;
+				}
 			}
 			else
+			{
 				return;
+			}
 
 			context.Step("Handle pinned string (with adjustOffsetToStringData)", pinnedRegion);
 			if (targetBlock.Parent == body)

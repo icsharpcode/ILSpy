@@ -844,7 +844,9 @@ namespace ICSharpCode.Decompiler.Metadata
 		{
 			var path = Directory.GetParent(GetRuntimeDirectory())!.FullName;
 			if (version.Major == 1)
+			{
 				path = Path.Combine(path, "1.0");
+			}
 			else if (version.Major == 2)
 			{
 				if (version.MajorRevision == 5)
@@ -853,9 +855,13 @@ namespace ICSharpCode.Decompiler.Metadata
 					path = Path.Combine(path, "2.0");
 			}
 			else if (version.Major == 4)
+			{
 				path = Path.Combine(path, "4.0");
+			}
 			else
+			{
 				return null;
+			}
 			return path;
 		}
 

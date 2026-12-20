@@ -183,8 +183,10 @@ foreach (var dir in opens.Keys.Select(p => p[..p.LastIndexOf('/')]).Where(d => d
 // running without the capability still produces them.
 var caps = new SortedSet<string>(StringComparer.Ordinal);
 foreach (var e in Events("trace_capabilities"))
+{
 	if (e.GetProperty("audit").GetInt32() == 1)
 		caps.Add(e.GetProperty("cap").GetString() ?? "");
+}
 caps.Remove("");
 
 // syscalls: advise_seccomp prints "// <container>" then a seccomp profile, once per container.
@@ -197,13 +199,17 @@ if (File.Exists(seccompFile))
 		if (block.Trim().Length == 0)
 			continue;
 		foreach (var rule in JsonDocument.Parse(block).RootElement.GetProperty("syscalls").EnumerateArray())
+		{
 			foreach (var n in rule.GetProperty("names").EnumerateArray())
 				syscalls.Add(n.GetString() ?? "");
+		}
 	}
 	syscalls.Remove("");
 }
 else
+{
 	Console.Error.WriteLine($"warning: {seccompFile} missing, syscalls left empty");
+}
 
 // egress: DNS answers map addresses back to the names that were asked for.
 var addrToName = new Dictionary<string, string>();

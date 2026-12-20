@@ -553,7 +553,9 @@ namespace ICSharpCode.Decompiler.CSharp
 				if (fullTypeName.ReflectionName == "System.Runtime.CompilerServices.AccessedThroughPropertyAttribute"
 					|| fullTypeName.ReflectionName == "Microsoft.VisualBasic.CompilerServices.AccessedThroughPropertyAttribute"
 					|| fullTypeName.Name == "AccessedThroughPropertyAttribute")
+				{
 					return true;
+				}
 			}
 			return false;
 		}
@@ -2185,7 +2187,9 @@ namespace ICSharpCode.Decompiler.CSharp
 		{
 			if (typeDef.EnumUnderlyingType.IsKnownType(KnownTypeCode.Single)
 				|| typeDef.EnumUnderlyingType.IsKnownType(KnownTypeCode.Double))
+			{
 				return EnumValueDisplayMode.All;
+			}
 			if (typeDef.HasAttribute(KnownAttribute.Flags))
 				return EnumValueDisplayMode.AllHex;
 			bool first = true;

@@ -529,12 +529,16 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 			// Used by VBC (Debug and Release) and Roslyn VB (Release) builds
 			if (inst.MatchStObj(out var target, out var val, out var type1) && target.MatchLdLoca(stateMachineVar) &&
 				val.MatchDefaultValue(out var type2) && type1.Equals(type2))
+			{
 				return true;
+			}
 			// stloc stateMachine(newobj VB$StateMachine..ctor())
 			// Used by Roslyn VB (Debug) builds
 			if (inst.MatchStLoc(stateMachineVar, out var init) && init is NewObj newObj && newObj.Arguments.Count == 0 &&
 				stateMachineType.Equals(newObj.Method.DeclaringTypeDefinition))
+			{
 				return true;
+			}
 			return false;
 		}
 
@@ -574,7 +578,9 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 					fieldToParameterMap[field] = ((LdLoc)ldobj.Target).Variable;
 				}
 				else
+				{
 					return false;
+				}
 			}
 			return true;
 		}

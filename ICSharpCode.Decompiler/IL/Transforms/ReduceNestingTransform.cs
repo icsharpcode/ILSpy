@@ -179,7 +179,9 @@ namespace ICSharpCode.Decompiler.IL
 			if (!block.HasFlag(InstructionFlags.EndPointUnreachable)
 				|| !ifInst.TrueInst.HasFlag(InstructionFlags.EndPointUnreachable)
 				|| !ifInst.FalseInst.MatchNop())
+			{
 				return;
+			}
 
 			Debug.Assert(ifInst != block.Instructions.Last());
 
@@ -311,8 +313,10 @@ namespace ICSharpCode.Decompiler.IL
 			// tally stats for heuristic from each case block
 			int maxStatements = 0, maxDepth = 0;
 			foreach (var section in switchInst.Sections)
+			{
 				if (section != defaultSection && section.Body.MatchBranch(out var caseBlock) && caseBlock.Parent == switchContainer)
 					UpdateStats(caseBlock, ref maxStatements, ref maxDepth);
+			}
 
 			if (!ShouldReduceNesting(defaultBlock, maxStatements, maxDepth))
 				return false;
@@ -465,7 +469,9 @@ namespace ICSharpCode.Decompiler.IL
 			if (Block.Unwrap(ifInst.Parent) == ifInst && // only instruction in block
 					ifInst.Parent.Parent is IfInstruction elseIfInst && // parent of block is an IfInstruction
 					elseIfInst.FalseInst == ifInst.Parent) // part of the false branch not the true branch
+			{
 				return elseIfInst;
+			}
 
 			return null;
 		}
@@ -527,7 +533,9 @@ namespace ICSharpCode.Decompiler.IL
 						(container.Kind == ContainerKind.Loop || container.Kind == ContainerKind.While) && lastInst.MatchBranch(container.Blocks[0]) ||
 						 container.Kind == ContainerKind.Normal && lastInst.MatchLeave(container) ||
 						 container.Kind == ContainerKind.Switch) // SwitchInstructyion always counts as a statement anyway, so no need to count the container as well
+					{
 						numStatements--;
+					}
 
 					// add the nested body
 					ComputeStats(containerBody, ref numStatements, ref maxDepth, currentDepth + 1);

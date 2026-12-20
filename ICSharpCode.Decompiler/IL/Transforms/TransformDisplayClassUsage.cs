@@ -716,7 +716,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 			ITypeDefinition closureType = thisVariable.Type.GetDefinition();
 			if (!(closureType != decompilationContext.CurrentTypeDefinition
 				&& IsPotentialClosure(decompilationContext.CurrentTypeDefinition, closureType, allowTypeImplementingInterfaces: true)))
+			{
 				return null;
+			}
 
 			var displayClass = new DisplayClass(thisVariable, thisVariable.Type.GetDefinition());
 			displayClass.CaptureScope = (BlockContainer)function.Body;

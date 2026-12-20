@@ -78,17 +78,21 @@ namespace ICSharpCode.ILSpy.Commands
 				{
 					// cmd.exe /k pins the window open at the chosen directory.
 					if (ShellHelper.LocateWindowsSystemProgram("cmd.exe") is string executable)
+					{
 						Process.Start(new ProcessStartInfo(executable, $"/k \"cd /d {directory}\"") {
 							UseShellExecute = true,
 						});
+					}
 				}
 				else if (RuntimeInformation.IsOSPlatform(OSPlatform.OSX))
 				{
 					// `open -a Terminal <path>` launches Terminal.app cd'd to the path.
 					if (ShellHelper.LocateProgram("open") is string executable)
+					{
 						Process.Start(new ProcessStartInfo(executable, $"-a Terminal \"{directory}\"") {
 							UseShellExecute = false,
 						});
+					}
 				}
 				else
 				{

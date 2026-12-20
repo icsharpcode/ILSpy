@@ -128,7 +128,9 @@ namespace ICSharpCode.Decompiler.Util
 				var segment = input.Slice(start, i - start);
 				// A leading namespace dot denotes an empty component; repeated separators are skipped.
 				if (dotsSeparate && i == 0 && !atEnd && input[i] == '.')
+				{
 					ProcessSegment(result, "_".AsSpan(), false, null);
+				}
 				else if (!segment.IsEmpty)
 				{
 					// Only the last nonempty resource component has a filename extension.
@@ -174,7 +176,9 @@ namespace ICSharpCode.Decompiler.Util
 						segment = segment.Slice(0, end - normalized.Length);
 					}
 					else
+					{
 						suffix = normalized.AsSpan();
+					}
 				}
 				else
 				{
@@ -409,7 +413,9 @@ namespace ICSharpCode.Decompiler.Util
 				|| MayMatchAsciiName(extension, ".SLNX")
 				|| MayMatchAsciiName(extension, ".TARGETS")
 				|| MayMatchAsciiName(extension, ".USER"))
+			{
 				return true;
+			}
 			// Project extensions can have arbitrary prefixes, such as "cs" in ".csproj".
 			for (int i = dot + 1; i < fileName.Length; i++)
 			{

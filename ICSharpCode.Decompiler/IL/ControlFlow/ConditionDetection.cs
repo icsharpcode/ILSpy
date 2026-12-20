@@ -490,7 +490,9 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 			if (IsEmpty(ifInst.FalseInst)
 				  && TryGetExit(ifInst.TrueInst, out var trueExitInst)
 				  && CompareBlockExitPriority(trueExitInst, exitInst) > 0)
+			{
 				InvertIf(block, ifInst);
+			}
 		}
 
 		/// <summary>

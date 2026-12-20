@@ -75,7 +75,9 @@ namespace ICSharpCode.Decompiler
 					|| enclosingTypes.Contains(nestedType)
 					|| metadata.GetTypeDefinition(nestedType).GetDeclaringType() != declaringType
 					|| !addedTypes.Add(nestedType))
+				{
 					continue;
+				}
 				result.Add(nestedType);
 			}
 			return result.ToImmutable();
@@ -890,8 +892,10 @@ namespace ICSharpCode.Decompiler
 			int size = field.DecodeSignature(new FieldValueSizeDecoder(typeSystem), default);
 			var sectionData = pefile.GetSectionData(rva);
 			if (sectionData.Length == 0 && size != 0)
+			{
 				throw new BadImageFormatException($"Field data (rva=0x{rva:x}) could not be found"
 					+ " in any section!");
+			}
 			if (size < 0 || size > sectionData.Length)
 				throw new BadImageFormatException($"Invalid size {size} for field data!");
 			return sectionData.GetReader(0, size);

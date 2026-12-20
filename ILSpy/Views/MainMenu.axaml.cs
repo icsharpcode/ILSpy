@@ -474,13 +474,17 @@ public static class MainMenu
 			{
 				case System.Collections.Specialized.NotifyCollectionChangedAction.Add:
 					if (args.NewItems != null)
+					{
 						foreach (TabPageMenuItem vm in args.NewItems)
 							AddItem(vm);
+					}
 					break;
 				case System.Collections.Specialized.NotifyCollectionChangedAction.Remove:
 					if (args.OldItems != null)
+					{
 						foreach (TabPageMenuItem vm in args.OldItems)
 							RemoveItem(vm);
+					}
 					break;
 				case System.Collections.Specialized.NotifyCollectionChangedAction.Reset:
 				case System.Collections.Specialized.NotifyCollectionChangedAction.Move:

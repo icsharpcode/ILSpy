@@ -52,9 +52,13 @@ namespace ICSharpCode.ILSpy.Util
 						StartProgram(executable, Quote(path));
 				}
 				else if (OperatingSystem.IsMacOS())
+				{
 					StartProgram("open", Quote(path));
+				}
 				else
+				{
 					StartProgram("xdg-open", path);
+				}
 			}
 			catch
 			{

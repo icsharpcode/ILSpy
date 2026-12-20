@@ -318,8 +318,12 @@ public class AnalyzeContextMenuTests
 			yield break;
 		yield return root;
 		if (root is global::Dock.Model.Core.IDock dock && dock.VisibleDockables != null)
+		{
 			foreach (var child in dock.VisibleDockables)
+			{
 				foreach (var descendant in WalkDockables(child))
 					yield return descendant;
+			}
+		}
 	}
 }

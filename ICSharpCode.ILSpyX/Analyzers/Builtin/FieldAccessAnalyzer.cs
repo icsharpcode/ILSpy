@@ -208,7 +208,9 @@ namespace ICSharpCode.ILSpyX.Analyzers.Builtin
 
 				if (field.MetadataToken == analyzedField.MetadataToken
 					&& field.ParentModule?.MetadataFile == analyzedField.ParentModule!.MetadataFile)
+				{
 					return true;
+				}
 			}
 
 			return false;

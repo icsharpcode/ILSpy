@@ -360,14 +360,18 @@ namespace ICSharpCode.Decompiler.IL
 			var ilVar = new ILVariable(VariableKind.Parameter, parameterType, index);
 			Debug.Assert(ilVar.StoreCount == 1); // count the initial store when the method is called with an argument
 			if (index < 0)
+			{
 				ilVar.Name = "this";
+			}
 			else if (string.IsNullOrWhiteSpace(name))
 			{
 				ilVar.Name = "P_" + index;
 				ilVar.HasGeneratedName = true;
 			}
 			else
+			{
 				ilVar.Name = name;
+			}
 			return ilVar;
 		}
 

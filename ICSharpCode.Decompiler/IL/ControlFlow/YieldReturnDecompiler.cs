@@ -728,7 +728,9 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 							catchBlock.Instructions[2].MatchStFld(out var ldThis, out var fld, out var value) &&
 							ldThis.MatchLdThis() && fld.MemberDefinition.Equals(stateField) && value is LdcI4 &&
 							catchBlock.Instructions[3] is Rethrow))
+					{
 						throw new SymbolicAnalysisFailedException("Unexpected catch block contents in MoveNext()");
+					}
 					BlockContainer tryCatchBody = (BlockContainer)tryCatch.TryBlock;
 					// Move return block
 					if (body.Blocks.Count == 2)

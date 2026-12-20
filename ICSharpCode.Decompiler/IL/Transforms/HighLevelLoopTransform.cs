@@ -125,7 +125,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				return false;
 			if (!(conditions[0] is CallInstruction moveNextCall && moveNextCall.Method.Name == "MoveNext"
 				&& conditions[1].Descendants.Any(IsGetCurrentCall)))
+			{
 				return false;
+			}
 			return loop.Parent?.Parent?.Parent is UsingInstruction;
 
 			bool IsGetCurrentCall(ILInstruction inst)

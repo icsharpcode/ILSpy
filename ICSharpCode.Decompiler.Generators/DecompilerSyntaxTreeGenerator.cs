@@ -498,8 +498,10 @@ internal class DecompilerSyntaxTreeGenerator : IIncrementalGenerator
 		// positionally included so the required param after it can be passed).
 		int reqLen = 0;
 		for (int i = 0; i < cp.Count; i++)
+		{
 			if (!cp[i].IsOptional)
 				reqLen = i + 1;
+		}
 		return reqLen;
 	}
 
@@ -509,8 +511,10 @@ internal class DecompilerSyntaxTreeGenerator : IIncrementalGenerator
 		if (reqLen > 0)
 			lengths.Add(reqLen);
 		for (int i = 0; i < cp.Count; i++)
+		{
 			if (cp[i].IsCollection && i + 1 >= reqLen)
 				lengths.Add(i + 1);
+		}
 		lengths.Add(cp.Count);
 		return lengths;
 	}

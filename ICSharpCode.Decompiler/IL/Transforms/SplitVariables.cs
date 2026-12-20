@@ -185,7 +185,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 			var declaringType = method.DeclaringType;
 			if (!declaringType.IsKnownType(KnownTypeCode.SpanOfT)
 				&& !declaringType.IsKnownType(KnownTypeCode.ReadOnlySpanOfT))
+			{
 				return false;
+			}
 			return method.AccessorOwner is IProperty { IsIndexer: true, Name: "Item", Parameters: [var param], ReturnType: ByReferenceType { ElementType: var rt } }
 				&& param.Type.IsKnownType(KnownTypeCode.Int32) && rt.Equals(declaringType.TypeArguments[0]);
 		}

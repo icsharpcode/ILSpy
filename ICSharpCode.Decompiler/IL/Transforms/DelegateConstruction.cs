@@ -57,7 +57,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 					cancellationToken.ThrowIfCancellationRequested();
 					if (!MatchDelegateConstruction(inst, out var targetMethod, out var target,
 						out var delegateType, allowTransformed: false))
+					{
 						continue;
+					}
 					context.StepStartGroup($"TransformDelegateConstruction {inst.StartILOffset}", inst);
 					ILFunction f = TransformDelegateConstruction(inst, targetMethod, target, delegateType);
 					if (f != null && target is IInstructionWithVariableOperand instWithVar)
@@ -107,7 +109,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 					delegateType = call.Method.DeclaringType;
 					if (!(opCode == OpCode.LdFtn || opCode == OpCode.LdVirtFtn
 						|| (allowTransformed && opCode == OpCode.ILFunction)))
+					{
 						return false;
+					}
 					targetMethod = ((IInstructionWithMethodOperand)call.Arguments[1]).Method;
 					break;
 				case LdVirtDelegate ldVirtDelegate:

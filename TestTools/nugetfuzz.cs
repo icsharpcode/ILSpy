@@ -342,7 +342,9 @@ async Task ProcessPackage(string spec)
 		searchDirs.AddRange(localFrameworkDirs);
 	}
 	else
+	{
 		fallbackDir = Path.GetDirectoryName(typeof(object).Assembly.Location);
+	}
 
 	foreach (var dll in Directory.GetFiles(libDir, "*.dll").OrderBy(f => f))
 		await DecompileAssembly(id, dll, searchDirs, matchTarget, fallbackDir);

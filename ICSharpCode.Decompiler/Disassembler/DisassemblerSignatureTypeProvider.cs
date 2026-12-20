@@ -130,7 +130,9 @@ namespace ICSharpCode.Decompiler.Disassembler
 		void WriteTypeParameter(GenericParameterHandle paramRef, int index, ILNameSyntax syntax)
 		{
 			if (paramRef.IsNil || syntax == ILNameSyntax.SignatureNoNamedTypeParameters)
+			{
 				output.Write(index.ToString());
+			}
 			else
 			{
 				var param = metadata.GetGenericParameter(paramRef);

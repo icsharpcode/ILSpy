@@ -98,7 +98,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 					// DelegateConstruction transform cannot deal with this.
 					if (DelegateConstruction.MatchDelegateConstruction(newObjInst, out _, out _, out _)
 						|| TransformDisplayClassUsage.IsPotentialClosure(context, newObjInst))
+					{
 						return;
+					}
 					// Cannot build a collection/object initializer attached to an AnonymousTypeCreateExpression
 					// anon = new { A = 5 } { 3,4,5 } is invalid syntax.
 					if (newObjInst.Method.DeclaringType.ContainsAnonymousType())
@@ -193,15 +195,19 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 						var newCall = call;
 						var newTarget = newCall.Arguments[0];
 						foreach (var load in newTarget.Descendants.OfType<IInstructionWithVariableOperand>())
+						{
 							if ((load is LdLoc || load is LdLoca) && load.Variable == v)
 								load.Variable = finalSlot;
+						}
 						initializerBlock.Instructions.Add(newCall);
 						break;
 					case StObj stObj:
 						var newStObj = stObj;
 						foreach (var load in newStObj.Target.Descendants.OfType<IInstructionWithVariableOperand>())
+						{
 							if ((load is LdLoc || load is LdLoca) && load.Variable == v)
 								load.Variable = finalSlot;
+						}
 						initializerBlock.Instructions.Add(newStObj);
 						break;
 					case StLoc stLoc:

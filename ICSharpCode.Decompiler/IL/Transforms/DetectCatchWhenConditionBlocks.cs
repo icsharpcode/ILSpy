@@ -231,7 +231,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				// br falseBlock
 				if (!entryPoint.Instructions[0].MatchStLoc(out var temp, out var isinst) ||
 					temp.Kind != VariableKind.StackSlot || !isinst.MatchIsInst(out exceptionSlot, out exceptionType))
+				{
 					return false;
+				}
 				if (!exceptionSlot.MatchLdLoc(exceptionVar))
 					return false;
 				if (!entryPoint.Instructions[1].MatchIfInstruction(out var condition, out var branch))

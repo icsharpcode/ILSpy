@@ -74,7 +74,9 @@ namespace ICSharpCode.BamlDecompiler.Xaml
 			if (xmlNs == null)
 			{
 				if (FullAssemblyName == ctx.TypeSystem.MainModule.FullAssemblyName)
+				{
 					xmlNs = $"clr-namespace:{TypeNamespace}";
+				}
 				else
 				{
 					var name = ICSharpCode.Decompiler.Metadata.AssemblyNameReference.Parse(FullAssemblyName);

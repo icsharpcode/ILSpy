@@ -211,7 +211,9 @@ namespace ICSharpCode.ILSpy.TextView
 			Control? separator = null;
 			if (lineNumberIndex + 1 < margins.Count
 				&& margins[lineNumberIndex + 1] is global::Avalonia.Controls.Shapes.Line)
+			{
 				separator = margins[lineNumberIndex + 1];
+			}
 
 			if (separator != null)
 				margins.Remove(separator);
@@ -280,7 +282,9 @@ namespace ICSharpCode.ILSpy.TextView
 			if (e.Source is Visual hit
 				&& hit.FindAncestorOfType<AbstractMargin>(includeSelf: true) is { } margin
 				&& Editor.TextArea.LeftMargins.Contains(margin))
+			{
 				e.Handled = true;
+			}
 		}
 
 		// Position of the last link-button press, in this control's coordinates; null while no
@@ -1690,8 +1694,10 @@ namespace ICSharpCode.ILSpy.TextView
 					int mappedStart = Math.Max(sectionStart, mapping.SourceOffset);
 					int mappedEnd = Math.Min(sectionEnd, mapping.SourceOffset + mapping.Length);
 					if (mappedEnd > mappedStart)
+					{
 						model.ApplyHighlighting(mapping.OutputOffset + mappedStart - mapping.SourceOffset,
 							mappedEnd - mappedStart, section.Color);
+					}
 				}
 			}
 			return new RichText(foldedText.Text, model);

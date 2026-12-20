@@ -30,8 +30,10 @@ namespace ICSharpCode.ILSpyX.Extensions
 		internal static void AddRange<T>(this ICollection<T> list, IEnumerable<T> items)
 		{
 			foreach (T item in items)
+			{
 				if (!list.Contains(item))
 					list.Add(item);
+			}
 		}
 
 		public static T? PeekOrDefault<T>(this Stack<T> stack)

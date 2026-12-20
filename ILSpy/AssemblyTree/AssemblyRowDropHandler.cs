@@ -93,7 +93,9 @@ namespace ICSharpCode.ILSpy.AssemblyTree
 			{
 				if (!TryUnwrapTopLevelAssemblyNode(item, out var node)
 					|| node.PackageEntry != null)
+				{
 					return false;
+				}
 				if (ReferenceEquals(node, target))
 					return false;
 				sources.Add(node);

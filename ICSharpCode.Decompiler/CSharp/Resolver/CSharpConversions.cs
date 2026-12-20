@@ -769,10 +769,14 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 			else
 			{
 				if (fromType.Kind == TypeKind.Interface || toType.Kind == TypeKind.Interface)
+				{
 					return true;
+				}
 				else
+				{
 					return IsImplicitReferenceConversion(toType, fromType)
 						|| IsImplicitReferenceConversion(fromType, toType);
+				}
 			}
 		}
 
@@ -1082,9 +1086,13 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 					return selected;
 				}
 				else if (NullableType.IsNullable(toType))
+				{
 					return UserDefinedImplicitConversion(fromResult, fromType, NullableType.GetUnderlyingType(toType));
+				}
 				else
+				{
 					return Conversion.None;
+				}
 			}
 			else
 			{
@@ -1156,11 +1164,17 @@ namespace ICSharpCode.Decompiler.CSharp.Resolver
 					return selected;
 				}
 				else if (NullableType.IsNullable(toType))
+				{
 					return UserDefinedExplicitConversion(fromResult, fromType, NullableType.GetUnderlyingType(toType));
+				}
 				else if (NullableType.IsNullable(fromType))
+				{
 					return UserDefinedExplicitConversion(null, NullableType.GetUnderlyingType(fromType), toType);   // A? -> A -> B
+				}
 				else
+				{
 					return Conversion.None;
+				}
 			}
 			else
 			{

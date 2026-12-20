@@ -61,12 +61,18 @@ namespace ICSharpCode.Decompiler.Tests.Semantics
 			{
 				Type type = typeOrDefaultValue as Type;
 				if (type != null)
+				{
 					parameters.Add(new DefaultParameter(compilation.FindType(type), string.Empty, owner: m));
+				}
 				else if (Type.GetTypeCode(typeOrDefaultValue.GetType()) > TypeCode.Object)
+				{
 					parameters.Add(new DefaultParameter(compilation.FindType(typeOrDefaultValue.GetType()), string.Empty,
 						owner: m, isOptional: true, defaultValue: typeOrDefaultValue));
+				}
 				else
+				{
 					throw new ArgumentException(typeOrDefaultValue.ToString());
+				}
 			}
 			m.Parameters = parameters;
 			return m;

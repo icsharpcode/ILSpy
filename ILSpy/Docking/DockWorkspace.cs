@@ -429,8 +429,10 @@ namespace ICSharpCode.ILSpy.Docking
 			if (root is IDock dock && dock.VisibleDockables is { } kids)
 			{
 				foreach (var k in kids)
+				{
 					foreach (var d in FlattenDocumentDocks(k))
 						yield return d;
+				}
 			}
 		}
 

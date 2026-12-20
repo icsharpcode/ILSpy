@@ -1052,7 +1052,9 @@ namespace ICSharpCode.Decompiler.CSharp
 				return true;
 			if (!((condition is CallInstruction { Method: { Name: "PrintMembers" } } printMembersCall) &&
 				(condition is CallVirt || (isSealed && condition is Call))))
+			{
 				return false;
+			}
 			if (printMembersCall.Arguments.Count != 2)
 				return false;
 			if (!printMembersCall.Arguments[0].MatchLdThis())

@@ -1208,13 +1208,19 @@ namespace ICSharpCode.Decompiler.CSharp
 				// where overload resolution would give up on the expanded form as well.
 				IType paramsElementType;
 				if (parameter.Type is ArrayType { Dimensions: 1 } paramsArray)
+				{
 					paramsElementType = paramsArray.ElementType;
+				}
 				else if (parameter.Type.IsKnownType(KnownTypeCode.ReadOnlySpanOfT)
 					|| parameter.Type.IsKnownType(KnownTypeCode.SpanOfT)
 					|| parameter.Type.IsArrayInterfaceType())
+				{
 					paramsElementType = parameter.Type.TypeArguments[0];
+				}
 				else
+				{
 					return false;
+				}
 				switch (paramsArgument.ResolveResult)
 				{
 					case CSharpInvocationResolveResult { Member: IMethod method, Arguments: var args }:
@@ -1287,7 +1293,9 @@ namespace ICSharpCode.Decompiler.CSharp
 			if (parameter.GetAttributes().Any(a => a.AttributeType.IsKnownType(KnownAttribute.CallerMemberName)
 				|| a.AttributeType.IsKnownType(KnownAttribute.CallerFilePath)
 				|| a.AttributeType.IsKnownType(KnownAttribute.CallerLineNumber)))
+			{
 				return false;
+			}
 			return object.Equals(parameter.GetConstantValue(), arg.ResolveResult.ConstantValue);
 		}
 

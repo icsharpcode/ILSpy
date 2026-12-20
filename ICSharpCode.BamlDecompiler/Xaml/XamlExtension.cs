@@ -75,7 +75,9 @@ namespace ICSharpCode.BamlDecompiler.Xaml
 				foreach (var kvp in NamedArguments)
 				{
 					if (comma)
+					{
 						sb.Append(", ");
+					}
 					else
 					{
 						sb.Append(' ');

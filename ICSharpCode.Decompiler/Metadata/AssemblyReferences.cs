@@ -147,7 +147,9 @@ namespace ICSharpCode.Decompiler.Metadata
 					}
 				}
 				else
+				{
 					builder.Append("null");
+				}
 
 				if (IsRetargetable)
 				{

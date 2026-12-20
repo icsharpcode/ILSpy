@@ -174,7 +174,9 @@ namespace ICSharpCode.ILSpyX.Search
 
 						if (String.Compare(term.Text, 1, name, 0, Math.Max(term.Text.Length, equalCompareLength),
 							StringComparison.OrdinalIgnoreCase) != 0)
+						{
 							return false;
+						}
 					}
 					break;
 					case TermOperator.Fuzzy:

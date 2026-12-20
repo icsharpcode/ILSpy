@@ -1075,7 +1075,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 						return false;
 				}
 				else if (!(binary.Right.MatchLdcI(1) || binary.Right.MatchLdcF4(1) || binary.Right.MatchLdcF8(1)))
+				{
 					return false;
+				}
 				if (truncation == ImplicitTruncationResult.ValueChangedDueToSignMismatch && store is StObj stObj)
 				{
 					// Change the sign of the type to skip implicit truncation

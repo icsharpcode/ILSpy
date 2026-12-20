@@ -339,9 +339,13 @@ namespace ICSharpCode.ILSpy.Docking
 		{
 			yield return root;
 			if (root is IDock dock && dock.VisibleDockables is { } kids)
+			{
 				foreach (var k in kids)
+				{
 					foreach (var f in Flatten(k))
 						yield return f;
+				}
+			}
 		}
 
 		public override IRootDock CreateLayout()

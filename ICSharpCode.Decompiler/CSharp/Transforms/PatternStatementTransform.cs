@@ -486,7 +486,9 @@ namespace ICSharpCode.Decompiler.CSharp.Transforms
 				return null;
 			if (elementAccess.Arguments.Last() is not IdentifierExpression indexIdentifier
 				|| indexIdentifier.GetILVariable() != indexVariable)
+			{
 				return null;
+			}
 
 			// Soundness: the loop counts 0..length-1 over exactly the inline array's length, so the
 			// index is provably in range. Any other bound (or a non-inline-array buffer) is rejected.
@@ -674,7 +676,9 @@ namespace ICSharpCode.Decompiler.CSharp.Transforms
 				|| (itemVariable.Kind != IL.VariableKind.Local && itemVariable.Kind != IL.VariableKind.StackSlot)
 				|| !upperBounds.All(ub => ub.IsSingleDefinition && ub.LoadCount == 1)
 				|| !lowerBounds.All(lb => lb.StoreCount == 2 && lb.LoadCount == 3 && lb.AddressCount == 0))
+			{
 				return null;
+			}
 			context.Step("Introduce foreach over multidimensional array", expressionStatement);
 			var body = new BlockStatement();
 			foreach (var statement in statements)

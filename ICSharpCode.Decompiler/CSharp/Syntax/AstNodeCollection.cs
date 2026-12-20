@@ -295,9 +295,13 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		public T? FirstOrNull(Func<T, bool>? predicate = null)
 		{
 			if (list != null)
+			{
 				foreach (T item in list)
+				{
 					if (predicate == null || predicate(item))
 						return item;
+				}
+			}
 			return null;
 		}
 
@@ -309,9 +313,13 @@ namespace ICSharpCode.Decompiler.CSharp.Syntax
 		{
 			T? result = null;
 			if (list != null)
+			{
 				foreach (T item in list)
+				{
 					if (predicate == null || predicate(item))
 						result = item;
+				}
+			}
 			return result;
 		}
 

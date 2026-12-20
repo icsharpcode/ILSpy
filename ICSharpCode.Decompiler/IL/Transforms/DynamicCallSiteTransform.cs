@@ -611,8 +611,10 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				if (!createCall.Arguments[0].MatchLdcI4(out var argumentInfoFlags))
 					return false;
 				if (!createCall.Arguments[1].MatchLdStr(out string argumentName))
+				{
 					if (!createCall.Arguments[1].MatchLdNull())
 						return false;
+				}
 				callSiteInfo.ArgumentInfos[i] = new CSharpArgumentInfo { Flags = (CSharpArgumentInfoFlags)argumentInfoFlags, Name = argumentName, CompileTimeType = compileTimeTypes[i + 1] };
 				i++;
 			}

@@ -1095,7 +1095,9 @@ static class Report
 		{
 			if (line.Length == 0 || line.StartsWith("diff --git") || line.StartsWith("index ")
 				|| line.StartsWith("--- ") || line.StartsWith("+++ ") || line.StartsWith("\\ No newline"))
+			{
 				continue;
+			}
 			if (line.StartsWith("@@"))
 			{
 				sb.Append("<span class=hunk>").Append(Esc(line)).Append("</span>");

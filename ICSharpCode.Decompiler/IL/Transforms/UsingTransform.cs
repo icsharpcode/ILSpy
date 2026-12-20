@@ -307,7 +307,9 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 				{
 					if (!(innerArg1.MatchBox(out firstArg, out var boxType) && boxType.IsKnownType(KnownTypeCode.NullableOfT) &&
 					NullableType.GetUnderlyingType(boxType).Equals(NullableType.GetUnderlyingType(objVar.Type))))
+					{
 						return false;
+					}
 					return firstArg.MatchLdLoc(objVar);
 				}
 			}
