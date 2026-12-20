@@ -1,2 +1,8 @@
 # https://github.com/icsharpcode/ILSpy/issues/2128
 0d9f871a4f7c478fdf3f7b699d74e77506e978a4
+
+# Reformat the C# sources with curb: layout, using directives, expression bodies, braces
+c2b1577971276627ab23cd888258bd0de6b4d959
+533ae1a969df900e3d0873024ea0d5478f80b55a
+90213551233eca93bf0dc4e573cfdd01e6879e43
+ff4e9cd1f357931c700ecabe05184c0717325eef
