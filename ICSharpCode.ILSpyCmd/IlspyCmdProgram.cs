@@ -44,6 +44,7 @@ using ICSharpCode.Decompiler.TypeSystem;
 using ICSharpCode.ILSpyX.MermaidDiagrammer;
 using ICSharpCode.ILSpyX.Metadata;
 using ICSharpCode.ILSpyX.PdbProvider;
+using ICSharpCode.ILSpyX.Util;
 
 using LoadedPackage = ICSharpCode.ILSpyX.LoadedPackage;
 
@@ -56,6 +57,15 @@ namespace ICSharpCode.ILSpyCmd
 	/// </summary>
 	class ILSpyCmdProgram
 	{
+		/// <summary>
+		/// Replaces the console's own answer to whether stdout and stderr are terminals; null uses the console's answer.
+		/// </summary>
+		internal static bool? TerminalOverride;
+
+		static bool StdoutIsTerminal => TerminalOverride ?? !Console.IsOutputRedirected;
+
+		internal static bool StderrIsTerminal => TerminalOverride ?? !Console.IsErrorRedirected;
+
 		public static Task<int> Main(string[] args)
 		{
 			return LegacyCommand.InvokeAsync(args);
@@ -183,7 +193,70 @@ namespace ICSharpCode.ILSpyCmd
 				if (DumpPackageFlag)
 					return "--dump-package cannot be used unless --outputdir is also specified";
 			}
+			return FindOutputCollision();
+		}
+
+		/// <summary>
+		/// Two inputs with the same file name in different directories write the same output file,
+		/// as do several inputs decompiled with the same --type. The second would replace the
+		/// first, so this is an error before anything is written.
+		/// </summary>
+		/// <returns>The usage error to report, or null when no two inputs share an output.</returns>
+		string FindOutputCollision()
+		{
+			string outputDirectory = ResolveOutputDirectory(OutputDirectory);
+			// Windows and macOS file systems ignore case by default.
+			var inputByOutput = new Dictionary<string, string>(OperatingSystem.IsLinux() ? StringComparer.Ordinal : StringComparer.OrdinalIgnoreCase);
+			foreach (string file in InputAssemblyNames)
+			{
+				if (GetOutputPath(file, outputDirectory) is { } path && !inputByOutput.TryAdd(path, file))
+				{
+					string Escape(string value) => ControlCharEscaping.EscapeControlCharsIfNeeded(value, StderrIsTerminal);
+					return $"'{Escape(inputByOutput[path])}' and '{Escape(file)}' would both be written to '{Escape(path)}'. Nothing was written.";
+				}
+			}
 			return null;
+		}
+
+		/// <summary>
+		/// The file that the action selected by the options writes for one input. Null when the
+		/// action writes to standard output, for --project, whose directories are checked where
+		/// the solution is planned, and for the actions whose file names come from what the input
+		/// contains (--dump-package, --resource, --generate-diagrammer).
+		/// </summary>
+		string GetOutputPath(string fileName, string outputDirectory)
+		{
+			string name = Path.GetFileNameWithoutExtension(fileName);
+			string outputName;
+			if (CreateCompilableProjectFlag || GenerateDiagrammer)
+				return null;
+			else if (EntityTypes.Any())
+				outputName = name + ".list.txt";
+			else if (ShowILCodeFlag || ShowILSequencePointsFlag)
+				outputName = GetCodeOutputName(fileName, ".il");
+#if DEBUG
+			else if (ShowILAstFlag || AfterTransformName != null)
+				outputName = name + ".ilast";
+#endif
+			else if (CreateDebugInfoFlag)
+				return outputDirectory != null ? Path.Combine(outputDirectory, name + ".pdb") : Path.ChangeExtension(fileName, ".pdb");
+			else if (DumpPackageFlag)
+				return null;
+			else if (ListResourcesFlag)
+				outputName = name + ".resources.txt";
+			else if (ResourceName != null)
+				return null;
+			else if (DumpTableName != null)
+			{
+				if (!MetadataTableDumper.TryParseTableName(DumpTableName, out var table))
+					return null;
+				outputName = $"{name}.{table}.{(JsonOutputFlag ? "json" : "txt")}";
+			}
+			else if (DumpPdbFlag)
+				outputName = $"{name}.pdb.{(JsonOutputFlag ? "json" : "txt")}";
+			else
+				outputName = GetCodeOutputName(fileName, ".decompiled.cs");
+			return outputDirectory != null ? Path.Combine(outputDirectory, outputName) : null;
 		}
 
 		CancellationToken cancellationToken;
@@ -228,13 +301,25 @@ namespace ICSharpCode.ILSpyCmd
 						DecompileAsProject(InputAssemblyNames[0], projectFileName);
 						return ExitCodeForDecompilationErrors();
 					}
-					var projects = new List<ProjectItem>();
+					// Plan every project path up front, so that a collision is reported before anything is written.
+					var projectDirectories = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+					var plannedProjects = new List<(string File, string ProjectFileName)>();
 					foreach (var file in InputAssemblyNames)
 					{
 						string projectName = Path.GetFileNameWithoutExtension(file);
 						string projectDirectoryName = PathUtilities.CleanUpDirectoryName(projectName);
-						string projectFileName = Path.Combine(outputDirectory, projectDirectoryName,
-							PathUtilities.CleanUpFileName(projectName, ".csproj"));
+						if (projectDirectories.TryGetValue(projectDirectoryName, out string previousFile))
+						{
+							Console.Error.WriteLine($"Cannot create a solution because '{previousFile}' and '{file}' map to the same project directory '{projectDirectoryName}'.");
+							return ProgramExitCodes.EX_USAGE;
+						}
+						projectDirectories.Add(projectDirectoryName, file);
+						plannedProjects.Add((file, Path.Combine(outputDirectory, projectDirectoryName,
+							PathUtilities.CleanUpFileName(projectName, ".csproj"))));
+					}
+					var projects = new List<ProjectItem>();
+					foreach (var (file, projectFileName) in plannedProjects)
+					{
 						ProjectId projectId = DecompileAsProject(file, projectFileName);
 						projects.Add(new ProjectItem(projectFileName, projectId.PlatformName, projectId.Guid, projectId.TypeGuid));
 					}
@@ -307,8 +392,8 @@ namespace ICSharpCode.ILSpyCmd
 					HashSet<TypeKind> kinds = TypesParser.ParseSelection(values);
 					if (outputDirectory != null)
 					{
-						string outputName = Path.GetFileNameWithoutExtension(fileName);
-						output = File.CreateText(Path.Combine(outputDirectory, outputName) + ".list.txt");
+						using var listOutput = File.CreateText(GetOutputPath(fileName, outputDirectory));
+						return ListContent(fileName, listOutput, kinds);
 					}
 
 					return ListContent(fileName, output, kinds);
@@ -317,7 +402,8 @@ namespace ICSharpCode.ILSpyCmd
 				{
 					if (outputDirectory != null)
 					{
-						output = File.CreateText(Path.Combine(outputDirectory, GetCodeOutputName(fileName, ".il")));
+						using var ilOutput = File.CreateText(GetOutputPath(fileName, outputDirectory));
+						return ShowIL(fileName, ilOutput);
 					}
 
 					return ShowIL(fileName, output);
@@ -330,8 +416,7 @@ namespace ICSharpCode.ILSpyCmd
 						// per-file writer, disposed here: the shared 'output' is only closed once
 						// at the end of the run, which would lose the buffered tail of every file
 						// but the last when dumping multiple assemblies
-						string outputName = Path.GetFileNameWithoutExtension(fileName);
-						using var ilastOutput = File.CreateText(Path.Combine(outputDirectory, outputName) + ".ilast");
+						using var ilastOutput = File.CreateText(GetOutputPath(fileName, outputDirectory));
 						return ShowILAst(fileName, ilastOutput);
 					}
 
@@ -340,18 +425,7 @@ namespace ICSharpCode.ILSpyCmd
 #endif
 				else if (CreateDebugInfoFlag)
 				{
-					string pdbFileName = null;
-					if (outputDirectory != null)
-					{
-						string outputName = Path.GetFileNameWithoutExtension(fileName);
-						pdbFileName = Path.Combine(outputDirectory, outputName) + ".pdb";
-					}
-					else
-					{
-						pdbFileName = Path.ChangeExtension(fileName, ".pdb");
-					}
-
-					return GeneratePdbForAssembly(fileName, pdbFileName);
+					return GeneratePdbForAssembly(fileName, GetOutputPath(fileName, outputDirectory));
 				}
 				else if (DumpPackageFlag)
 				{
@@ -361,8 +435,8 @@ namespace ICSharpCode.ILSpyCmd
 				{
 					if (outputDirectory != null)
 					{
-						string outputName = Path.GetFileNameWithoutExtension(fileName);
-						output = File.CreateText(Path.Combine(outputDirectory, outputName) + ".resources.txt");
+						using var resourcesOutput = File.CreateText(GetOutputPath(fileName, outputDirectory));
+						return ListResources(fileName, resourcesOutput);
 					}
 
 					return ListResources(fileName, output);
@@ -390,8 +464,7 @@ namespace ICSharpCode.ILSpyCmd
 							// per-file writer, disposed here: the shared 'output' is only closed once
 							// at the end of the run, which would lose the buffered tail of every file
 							// but the last when dumping multiple assemblies
-							string outputName = Path.GetFileNameWithoutExtension(fileName);
-							using var tableOutput = File.CreateText(Path.Combine(outputDirectory, outputName) + $".{table}.{(JsonOutputFlag ? "json" : "txt")}");
+							using var tableOutput = File.CreateText(GetOutputPath(fileName, outputDirectory));
 							return MetadataTableDumper.DumpTable(tableModule, tableOutput, table, JsonOutputFlag);
 						}
 
@@ -408,8 +481,7 @@ namespace ICSharpCode.ILSpyCmd
 					if (outputDirectory != null)
 					{
 						// per-file writer, disposed here, for the same reason as in --dump-table
-						string outputName = Path.GetFileNameWithoutExtension(fileName);
-						using var pdbOutput = File.CreateText(Path.Combine(outputDirectory, outputName) + $".pdb.{(JsonOutputFlag ? "json" : "txt")}");
+						using var pdbOutput = File.CreateText(GetOutputPath(fileName, outputDirectory));
 						return DumpPdb(fileName, pdbOutput);
 					}
 
@@ -425,7 +497,10 @@ namespace ICSharpCode.ILSpyCmd
 
 					if (outputDirectory != null)
 					{
-						output = File.CreateText(Path.Combine(outputDirectory, GetCodeOutputName(fileName, ".decompiled.cs")));
+						using var csharpOutput = File.CreateText(GetOutputPath(fileName, outputDirectory));
+						if (MemberIdString != null)
+							return DecompileMember(fileName, csharpOutput, MemberIdString);
+						return Decompile(fileName, csharpOutput, TypeName);
 					}
 
 					if (MemberIdString != null)
@@ -567,12 +642,14 @@ namespace ICSharpCode.ILSpyCmd
 		int ListContent(string assemblyFileName, TextWriter output, ISet<TypeKind> kinds)
 		{
 			CSharpDecompiler decompiler = GetDecompiler(assemblyFileName);
+			bool escapeControlChars = ReferenceEquals(output, Console.Out) && StdoutIsTerminal;
 
 			foreach (var type in decompiler.TypeSystem.MainModule.TypeDefinitions)
 			{
 				if (!kinds.Contains(type.Kind))
 					continue;
-				output.WriteLine($"{type.Kind} {type.FullTypeName.ReflectionName}");
+				string name = ControlCharEscaping.EscapeControlCharsIfNeeded(type.FullTypeName.ReflectionName, escapeControlChars);
+				output.WriteLine($"{type.Kind} {name}");
 			}
 			return 0;
 		}
@@ -580,9 +657,10 @@ namespace ICSharpCode.ILSpyCmd
 		int ListResources(string assemblyFileName, TextWriter output)
 		{
 			var module = LoadInputModule(assemblyFileName);
+			bool escapeControlChars = ReferenceEquals(output, Console.Out) && StdoutIsTerminal;
 			foreach (var path in ResourceExtensions.EnumerateResourcePaths(module))
 			{
-				output.WriteLine(path);
+				output.WriteLine(ControlCharEscaping.EscapeControlCharsIfNeeded(path, escapeControlChars));
 			}
 			return 0;
 		}
@@ -595,7 +673,7 @@ namespace ICSharpCode.ILSpyCmd
 				Console.Error.WriteLine($"Resource '{resourceName}' not found.");
 				Console.Error.WriteLine("Available resources:");
 				foreach (var p in ResourceExtensions.EnumerateResourcePaths(module))
-					Console.Error.WriteLine("  " + p);
+					Console.Error.WriteLine("  " + ControlCharEscaping.EscapeControlCharsIfNeeded(p, StderrIsTerminal));
 				return ProgramExitCodes.EX_DATAERR;
 			}
 
@@ -671,8 +749,9 @@ namespace ICSharpCode.ILSpyCmd
 			// The type system resolves the selection; its module is the one the handles belong to.
 			CSharpDecompiler decompiler = GetDecompiler(assemblyFileName);
 			var module = decompiler.TypeSystem.MainModule.MetadataFile;
-			output.WriteLine($"// IL code: {module.Name}");
-			var disassembler = new ReflectionDisassembler(new PlainTextOutput(output), cancellationToken) {
+			var textOutput = new PlainTextOutput(output);
+			textOutput.WriteLine("// IL code: " + CommentUtilities.EscapeSingleLineCommentContent(module.Name));
+			var disassembler = new ReflectionDisassembler(textOutput, cancellationToken) {
 				DebugInfo = decompiler.DebugInfoProvider,
 				ShowSequencePoints = ShowILSequencePointsFlag,
 			};
@@ -689,20 +768,20 @@ namespace ICSharpCode.ILSpyCmd
 				// member is shown and why the output has to say so.
 				if (handles.Length > 1)
 				{
-					output.WriteLine($"// '{MemberIdString.Trim()}' names {handles.Length} members; all of them are shown below.");
+					textOutput.WriteLine($"// '{CommentUtilities.EscapeSingleLineCommentContent(MemberIdString.Trim())}' names {handles.Length} members; all of them are shown below.");
 					foreach (var member in handles)
 					{
-						output.WriteLine($"// {module.GetIdString(member)}");
+						textOutput.WriteLine("// " + CommentUtilities.EscapeSingleLineCommentContent(module.GetIdString(member)));
 					}
-					output.WriteLine();
+					textOutput.WriteLine();
 				}
 
 				bool first = true;
 				foreach (var member in handles)
 				{
 					if (!first)
-						output.WriteLine();
-					DisassembleEntity(disassembler, module, member, output);
+						textOutput.WriteLine();
+					DisassembleEntity(disassembler, module, member, textOutput);
 					first = false;
 				}
 				return 0;
@@ -727,7 +806,7 @@ namespace ICSharpCode.ILSpyCmd
 		/// Writes one entity the way the UI's IL view does: a property or event is followed by
 		/// its accessor methods, since the entity definition alone carries no code.
 		/// </summary>
-		static void DisassembleEntity(ReflectionDisassembler disassembler, MetadataFile module, EntityHandle handle, TextWriter output)
+		static void DisassembleEntity(ReflectionDisassembler disassembler, MetadataFile module, EntityHandle handle, ITextOutput output)
 		{
 			switch (handle.Kind)
 			{
@@ -935,10 +1014,10 @@ namespace ICSharpCode.ILSpyCmd
 			if (handles.Length > 1)
 			{
 				var metadataFile = decompiler.TypeSystem.MainModule.MetadataFile;
-				output.WriteLine($"// '{idOrToken.Trim()}' names {handles.Length} members; all of them are shown below.");
+				output.WriteLine($"// '{CommentUtilities.EscapeSingleLineCommentContent(idOrToken.Trim())}' names {handles.Length} members; all of them are shown below.");
 				foreach (var member in handles)
 				{
-					output.WriteLine($"// {metadataFile.GetIdString(member)}");
+					output.WriteLine("// " + CommentUtilities.EscapeSingleLineCommentContent(metadataFile.GetIdString(member)));
 				}
 				output.WriteLine();
 			}
@@ -1213,7 +1292,7 @@ namespace ICSharpCode.ILSpyCmd
 			if (matches.Count > 1)
 			{
 				error = $"The type name '{typeName}' is ambiguous between:{Environment.NewLine}"
-					+ string.Join(Environment.NewLine, matches.Select(t => "    " + t.FullTypeName.ReflectionName))
+					+ string.Join(Environment.NewLine, matches.Select(t => "    " + ControlCharEscaping.EscapeControlCharsIfNeeded(t.FullTypeName.ReflectionName, StderrIsTerminal)))
 					+ $"{Environment.NewLine}Specify the full reflection name (including the `n generic-arity suffix).";
 			}
 			return false;
@@ -1241,7 +1320,7 @@ namespace ICSharpCode.ILSpyCmd
 			if (suggestions.Count > 0)
 			{
 				message += $"{Environment.NewLine}Did you mean one of the following?{Environment.NewLine}"
-					+ string.Join(Environment.NewLine, suggestions.Select(n => "    " + n));
+					+ string.Join(Environment.NewLine, suggestions.Select(n => "    " + ControlCharEscaping.EscapeControlCharsIfNeeded(n, StderrIsTerminal)));
 			}
 			return message;
 		}

@@ -18,6 +18,7 @@
 
 using System;
 using System.IO;
+using System.Linq;
 using System.Text;
 
 using ICSharpCode.Decompiler.CSharp.Syntax;
@@ -90,58 +91,51 @@ namespace ICSharpCode.Decompiler.CSharp.OutputVisitor
 		}
 	}
 
-	internal static class CommentUtilities
+	/// <summary>
+	/// Escapes comment text that comes from metadata, so that it cannot end the comment early
+	/// and does not carry control characters that a terminal would act on.
+	/// </summary>
+	public static class CommentUtilities
 	{
-		static readonly char[] singleLineCharactersToEscape = { '\r', '\n', '\u0085', '\u2028', '\u2029', '\u001b' };
-
+		/// <summary>
+		/// Escapes the line terminators that end a single-line comment (CR, LF, NEL, U+2028, U+2029)
+		/// and every other control character except tab.
+		/// </summary>
 		public static string EscapeSingleLineCommentContent(string content)
 		{
-			int firstCharacterToEscape = content.IndexOfAny(singleLineCharactersToEscape);
-			if (firstCharacterToEscape < 0)
+			if (!content.Any(c => NeedsEscapeInSingleLineComment(c)))
 				return content;
 
 			var escapedContent = new StringBuilder(content.Length);
-			for (int i = 0; i < content.Length; i++)
+			foreach (char c in content)
 			{
-				switch (content[i])
-				{
-					case '\r':
-						escapedContent.Append("\\r");
-						break;
-					case '\n':
-						escapedContent.Append("\\n");
-						break;
-					case '\u0085':
-						escapedContent.Append("\\u0085");
-						break;
-					case '\u2028':
-						escapedContent.Append("\\u2028");
-						break;
-					case '\u2029':
-						escapedContent.Append("\\u2029");
-						break;
-					case '\u001b':
-						escapedContent.Append("\\u001b");
-						break;
-					default:
-						escapedContent.Append(content[i]);
-						break;
-				}
+				if (c == '\r')
+					escapedContent.Append("\\r");
+				else if (c == '\n')
+					escapedContent.Append("\\n");
+				else if (NeedsEscapeInSingleLineComment(c))
+					AppendUnicodeEscape(escapedContent, c);
+				else
+					escapedContent.Append(c);
 			}
 			return escapedContent.ToString();
 		}
 
+		/// <summary>
+		/// Escapes the "*/" delimiter that ends a block comment and every control character
+		/// except tab, CR and LF.
+		/// </summary>
 		public static string EscapeBlockCommentContent(string content)
 		{
-			if (content.IndexOf('\u001b') < 0 && content.IndexOf("*/", StringComparison.Ordinal) < 0)
+			if (!content.Any(c => NeedsEscapeInBlockComment(c)) && content.IndexOf("*/", StringComparison.Ordinal) < 0)
 				return content;
 
 			var escapedContent = new StringBuilder(content.Length);
 			for (int i = 0; i < content.Length; i++)
 			{
-				if (content[i] == '\u001b')
+				if (NeedsEscapeInBlockComment(content[i]))
 				{
-					escapedContent.Append("\\u001b");
+					AppendUnicodeEscape(escapedContent, content[i]);
 				}
 				else if (content[i] == '*' && i + 1 < content.Length && content[i + 1] == '/')
 				{
@@ -155,6 +149,15 @@ namespace ICSharpCode.Decompiler.CSharp.OutputVisitor
 			}
 			return escapedContent.ToString();
 		}
+
+		static bool NeedsEscapeInSingleLineComment(char c)
+			=> c is '\u2028' or '\u2029' || (char.IsControl(c) && c != '\t');
+
+		static bool NeedsEscapeInBlockComment(char c)
+			=> char.IsControl(c) && c is not ('\t' or '\r' or '\n');
+
+		static void AppendUnicodeEscape(StringBuilder builder, char c)
+			=> builder.Append("\\u").Append(((int)c).ToString("x4", System.Globalization.CultureInfo.InvariantCulture));
 	}
 
 	public interface ILocatable
