@@ -421,12 +421,26 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 				xml.WriteEndElement();
 			}
 
-			// include phase
+			// include phase. A converted .resx file comes in through the SDK's own **/*.resx
+			// glob, and its LogicalName is the only place the original resource name survives a
+			// file name that no longer maps back to it (generic designer resources, sanitized
+			// names). Removing the globbed copy first keeps the explicit item - metadata
+			// included - from becoming a duplicate item (NETSDK1022).
+			// include phase. A converted .resx file comes in through the SDK's own **/*.resx
+			// glob, and its LogicalName is the only place the original resource name survives a
+			// file name that no longer maps back to it (generic designer resources, sanitized
+			// names). Removing the globbed copy first keeps the explicit item - metadata
+			// included - from becoming a duplicate item (NETSDK1022).
+			foreach (var item in files.Where(t => t.ItemType == "EmbeddedResource")
+				.Where(t => Path.GetExtension(t.FileName).Equals(".resx", StringComparison.OrdinalIgnoreCase)))
+			{
+				xml.WriteStartElement("EmbeddedResource");
+				xml.WriteAttributeString("Remove", MSBuildEscaping.Escape(item.FileName));
+				xml.WriteEndElement();
+			}
+
 			foreach (var item in files.Where(t => t.ItemType == "EmbeddedResource"))
 			{
-				if (Path.GetExtension(item.FileName) == ".resx")
-					continue;
-
 				xml.WriteStartElement("EmbeddedResource");
 				xml.WriteAttributeString("Include", MSBuildEscaping.Escape(item.FileName));
 				if (item.AdditionalProperties != null)
