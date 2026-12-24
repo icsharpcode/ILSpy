@@ -16,6 +16,7 @@
 // OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
+using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -82,5 +83,20 @@ public class RunInNewTabTests
 		dock.Documents!.VisibleDockables!.OfType<ContentTabPage>()
 			.Any(t => t.Content is DecompilerTabPageModel d && d.Text != null && d.Text.Contains("complete"))
 			.Should().BeTrue("the finished op shows its report in its tab");
+	}
+
+	[AvaloniaTest]
+	public async Task A_Failed_Op_Shows_Its_Error_In_Its_Tab()
+	{
+		var (_, vm) = await TestHarness.BootAsync(3);
+		var dock = vm.DockWorkspace;
+
+		await dock.RunInNewTabAsync("Failing op",
+			_ => Task.FromException<AvaloniaEditTextOutput>(new InvalidOperationException("diagram exploded")));
+
+		var tab = dock.Documents!.VisibleDockables!.OfType<ContentTabPage>()
+			.Select(t => t.Content).OfType<DecompilerTabPageModel>().Single(d => d.Title == "Failing op");
+		tab.Text.Should().Contain("diagram exploded", "a failed op reports its error in its own tab instead of leaving it blank");
+		tab.Text.Should().Contain(nameof(InvalidOperationException), "the exception details stay available in the tab");
 	}
 }

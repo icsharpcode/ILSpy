@@ -147,13 +147,37 @@ namespace ICSharpCode.ILSpyCmd.Tests
 			Assert.That(twinIds.Distinct().Count(), Is.EqualTo(2));
 		}
 
-		static void CreateAssembly(string assemblyPath, string assemblyName)
+		[Test]
+		public async Task IndexerRelationLabelListsEveryParameter()
+		{
+			Directory.CreateDirectory(outputDirectory);
+			string assemblyPath = Path.Combine(outputDirectory, "Indexers.dll");
+			CreateAssembly(assemblyPath, "Indexers", """
+				public class Cell { }
+				public class Grid
+				{
+					public Cell this[int row, int column] => null;
+					public Cell this[string name] => null;
+				}
+				""");
+
+			var result = await RunAsync(assemblyPath, "--generate-diagrammer", "--generate-diagrammer-json-only", "-o", outputDirectory);
+
+			Assert.That(result.ExitCode, Is.EqualTo(0), result.Error);
+			using var bundle = JsonDocument.Parse(File.ReadAllText(Path.Combine(outputDirectory, "model.json")));
+			using var model = JsonDocument.Parse(bundle.RootElement.GetProperty("Model").GetString());
+			var grid = model.RootElement.GetProperty("TypesByNamespace").GetProperty("").GetProperty("Grid");
+			Assert.That(grid.GetProperty("HasOne").EnumerateObject().Select(pair => pair.Name),
+				Is.EquivalentTo(new[] { "Item[Int32 row, Int32 column]", "Item[String name]" }));
+		}
+
+		static void CreateAssembly(string assemblyPath, string assemblyName, string source = "public class TestType { }")
 		{
 			var references = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
 				.Split(Path.PathSeparator)
 				.Select(path => MetadataReference.CreateFromFile(path));
 			var compilation = CSharpCompilation.Create(assemblyName,
-				[CSharpSyntaxTree.ParseText("public class TestType { }")],
+				[CSharpSyntaxTree.ParseText(source)],
 				references,
 				new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary));
 			using var output = File.Create(assemblyPath);

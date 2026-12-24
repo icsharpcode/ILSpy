@@ -81,7 +81,7 @@ namespace ICSharpCode.ILSpyX.MermaidDiagrammer
 				string label = Escape(p.Name);
 
 				if (p.IsIndexer)
-					label += $"[{Escape(p.Parameters.Single().Type.Name)} {Escape(p.Parameters.Single().Name)}]";
+					label += $"[{p.Parameters.Select(parameter => $"{Escape(parameter.Type.Name)} {Escape(parameter.Name)}").Join(", ")}]";
 
 				if (type.TryGetNullableType(out var typeArg))
 				{
