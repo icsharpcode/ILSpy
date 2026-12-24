@@ -363,6 +363,7 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 			DecompilerTypeSystem ts = new DecompilerTypeSystem(module, AssemblyResolver, Settings);
 			TypeSystem = ts;
 			var missingFiles = new ConcurrentBag<string>();
+			var pdbSources = Settings.ProjectPdb != ProjectPdbMode.None ? new ConcurrentBag<DebugInfo.PdbSourceFile>() : null;
 			var workList = new HashSet<TypeDefinitionHandle>();
 			var processedTypes = new HashSet<TypeDefinitionHandle>();
 			ProcessFiles(files);
@@ -387,6 +388,18 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 			{
 				RecordError(ex as DecompilerException ?? new DecompilerException(module, "Error decompiling the module and assembly attributes", ex));
 				assemblyInfo = Enumerable.Empty<ProjectItemInfo>();
+			}
+
+			if (pdbSources != null && module is PEFile peFile && PortablePdbWriter.HasCodeViewDebugDirectoryEntry(peFile))
+			{
+				try
+				{
+					WritePdb(peFile, pdbSources.OrderBy(f => f.FileName, StringComparer.Ordinal));
+				}
+				catch (Exception ex) when (!(ex is OperationCanceledException))
+				{
+					RecordError(new DecompilerException(module, "Error writing PDB file", ex));
+				}
 			}
 
 			return files.Select(f => f.Key).Except(missingFiles, Platform.FileNameComparer)
@@ -465,8 +478,37 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 
 							// A member the output visitor cannot write is replaced by the error text
 							// rather than truncating the file where it failed.
-							var outputVisitor = new ErrorTolerantOutputVisitor(w, Settings.CSharpFormattingOptions);
-							syntaxTree.AcceptVisitor(outputVisitor);
+							ErrorTolerantOutputVisitor outputVisitor;
+							if (pdbSources == null)
+							{
+								outputVisitor = new ErrorTolerantOutputVisitor(w, Settings.CSharpFormattingOptions);
+								syntaxTree.AcceptVisitor(outputVisitor);
+							}
+							else
+							{
+								var sourceTextWriter = new StringWriter();
+								var locationWriter = TokenWriter.CreateWriterThatSetsLocationsInAST(sourceTextWriter, Settings.CSharpFormattingOptions.IndentationString);
+								outputVisitor = new ErrorTolerantOutputVisitor(locationWriter, Settings.CSharpFormattingOptions);
+								syntaxTree.AcceptVisitor(outputVisitor);
+
+								var sourceText = sourceTextWriter.ToString();
+								w.Write(sourceText);
+
+								// Remove failing nodes from the syntax tree used for PDB generation
+								foreach (var failedNode in outputVisitor.FailingNodes)
+								{
+									failedNode.Remove();
+								}
+
+								var fileName = file.Key;
+								if (Settings.ProjectPdb == ProjectPdbMode.ExternalSources)
+								{
+									fileName = Path.GetFullPath(Path.Combine(TargetDirectory, fileName));
+								}
+
+								pdbSources.Add(new DebugInfo.PdbSourceFile(decompiler, fileName, syntaxTree, sourceText));
+							}
+
 							foreach (var outputError in outputVisitor.Errors)
 							{
 								RecordError(new DecompilerException(module, $"Error writing '{file.Key}'", outputError));
@@ -507,6 +549,15 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 						Interlocked.Increment(ref progress.UnitsCompleted);
 						progressReporter?.Report(progress);
 					});
+			}
+		}
+
+		protected virtual void WritePdb(PEFile module, IEnumerable<PdbSourceFile> sourceFiles)
+		{
+			using (var pdbStream = new FileStream(Path.Combine(TargetDirectory, PathUtilities.CleanUpFileName(module.Name + ".pdb", ".pdb")), FileMode.Create, FileAccess.Write))
+			{
+				new PortablePdbWriter { EmbedSourceFiles = Settings.ProjectPdb == ProjectPdbMode.EmbeddedSources }
+					.WritePdb(module, sourceFiles, pdbStream);
 			}
 		}
 		#endregion
@@ -1056,5 +1107,14 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 			AdditionalProperties.AddRange(pairs);
 			return this;
 		}
+	}
+
+	public enum ProjectPdbMode
+	{
+		None,
+		/// <summary>The PDB references source files on disk by their absolute paths.</summary>
+		ExternalSources,
+		/// <summary>The PDB embeds its referenced sources files, and does not depend on other files on disk.</summary>
+		EmbeddedSources,
 	}
 }

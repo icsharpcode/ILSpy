@@ -562,6 +562,11 @@ namespace ICSharpCode.ILSpyCmd
 				};
 			}
 
+			if (CreateDebugInfoFlag)
+			{
+				decompilerSettings.ProjectPdb = ProjectPdbMode.ExternalSources;
+			}
+
 			if (DecompilerSettingOverrides is { Length: > 0 })
 			{
 				foreach (var entry in DecompilerSettingOverrides)
