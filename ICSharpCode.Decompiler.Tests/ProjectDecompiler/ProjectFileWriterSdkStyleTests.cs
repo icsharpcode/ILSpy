@@ -62,6 +62,50 @@ public sealed class ProjectFileWriterSdkStyleTests
 		}
 	}
 
+	/// <summary>
+	/// The SDK's default "**/*.resx" glob claims every converted .resx file, so its item carries
+	/// nothing the build could not derive from the path - except the LogicalName, the only place
+	/// the original resource name survives once the file name no longer maps back to it (the
+	/// designer resources of a generic form, a sanitized name). Skipping the item with the glob
+	/// drops that name (issue #4438), and including the item without removing the globbed copy
+	/// first duplicates the item so the project does not build at all (NETSDK1022). Files with
+	/// any other extension the glob does not claim, so they keep their items as they are.
+	/// </summary>
+	[Test]
+	public void ConvertedResxItemsKeepTheirLogicalName()
+	{
+		ProjectItemInfo[] files = [
+			new ProjectItemInfo("EmbeddedResource", "Ns.Form1.resx").With("LogicalName", "Ns.Form1`1.resources"),
+			new ProjectItemInfo("EmbeddedResource", "a_b.resx").With("LogicalName", "a+b.resources"),
+			// the converter always emits a lower-case extension, but hosts can write their own
+			// items and the glob is compared case-insensitively against them
+			new ProjectItemInfo("EmbeddedResource", "Weird.ResX").With("LogicalName", "w.resources"),
+			new ProjectItemInfo("EmbeddedResource", "images/logo.png").With("LogicalName", "images/logo.png"),
+		];
+
+		string project = WriteProjectFile(files);
+
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(project, Does.Contain(@"<EmbeddedResource Include=""Ns.Form1.resx"" LogicalName=""Ns.Form1`1.resources"" />"),
+				"the .resx item is listed with the original resource name as LogicalName");
+			Assert.That(project, Does.Contain(@"<EmbeddedResource Remove=""Ns.Form1.resx"" />"),
+				"the SDK's own **/*.resx glob would otherwise make the explicit item a duplicate");
+			Assert.That(project.IndexOf(@"<EmbeddedResource Remove=""Ns.Form1.resx""", StringComparison.Ordinal),
+				Is.LessThan(project.IndexOf(@"<EmbeddedResource Include=""Ns.Form1.resx""", StringComparison.Ordinal)),
+				"the remove has to precede the include, or it takes the include with it");
+			Assert.That(project, Does.Contain(@"<EmbeddedResource Include=""a_b.resx"" LogicalName=""a+b.resources"" />"),
+				"a sanitized file name pins its original name the same way");
+			Assert.That(project, Does.Contain(@"<EmbeddedResource Remove=""Weird.ResX"" />"),
+				"the glob matches the extension case-insensitively");
+			Assert.That(project, Does.Contain(@"<EmbeddedResource Include=""Weird.ResX"" LogicalName=""w.resources"" />"));
+			Assert.That(project, Does.Contain(@"<EmbeddedResource Include=""images/logo.png"" LogicalName=""images/logo.png"" />"),
+				"files the glob does not claim keep their items unchanged");
+			Assert.That(project, Does.Not.Contain(@"<EmbeddedResource Remove=""images/logo.png"""),
+				"files the glob does not claim need no removal");
+		}
+	}
+
 	static string WriteProjectFile(ProjectItemInfo[] files)
 	{
 		StringWriter output = new();

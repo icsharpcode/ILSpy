@@ -460,6 +460,55 @@ public sealed class WholeProjectDecompilerTests
 		}
 	}
 
+	/// <summary>
+	/// A decodable .resources file is exported as .resx, and the SDK-style project leaves that
+	/// file to the SDK's default "**/*.resx" glob. The glob names the rebuilt manifest resource
+	/// after the file path, which only matches the original name while the file name maps back
+	/// to it: the designer resources of a generic form keep their "`1" arity marker in the
+	/// resource name but not in the file name, and a sanitized name ("a+b.resources") ends up in
+	/// "a_b.resx". The item pins the original name in its LogicalName; dropping the item along
+	/// with the glob skip costs the name, and the rebuilt assembly embeds the resource under the
+	/// derived name (issue #4438).
+	/// </summary>
+	[TestCase("Ns.Form1`1.resources", "Ns.Form1.resx")]
+	[TestCase("a+b.resources", "a_b.resx")]
+	public void ConvertedResxCarriesTheOriginalResourceNameAsLogicalName(string resourceName, string fileName)
+	{
+		string targetDirectory = Path.Combine(Environment.CurrentDirectory, Path.GetRandomFileName());
+		Directory.CreateDirectory(targetDirectory);
+		try
+		{
+			WholeProjectDecompiler decompiler = new(new DecompilerSettings {
+				UseSdkStyleProjectFormat = true,
+			}, new UniversalAssemblyResolver(null, false, null), projectWriter: null,
+				assemblyReferenceClassifier: null, debugInfoProvider: null);
+
+			using var assembly = CreateAssemblyWithResources(() => "value", (resourceName, "key"));
+			decompiler.DecompileProject(new PEFile("Test.dll", assembly), targetDirectory);
+
+			string project = File.ReadAllText(Path.Combine(targetDirectory, "Test.csproj"));
+
+			// The exported project has to remove the globbed copy of the file and include it
+			// again with the metadata; include alone duplicates the item (NETSDK1022).
+			using (Assert.EnterMultipleScope())
+			{
+				Assert.That(File.Exists(Path.Combine(targetDirectory, fileName)), Is.True,
+					"the .resx file is written");
+				Assert.That(project, Does.Contain($@"LogicalName=""{MSBuildEscaping.EscapeItemMetadata(resourceName)}"""),
+					$"the .resx item has to pin the original resource name '{resourceName}' as LogicalName");
+				Assert.That(project, Does.Contain($@"<EmbeddedResource Remove=""{MSBuildEscaping.Escape(fileName)}"" />"),
+					"the globbed copy of the .resx file has to be removed so the explicit item does not duplicate it");
+				Assert.That(project.IndexOf(@"<EmbeddedResource Remove", StringComparison.Ordinal),
+					Is.LessThan(project.IndexOf(@"<EmbeddedResource Include", StringComparison.Ordinal)),
+					"the remove has to precede the include, or it takes the include with it");
+			}
+		}
+		finally
+		{
+			Directory.Delete(targetDirectory, recursive: true);
+		}
+	}
+
 	static ResourceDescription ContainerResource(string name, IEnumerable<string> entryNames)
 	{
 		MemoryStream contents = new();
