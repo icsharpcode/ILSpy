@@ -2338,7 +2338,7 @@ namespace ICSharpCode.Decompiler.Disassembler
 			}
 			var moduleDefinition = metadata.GetModuleDefinition();
 
-			output.WriteLine(".module {0}", metadata.GetString(moduleDefinition.Name));
+			output.WriteLine(".module {0}", DisassemblerHelpers.Escape(metadata.GetString(moduleDefinition.Name)));
 			if (!skipMVID)
 			{
 				output.WriteLine("// MVID: {0}", metadata.GetGuid(moduleDefinition.Mvid).ToString("B").ToUpperInvariant());
