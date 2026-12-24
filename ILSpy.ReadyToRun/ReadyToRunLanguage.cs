@@ -225,7 +225,7 @@ namespace ICSharpCode.ILSpy.ReadyToRun
 								file = ((IlSpyAssemblyMetadata)readyToRunMethod.ComponentReader).Module;
 							}
 
-							new ReadyToRunDisassembler(output, disassemblingReader, runtimeFunction, settingsService).Disassemble(file, bitness, (ulong)runtimeFunction.StartAddress, showMetadataTokens, showMetadataTokensInBase10);
+							new ReadyToRunDisassembler(output, disassemblingReader, runtimeFunction, settingsService, cacheEntry.resolver.GetModule).Disassemble(file, bitness, (ulong)runtimeFunction.StartAddress, showMetadataTokens, showMetadataTokensInBase10);
 						}
 					}
 				}
@@ -259,7 +259,8 @@ namespace ICSharpCode.ILSpy.ReadyToRun
 						else
 						{
 							ReadOnlyMemory<byte> content = module.Reader.GetEntireImage().GetContent().AsMemory();
-							result.readyToRunReader = new ReadyToRunReader(new ReadyToRunAssemblyResolver(assembly), new StandaloneAssemblyMetadata(module.Reader), module.Reader, module.FileName, content);
+							result.resolver = new ReadyToRunAssemblyResolver(assembly);
+							result.readyToRunReader = new ReadyToRunReader(result.resolver, result.resolver.GetAssemblyMetadata(module), module.Reader, module.FileName, content);
 							if (result.readyToRunReader.Machine != Machine.Amd64 && result.readyToRunReader.Machine != Machine.I386)
 							{
 								result.failureReason = $"Architecture {result.readyToRunReader.Machine} is not currently supported.";
@@ -282,7 +283,7 @@ namespace ICSharpCode.ILSpy.ReadyToRun
 								else
 								{
 									ReadOnlyMemory<byte> compositeContent = compositeFile.Reader.GetEntireImage().GetContent().AsMemory();
-									result.compositeReadyToRunReader = new ReadyToRunReader(new ReadyToRunAssemblyResolver(assembly), compositeFile.FileName, compositeContent);
+									result.compositeReadyToRunReader = new ReadyToRunReader(result.resolver, compositeFile.FileName, compositeContent);
 								}
 
 							}
@@ -302,6 +303,7 @@ namespace ICSharpCode.ILSpy.ReadyToRun
 		{
 			private LoadedAssembly loadedAssembly;
 			private Decompiler.Metadata.IAssemblyResolver assemblyResolver;
+			private readonly Dictionary<MetadataReader, PEFile> modules = new();
 
 			public ReadyToRunAssemblyResolver(LoadedAssembly loadedAssembly)
 			{
@@ -327,7 +329,12 @@ namespace ICSharpCode.ILSpy.ReadyToRun
 					?? assemblyResolver.ResolveModule(mainModule, simpleName));
 			}
 
-			private IAssemblyMetadata GetAssemblyMetadata(MetadataFile module)
+			public PEFile GetModule(MetadataReader reader)
+			{
+				return reader != null && modules.TryGetValue(reader, out var module) ? module : null;
+			}
+
+			public IAssemblyMetadata GetAssemblyMetadata(MetadataFile module)
 			{
 				if (module is not PEFile peFile || peFile.Reader == null)
 				{
@@ -335,7 +342,9 @@ namespace ICSharpCode.ILSpy.ReadyToRun
 				}
 				else
 				{
-					return new IlSpyAssemblyMetadata(peFile);
+					var metadata = new IlSpyAssemblyMetadata(peFile);
+					modules.TryAdd(metadata.MetadataReader, peFile);
+					return metadata;
 				}
 			}
 		}
@@ -352,6 +361,7 @@ namespace ICSharpCode.ILSpy.ReadyToRun
 
 		private class ReadyToRunReaderCacheEntry
 		{
+			public ReadyToRunAssemblyResolver resolver;
 			public ReadyToRunReader readyToRunReader;
 			public ReadyToRunReader compositeReadyToRunReader;
 			public string failureReason;

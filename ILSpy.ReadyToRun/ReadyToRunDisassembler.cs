@@ -18,7 +18,9 @@
 
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Diagnostics;
+using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 
 using Iced.Intel;
@@ -32,6 +34,8 @@ using ILCompiler.Reflection.ReadyToRun.Amd64;
 
 using ICSharpCode.ILSpy;
 
+using Internal.ReadyToRunConstants;
+
 namespace ICSharpCode.ILSpy.ReadyToRun
 {
 	internal class ReadyToRunDisassembler
@@ -40,17 +44,21 @@ namespace ICSharpCode.ILSpy.ReadyToRun
 		private readonly ReadyToRunReader reader;
 		private readonly RuntimeFunction runtimeFunction;
 		private readonly SettingsService settingsService;
+		private readonly Func<MetadataReader, PEFile> getModule;
+		private int bitness;
 
-		public ReadyToRunDisassembler(ITextOutput output, ReadyToRunReader reader, RuntimeFunction runtimeFunction, SettingsService settingsService)
+		public ReadyToRunDisassembler(ITextOutput output, ReadyToRunReader reader, RuntimeFunction runtimeFunction, SettingsService settingsService, Func<MetadataReader, PEFile> getModule)
 		{
 			this.output = output;
 			this.reader = reader;
 			this.runtimeFunction = runtimeFunction;
 			this.settingsService = settingsService;
+			this.getModule = getModule;
 		}
 
 		public void Disassemble(PEFile currentFile, int bitness, ulong address, bool showMetadataTokens, bool showMetadataTokensInBase10)
 		{
+			this.bitness = bitness;
 			ReadyToRunMethod readyToRunMethod = runtimeFunction.Method;
 			WriteCommentLine(readyToRunMethod.SignatureString);
 
@@ -129,6 +137,7 @@ namespace ICSharpCode.ILSpy.ReadyToRun
 				}
 			}
 
+			var registerTracker = new ImportCellRegisterTracker(this, instructions);
 			foreach (var instr in instructions)
 			{
 				int byteBaseIndex = (int)(instr.IP - address);
@@ -171,7 +180,7 @@ namespace ICSharpCode.ILSpy.ReadyToRun
 				output.Write(tempOutput.ToStringAndReset());
 				DecorateUnwindInfo(unwindInfo, baseInstrIP, instr);
 				DecorateDebugInfo(instr, debugInfo, baseInstrIP);
-				DecorateCallSite(currentFile, showMetadataTokens, showMetadataTokensInBase10, instr);
+				DecorateImportCell(showMetadataTokens, showMetadataTokensInBase10, instr, registerTracker);
 				output.WriteLine();
 			}
 			output.WriteLine();
@@ -457,53 +466,229 @@ namespace ICSharpCode.ILSpy.ReadyToRun
 			}
 		}
 
-		private void DecorateCallSite(PEFile currentFile, bool showMetadataTokens, bool showMetadataTokensInBase10, Instruction instr)
+		private void DecorateImportCell(bool showMetadataTokens, bool showMetadataTokensInBase10, Instruction instr, ImportCellRegisterTracker registerTracker)
 		{
-			if (instr.IsCallNearIndirect)
+			registerTracker.BeginInstruction(instr);
+			int? directCell = GetDirectImportCell(instr);
+			int? importCell = directCell ?? registerTracker.GetCellCalledThroughRegister(instr);
+			registerTracker.EndInstruction(instr, directCell);
+			if (importCell is not int importCellAddress)
+				return;
+
+			ReadyToRunSignature signature = reader.ImportSignatures[importCellAddress];
+			output.Write(" ; ");
+			string text = signature.ToString(new SignatureFormattingOptions());
+			if (TryGetNavigationTarget(importCellAddress, out var target) && getModule(target.Reader) is PEFile targetModule)
 			{
-				int importCellAddress = (int)instr.IPRelativeMemoryAddress;
-				if (reader.ImportSignatures.ContainsKey(importCellAddress))
+				if (showMetadataTokens)
 				{
-					output.Write(" ; ");
-					ReadyToRunSignature signature = reader.ImportSignatures[importCellAddress];
-					switch (signature)
+					int token = MetadataTokens.GetToken(target.Handle);
+					string tokenText = showMetadataTokensInBase10 ? token.ToString() : token.ToString("X8");
+					output.WriteReference(targetModule, target.Handle, $"({tokenText}) ", "metadata");
+				}
+				output.WriteReference(targetModule, target.Handle, text);
+			}
+			else
+			{
+				output.Write(text);
+			}
+		}
+
+		/// <summary>
+		/// Returns the import cell RVA addressed by the memory operand of the instruction, if any.
+		/// x64 code addresses cells RIP-relative; x86 code addresses them by absolute address
+		/// relative to the preferred image base.
+		/// </summary>
+		private int? GetDirectImportCell(in Instruction instr)
+		{
+			long rva;
+			if (instr.IsIPRelativeMemoryOperand)
+			{
+				rva = (long)instr.IPRelativeMemoryAddress;
+			}
+			else if (bitness == 32 && HasMemoryOperand(instr) && instr.MemoryBase == Register.None && instr.MemoryIndex == Register.None)
+			{
+				rva = (long)instr.MemoryDisplacement32 - (long)reader.ImageBase;
+			}
+			else
+			{
+				return null;
+			}
+			if (rva < 0 || rva > int.MaxValue || !reader.ImportSignatures.ContainsKey((int)rva))
+				return null;
+			return (int)rva;
+		}
+
+		private static bool HasMemoryOperand(in Instruction instr)
+		{
+			for (int i = 0; i < instr.OpCount; i++)
+			{
+				if (instr.GetOpKind(i) == OpKind.Memory)
+					return true;
+			}
+			return false;
+		}
+
+		/// <summary>
+		/// Tracks registers that hold the address or the contents of an import cell, so that a call or
+		/// jump through such a register can be attributed to the cell. Only straight-line code is
+		/// considered: knowledge is discarded when the register is written, after any instruction that
+		/// transfers control, and at any branch target within the method.
+		/// </summary>
+		private sealed class ImportCellRegisterTracker
+		{
+			private readonly ReadyToRunDisassembler disassembler;
+			private readonly HashSet<ulong> branchTargets = new();
+			private readonly Dictionary<Register, (int Cell, bool HoldsContents)> registers = new();
+			private readonly InstructionInfoFactory infoFactory = new();
+
+			public ImportCellRegisterTracker(ReadyToRunDisassembler disassembler, InstructionList instructions)
+			{
+				this.disassembler = disassembler;
+				foreach (var instr in instructions)
+				{
+					switch (instr.Op0Kind)
 					{
-						case MethodDefEntrySignature methodDefSignature:
-							var methodDefToken = MetadataTokens.EntityHandle(unchecked((int)methodDefSignature.MethodDefToken));
-							if (showMetadataTokens)
-							{
-								if (showMetadataTokensInBase10)
-								{
-									output.WriteReference(currentFile, methodDefToken, $"({MetadataTokens.GetToken(methodDefToken)}) ", "metadata");
-								}
-								else
-								{
-									output.WriteReference(currentFile, methodDefToken, $"({MetadataTokens.GetToken(methodDefToken):X8}) ", "metadata");
-								}
-							}
-							methodDefToken.WriteTo(currentFile, output, default);
-							break;
-						case MethodRefEntrySignature methodRefSignature:
-							var methodRefToken = MetadataTokens.EntityHandle(unchecked((int)methodRefSignature.MethodRefToken));
-							if (showMetadataTokens)
-							{
-								if (showMetadataTokensInBase10)
-								{
-									output.WriteReference(currentFile, methodRefToken, $"({MetadataTokens.GetToken(methodRefToken)}) ", "metadata");
-								}
-								else
-								{
-									output.WriteReference(currentFile, methodRefToken, $"({MetadataTokens.GetToken(methodRefToken):X8}) ", "metadata");
-								}
-							}
-							methodRefToken.WriteTo(currentFile, output, default);
-							break;
-						default:
-							output.Write(reader.ImportSignatures[importCellAddress].ToString(new SignatureFormattingOptions()));
+						case OpKind.NearBranch16:
+						case OpKind.NearBranch32:
+						case OpKind.NearBranch64:
+							branchTargets.Add(instr.NearBranchTarget);
 							break;
 					}
 				}
 			}
+
+			public void BeginInstruction(in Instruction instr)
+			{
+				if (branchTargets.Contains(instr.IP))
+					registers.Clear();
+			}
+
+			/// <summary>
+			/// Returns the import cell an indirect call or jump goes through, when the operand is
+			/// either <c>[reg]</c> with reg holding the cell address, or <c>reg</c> with reg holding the
+			/// cell contents. For an <c>IndirectPInvokeTarget</c> cell, which holds the address of the
+			/// target pointer, <c>[reg]</c> with reg holding the cell contents is accepted as well.
+			/// </summary>
+			public int? GetCellCalledThroughRegister(in Instruction instr)
+			{
+				if (instr.FlowControl is not (FlowControl.IndirectCall or FlowControl.IndirectBranch))
+					return null;
+				if (instr.Op0Kind == OpKind.Register)
+				{
+					if (registers.TryGetValue(instr.Op0Register, out var value) && value.HoldsContents)
+						return value.Cell;
+				}
+				else if (instr.Op0Kind == OpKind.Memory && instr.MemoryIndex == Register.None && instr.MemoryDisplacement64 == 0
+					&& registers.TryGetValue(instr.MemoryBase, out var value))
+				{
+					if (!value.HoldsContents)
+						return value.Cell;
+					if (disassembler.reader.ImportSignatures[value.Cell].FixupKind == ReadyToRunFixupKind.IndirectPInvokeTarget)
+						return value.Cell;
+				}
+				return null;
+			}
+
+			public void EndInstruction(in Instruction instr, int? directCell)
+			{
+				if (instr.FlowControl != FlowControl.Next)
+				{
+					registers.Clear();
+					return;
+				}
+				foreach (var used in infoFactory.GetInfo(instr).GetUsedRegisters())
+				{
+					if (used.Access is OpAccess.Write or OpAccess.CondWrite or OpAccess.ReadWrite or OpAccess.ReadCondWrite)
+						registers.Remove(GetFullRegister(used.Register));
+				}
+				if (directCell is int cell && instr.Op0Kind == OpKind.Register && instr.Op0Register == GetFullRegister(instr.Op0Register))
+				{
+					if (instr.Mnemonic == Mnemonic.Lea)
+						registers[instr.Op0Register] = (cell, false);
+					else if (instr.Mnemonic == Mnemonic.Mov && instr.Op1Kind == OpKind.Memory)
+						registers[instr.Op0Register] = (cell, true);
+				}
+			}
+
+			private Register GetFullRegister(Register register)
+			{
+				return disassembler.bitness == 64 ? register.GetFullRegister() : register.GetFullRegister32();
+			}
+		}
+
+		private bool TryGetNavigationTarget(int importCellAddress, out MetadataTarget target)
+		{
+			try
+			{
+				if (reader.TryGetImportSignature(importCellAddress, MetadataTargetProvider.Instance, null, out var decoded))
+				{
+					target = GetNavigationTarget(decoded);
+					return !target.IsNil;
+				}
+			}
+			catch (Exception ex) when (ex is BadImageFormatException or NotImplementedException)
+			{
+			}
+			target = default;
+			return false;
+		}
+
+		/// <summary>
+		/// Picks the entity the signature names: the method if any, then the field, then the type.
+		/// Dictionary lookups navigate to what the nested signature names.
+		/// </summary>
+		private static MetadataTarget GetNavigationTarget(ReadyToRunImportSignature<MetadataTarget, MetadataTarget, MetadataTarget> signature)
+		{
+			if (signature.Inner != null && GetNavigationTarget(signature.Inner) is { IsNil: false } inner)
+				return inner;
+			if (signature.HasMethod && !signature.Method.IsNil)
+				return signature.Method;
+			if (signature.HasField && !signature.Field.IsNil)
+				return signature.Field;
+			if (signature.HasType)
+				return signature.Type;
+			return default;
+		}
+
+		/// <summary>
+		/// A metadata entity named by a signature. Constructed types (instantiations, arrays, pointers)
+		/// collapse to their definition or element type; types with no metadata row are nil.
+		/// </summary>
+		private readonly record struct MetadataTarget(MetadataReader Reader, EntityHandle Handle)
+		{
+			public bool IsNil => Reader == null || Handle.IsNil;
+		}
+
+		private sealed class MetadataTargetProvider : IR2RSignatureTypeProvider<MetadataTarget, MetadataTarget, MetadataTarget, object>
+		{
+			public static readonly MetadataTargetProvider Instance = new();
+
+			public MetadataTarget GetCanonType() => default;
+			public MetadataTarget GetPrimitiveType(PrimitiveTypeCode typeCode) => default;
+			public MetadataTarget GetTypeFromDefinition(MetadataReader reader, TypeDefinitionHandle handle, byte rawTypeKind) => new(reader, handle);
+			public MetadataTarget GetTypeFromReference(MetadataReader reader, TypeReferenceHandle handle, byte rawTypeKind) => new(reader, handle);
+			public MetadataTarget GetTypeFromSpecification(MetadataReader reader, object genericContext, TypeSpecificationHandle handle, byte rawTypeKind)
+				=> reader.GetTypeSpecification(handle).DecodeSignature(this, genericContext);
+			public MetadataTarget GetSZArrayType(MetadataTarget elementType) => elementType;
+			public MetadataTarget GetArrayType(MetadataTarget elementType, ArrayShape shape) => elementType;
+			public MetadataTarget GetByReferenceType(MetadataTarget elementType) => elementType;
+			public MetadataTarget GetPointerType(MetadataTarget elementType) => elementType;
+			public MetadataTarget GetPinnedType(MetadataTarget elementType) => elementType;
+			public MetadataTarget GetModifiedType(MetadataTarget modifier, MetadataTarget unmodifiedType, bool isRequired) => unmodifiedType;
+			public MetadataTarget GetGenericInstantiation(MetadataTarget genericType, ImmutableArray<MetadataTarget> typeArguments) => genericType;
+			public MetadataTarget GetGenericMethodParameter(object genericContext, int index) => default;
+			public MetadataTarget GetGenericTypeParameter(object genericContext, int index) => default;
+			public MetadataTarget GetFunctionPointerType(MethodSignature<MetadataTarget> signature) => default;
+
+			public MetadataTarget GetMethodFromMethodDef(MetadataReader reader, MethodDefinitionHandle handle, MetadataTarget owningTypeOverride) => new(reader, handle);
+			public MetadataTarget GetMethodFromMemberRef(MetadataReader reader, MemberReferenceHandle handle, MetadataTarget owningTypeOverride) => new(reader, handle);
+			public MetadataTarget GetInstantiatedMethod(MetadataTarget method, ImmutableArray<MetadataTarget> instantiation) => method;
+			public MetadataTarget GetConstrainedMethod(MetadataTarget method, MetadataTarget constraint) => method;
+			public MetadataTarget GetMethodWithFlags(ReadyToRunMethodSigFlags flags, MetadataTarget method) => method;
+
+			public MetadataTarget GetFieldFromFieldDef(MetadataReader reader, FieldDefinitionHandle handle, MetadataTarget owningTypeOverride) => new(reader, handle);
+			public MetadataTarget GetFieldFromMemberRef(MetadataReader reader, MemberReferenceHandle handle, MetadataTarget owningTypeOverride) => new(reader, handle);
 		}
 	}
 }
