@@ -1207,6 +1207,10 @@ namespace ICSharpCode.ILSpy.Docking
 			{
 				content.ShowText(CreateCancelledOutput(title));
 			}
+			catch (Exception ex)
+			{
+				content.ShowText(CreateFailedOutput(title, ex));
+			}
 		}
 
 		/// <summary>
@@ -1236,6 +1240,10 @@ namespace ICSharpCode.ILSpy.Docking
 			{
 				content.ShowText(CreateCancelledOutput(title));
 			}
+			catch (Exception ex)
+			{
+				content.ShowText(CreateFailedOutput(title, ex));
+			}
 		}
 
 		/// <summary>
@@ -1248,6 +1256,20 @@ namespace ICSharpCode.ILSpy.Docking
 			var output = new TextView.AvaloniaEditTextOutput { Title = title };
 			output.Write(ICSharpCode.ILSpy.Properties.Resources.OperationWasCancelled);
 			output.WriteLine();
+			return output;
+		}
+
+		/// <summary>
+		/// Builds the report shown in a frozen operation tab when its work throws: the tab keeps its
+		/// title and shows the error message, with the full exception in a collapsed fold, so the
+		/// tab is not left blank.
+		/// </summary>
+		static TextView.AvaloniaEditTextOutput CreateFailedOutput(string title, Exception ex)
+		{
+			var output = new TextView.AvaloniaEditTextOutput { Title = title };
+			output.Write(string.Format(ICSharpCode.ILSpy.Properties.Resources.OperationFailed, ex.Message));
+			output.WriteLine();
+			output.WriteExceptionDetails(ex);
 			return output;
 		}
 

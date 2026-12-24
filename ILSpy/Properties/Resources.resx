@@ -991,6 +991,9 @@ Please disable all filters that might hide the item (i.e. activate "View &gt; Sh
   <data name="OpenListDialog__Open" xml:space="preserve">
     <value>_Open</value>
   </data>
+  <data name="OperationFailed" xml:space="preserve">
+    <value>Operation failed: {0}</value>
+  </data>
   <data name="OperationWasCancelled" xml:space="preserve">
     <value>Operation was cancelled.</value>
   </data>
