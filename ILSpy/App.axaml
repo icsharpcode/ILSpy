@@ -398,6 +398,12 @@
         <Style Selector="dockControls|DocumentTabStripItem:selected:not(:active), dockControls|ToolTabStripItem:selected:not(:active)">
             <Setter Property="Background" Value="{DynamicResource ILSpy.DockTabItemSelectedBackground}" />
         </Style>
+        <!-- The Dock theme gives a hovered selected document tab the accent foreground, which is
+             only readable on the accent fill of the active tab. Keep the normal foreground on the
+             seam fill. -->
+        <Style Selector="dockControls|DocumentTabStripItem:selected:not(:active)">
+            <Setter Property="Foreground" Value="{DynamicResource ILSpy.DockTabItemForeground}" />
+        </Style>
         <!-- Active (focused-dock) selected DOCUMENT tab: the blue accent fill. Tool panes are split
              out below so they stay neutral. -->
         <Style Selector="dockControls|DocumentTabStripItem:selected:active">
