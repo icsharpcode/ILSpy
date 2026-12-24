@@ -115,8 +115,9 @@ namespace ICSharpCode.ILSpyX
 		{
 			Debug.WriteLine($"LoadedPackage.FromZipFile({file})");
 			using var archive = ZipFile.OpenRead(file);
+			var reader = new ZipFileReader(file);
 			var package = new LoadedPackage(PackageKind.Zip,
-				archive.Entries.Select(entry => new ZipFileEntry(file, entry)));
+				archive.Entries.Select(entry => new ZipFileEntry(file, reader, entry)));
 			ILSpyXEventSource.Log.PackageOpened(file, "zip", package.Entries.Count);
 			return package;
 		}
@@ -187,14 +188,18 @@ namespace ICSharpCode.ILSpyX
 		sealed class ZipFileEntry : PackageEntry
 		{
 			readonly string zipFile;
+			readonly ZipFileReader reader;
+			readonly long length;
 			public override string Name { get; }
 			public override string PackageQualifiedFileName => $"zip://{zipFile};{Name}";
 
 			public override string FullName => Name;
 
-			public ZipFileEntry(string zipFile, ZipArchiveEntry entry)
+			public ZipFileEntry(string zipFile, ZipFileReader reader, ZipArchiveEntry entry)
 			{
 				this.zipFile = zipFile;
+				this.reader = reader;
+				this.length = entry.Length;
 				this.Name = entry.FullName;
 			}
 
@@ -203,16 +208,9 @@ namespace ICSharpCode.ILSpyX
 				Debug.WriteLine("Decompress " + Name);
 				bool trace = ILSpyXEventSource.Log.IsPackageExtractionTracingEnabled();
 				long traceStart = trace ? Stopwatch.GetTimestamp() : 0;
-				using var archive = ZipFile.OpenRead(zipFile);
-				var entry = archive.GetEntry(Name);
-				if (entry == null)
+				var memoryStream = reader.TryRead(Name);
+				if (memoryStream == null)
 					return null;
-				var memoryStream = new MemoryStream();
-				using (var s = entry.Open())
-				{
-					s.CopyTo(memoryStream);
-				}
-				memoryStream.Position = 0;
 				if (trace)
 					ILSpyXEventSource.Log.PackageEntryExtracted(Name, memoryStream.Length, ILSpyXEventSource.ElapsedMilliseconds(traceStart));
 				return memoryStream;
@@ -220,13 +218,123 @@ namespace ICSharpCode.ILSpyX
 
 			public override long? TryGetLength()
 			{
-				Debug.WriteLine("TryGetLength " + Name);
-				using var archive = ZipFile.OpenRead(zipFile);
-				var entry = archive.GetEntry(Name);
-				if (entry == null)
-					return null;
-				return entry.Length;
+				return length;
 			}
+		}
+
+		sealed class ZipFileReader
+		{
+			readonly string zipFile;
+			readonly Stack<ParsedZipFile> idle = new Stack<ParsedZipFile>();
+			int activeReads;
+
+			public ZipFileReader(string zipFile)
+			{
+				this.zipFile = zipFile;
+			}
+
+			public MemoryStream? TryRead(string entryName)
+			{
+				ParsedZipFile? parsed;
+				ParsedZipFile? reusable = null;
+				lock (idle)
+				{
+					activeReads++;
+					idle.TryPop(out parsed);
+				}
+				try
+				{
+					using var file = File.OpenRead(zipFile);
+					if (parsed == null || !parsed.IsCurrent(file))
+					{
+						parsed?.Dispose();
+						parsed = new ParsedZipFile(file);
+					}
+					var content = parsed.TryRead(file, entryName);
+					reusable = parsed;
+					return content;
+				}
+				finally
+				{
+					lock (idle)
+					{
+						activeReads--;
+						if (reusable != null)
+							idle.Push(reusable);
+						else
+							parsed?.Dispose();
+						while (activeReads == 0 && idle.Count > 1)
+							idle.Pop().Dispose();
+					}
+				}
+			}
+		}
+
+		sealed class ParsedZipFile : IDisposable
+		{
+			readonly long length;
+			readonly DateTime lastWriteTimeUtc;
+			readonly DetachableStream stream;
+			readonly ZipArchive archive;
+
+			public ParsedZipFile(FileStream file)
+			{
+				this.length = file.Length;
+				this.lastWriteTimeUtc = File.GetLastWriteTimeUtc(file.SafeFileHandle);
+				this.stream = new DetachableStream { Inner = file };
+				this.archive = new ZipArchive(stream, ZipArchiveMode.Read);
+			}
+
+			public bool IsCurrent(FileStream file)
+			{
+				return file.Length == length && File.GetLastWriteTimeUtc(file.SafeFileHandle) == lastWriteTimeUtc;
+			}
+
+			public MemoryStream? TryRead(FileStream file, string entryName)
+			{
+				stream.Inner = file;
+				try
+				{
+					var entry = archive.GetEntry(entryName);
+					if (entry == null)
+						return null;
+					var memoryStream = new MemoryStream();
+					using (var s = entry.Open())
+					{
+						s.CopyTo(memoryStream);
+					}
+					memoryStream.Position = 0;
+					return memoryStream;
+				}
+				finally
+				{
+					stream.Inner = Stream.Null;
+				}
+			}
+
+			public void Dispose()
+			{
+				archive.Dispose();
+				stream.Dispose();
+			}
+		}
+
+		sealed class DetachableStream : Stream
+		{
+			public Stream Inner { get; set; } = Stream.Null;
+
+			public override bool CanRead => true;
+			public override bool CanSeek => true;
+			public override bool CanWrite => false;
+			public override long Length => Inner.Length;
+			public override long Position { get => Inner.Position; set => Inner.Position = value; }
+
+			public override int Read(byte[] buffer, int offset, int count) => Inner.Read(buffer, offset, count);
+			public override int Read(Span<byte> buffer) => Inner.Read(buffer);
+			public override long Seek(long offset, SeekOrigin origin) => Inner.Seek(offset, origin);
+			public override void Flush() { }
+			public override void SetLength(long value) => throw new NotSupportedException();
+			public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
 		}
 
 		sealed class BundleEntry : PackageEntry
