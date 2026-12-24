@@ -427,7 +427,7 @@ namespace ICSharpCode.ILSpy.Metadata
 		static DataGridTemplateColumn BuildTokenColumn(PropertyInfo prop, ColumnInfoAttribute? info)
 		{
 			var format = info?.Format;
-			var template = new FuncDataTemplate<object>((row, _) => {
+			var template = new FuncDataTemplate<object>((_, _) => {
 				var btn = new Button {
 					Background = Brushes.Transparent,
 					BorderThickness = default,
@@ -435,14 +435,18 @@ namespace ICSharpCode.ILSpy.Metadata
 					HorizontalAlignment = HorizontalAlignment.Left,
 					VerticalAlignment = VerticalAlignment.Center,
 					Cursor = new global::Avalonia.Input.Cursor(global::Avalonia.Input.StandardCursorType.Hand),
-					Content = FormatTokenValue(row, prop, format),
 					// Token cells are links. The colour comes from the "Button.link" styles in
 					// App.axaml rather than a local Foreground, so the selected row's white
 					// override still wins over it -- neither link colour reads on the accent fill.
 					Classes = { "link" },
 				};
+				btn.Bind(ContentControl.ContentProperty, new Binding(prop.Name) {
+					Mode = BindingMode.OneWay,
+					Converter = new TokenValueConverter(format),
+				});
 				btn.Click += (_, _) => {
-					if (btn.FindAncestorOfType<Views.MetadataTablePage>()?.DataContext is MetadataTablePageModel page)
+					if (btn.DataContext is { } row
+						&& btn.FindAncestorOfType<Views.MetadataTablePage>()?.DataContext is MetadataTablePageModel page)
 						page.RaiseNavigateToCell(row, prop.Name);
 				};
 				return btn;
@@ -454,9 +458,8 @@ namespace ICSharpCode.ILSpy.Metadata
 			};
 		}
 
-		static string FormatTokenValue(object row, PropertyInfo prop, string? format)
+		static string FormatTokenValue(object? value, string? format)
 		{
-			var value = prop.GetValue(row);
 			if (value is null)
 				return string.Empty;
 			if (value is Enum enumValue)
@@ -464,6 +467,22 @@ namespace ICSharpCode.ILSpy.Metadata
 			if (!string.IsNullOrEmpty(format) && value is IFormattable formattable)
 				return formattable.ToString(format, CultureInfo.InvariantCulture);
 			return value.ToString() ?? string.Empty;
+		}
+
+		sealed class TokenValueConverter : IValueConverter
+		{
+			readonly string? format;
+
+			public TokenValueConverter(string? format)
+			{
+				this.format = format;
+			}
+
+			public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+				=> FormatTokenValue(value, format);
+
+			public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+				=> throw new NotSupportedException();
 		}
 
 		sealed record ColumnDescriptor(PropertyInfo Property, ColumnInfoAttribute? Info)

@@ -28,6 +28,7 @@ using AwesomeAssertions;
 
 using ICSharpCode.ILSpy.Metadata;
 using ICSharpCode.ILSpy.ViewModels;
+using ICSharpCode.ILSpy.Views;
 
 using NUnit.Framework;
 
@@ -130,6 +131,36 @@ public class MetadataColumnBuilderTests
 		columns[0].Should().BeOfType<DataGridTextColumn>("RID has no [ColumnInfo]");
 		columns[1].Should().BeOfType<DataGridTemplateColumn>("Method is Kind=Token");
 		columns[2].Should().BeOfType<DataGridTextColumn>("Name has no [ColumnInfo]");
+	}
+
+	[AvaloniaTest]
+	public void Token_Cell_Updates_When_Its_Template_Is_Reused_For_Another_Row()
+	{
+		var columns = MetadataColumnBuilder.For<SampleEntryWithToken>();
+		var template = ((DataGridTemplateColumn)columns[1]).CellTemplate!;
+		var first = new SampleEntryWithToken { RID = 1, Method = 0x06000001 };
+		var second = new SampleEntryWithToken { RID = 2, Method = 0x06000002 };
+		var button = (Button)template.Build(first)!;
+		button.DataContext = first;
+		var model = new MetadataTablePageModel();
+		var page = new MetadataTablePage { DataContext = model };
+		page.Content = button;
+		var window = new Window { Content = page, Width = 200, Height = 100 };
+		window.Show();
+		Dispatcher.UIThread.RunJobs();
+
+		button.Content.Should().Be("06000001");
+
+		MetadataCellNavigationEventArgs? navigation = null;
+		model.NavigateToCellRequested += args => navigation = args;
+		button.DataContext = second;
+		Dispatcher.UIThread.RunJobs();
+
+		button.Content.Should().Be("06000002");
+		button.RaiseEvent(new global::Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+		navigation.Should().NotBeNull();
+		navigation!.Row.Should().BeSameAs(second);
+		navigation.ColumnName.Should().Be("Method");
 	}
 
 	[AvaloniaTest]
