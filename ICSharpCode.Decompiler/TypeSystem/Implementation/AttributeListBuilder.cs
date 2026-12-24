@@ -334,9 +334,16 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 				if (attr.IsKnownAttribute(metadata, attribute)
 					&& !IgnoreAttribute(attribute.GetTypeName(), symbolKind))
 				{
-					// Attribute types shouldn't be open generic, so we don't need a generic context.
-					var ctor = module.ResolveMethod(attr.Constructor, new GenericContext());
-					return new CustomAttribute(module, ctor, h);
+					try
+					{
+						// Attribute types shouldn't be open generic, so we don't need a generic context.
+						var ctor = module.ResolveMethod(attr.Constructor, new GenericContext());
+						return new CustomAttribute(module, ctor, h);
+					}
+					catch (BadImageFormatException)
+					{
+						return new CustomAttribute(module, GetAttributeType(attr.Constructor), h);
+					}
 				}
 			}
 

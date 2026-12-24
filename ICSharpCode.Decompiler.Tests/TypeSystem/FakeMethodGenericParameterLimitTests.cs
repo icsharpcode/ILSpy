@@ -42,31 +42,56 @@ namespace ICSharpCode.Decompiler.Tests.TypeSystem
 	public class FakeMethodGenericParameterLimitTests
 	{
 		[Test]
-		public void AcceptsGenericMethodWith64TypeParameters()
+		public void AcceptsGenericMethodWithMaximumTypeParameterCount()
 		{
 			using var assembly = BuildAssembly("FakeMethod");
 			var compilation = new SimpleCompilation(assembly, MinimalCorlib.Instance);
-			var method = ResolveMissingGenericMethod(compilation, 64);
+			var method = ResolveMissingGenericMethod(compilation, ushort.MaxValue);
 
-			Assert.That(method.TypeParameters, Has.Count.EqualTo(64));
+			Assert.That(method.TypeParameters.Count, Is.EqualTo(ushort.MaxValue));
 		}
 
 		[Test]
-		public void RejectsGenericMethodWithMoreThan64TypeParameters()
+		public void TypeParametersAreCreatedOnFirstAccess()
 		{
 			using var assembly = BuildAssembly("FakeMethod");
 			var compilation = new SimpleCompilation(assembly, MinimalCorlib.Instance);
+			// Resolve once up front, so that one-time initialization is not counted below.
+			ResolveMissingGenericMethod(compilation, 1);
 
-			Assert.That(() => ResolveMissingGenericMethod(compilation, 65), Throws.TypeOf<BadImageFormatException>());
+			long before = GC.GetAllocatedBytesForCurrentThread();
+			var method = ResolveMissingGenericMethod(compilation, ushort.MaxValue);
+			long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+			// One type parameter object per claimed entry would take several megabytes.
+			Assert.That(allocated, Is.LessThan(64 * 1024));
+			Assert.That(method.TypeParameters.Count, Is.EqualTo(ushort.MaxValue));
 		}
 
 		[Test]
-		public void RejectsGenericMethodWithMaximumEncodedTypeParameterCount()
+		public void TypeParameterUsedInTheSignatureIsTheOneInTheList()
+		{
+			using var assembly = BuildAssembly("FakeMethod");
+			var compilation = new SimpleCompilation(assembly, MinimalCorlib.Instance);
+			var method = ResolveMissingGenericMethod(compilation, ushort.MaxValue,
+				returnType: DummyTypeParameter.GetMethodTypeParameter(40000));
+
+			var typeParameter = method.TypeParameters[40000];
+			Assert.That(typeParameter.Index, Is.EqualTo(40000));
+			Assert.That(typeParameter.Owner, Is.SameAs(method));
+			Assert.That(method.TypeParameters[40000], Is.SameAs(typeParameter));
+			Assert.That(method.ReturnType, Is.SameAs(typeParameter));
+			Assert.That(method.TypeParameters.Skip(39999).First().Index, Is.EqualTo(39999));
+		}
+
+		[TestCase(ushort.MaxValue + 1)]
+		[TestCase(0x1fffffff)]
+		public void RejectsGenericMethodWithMoreTypeParametersThanMetadataCanDeclare(int genericParameterCount)
 		{
 			using var assembly = BuildAssembly("FakeMethod");
 			var compilation = new SimpleCompilation(assembly, MinimalCorlib.Instance);
 
-			Assert.That(() => ResolveMissingGenericMethod(compilation, 0x1fffffff), Throws.TypeOf<BadImageFormatException>());
+			Assert.That(() => ResolveMissingGenericMethod(compilation, genericParameterCount), Throws.TypeOf<BadImageFormatException>());
 		}
 
 		[Test]
@@ -80,20 +105,27 @@ namespace ICSharpCode.Decompiler.Tests.TypeSystem
 			Assert.That(attribute.HasDecodeErrors, Is.True);
 			Assert.That(attribute.AttributeType.Name, Is.EqualTo("FooAttribute"));
 
+			var field = compilation.MainModule.TopLevelTypeDefinitions.Single(t => t.Name == "C").Fields.Single();
+			var knownAttribute = field.GetAttribute(KnownAttribute.FixedBuffer);
+
+			Assert.That(knownAttribute, Is.Not.Null);
+			Assert.That(knownAttribute.HasDecodeErrors, Is.True);
+			Assert.That(knownAttribute.FixedArguments, Is.Empty);
+
 			var resolver = new UniversalAssemblyResolver(assembly.FileName, false, assembly.Metadata.DetectTargetFrameworkId());
 			var decompiler = new CSharpDecompiler(assembly, resolver, new DecompilerSettings());
 
 			string output = decompiler.DecompileWholeModuleAsString();
 
-			Assert.That(output, Does.Contain("Foo"));
-			Assert.That(output, Does.Contain("Could not decode attribute arguments."));
+			Assert.That(output, Does.Contain("[assembly: Foo(/*Could not decode attribute arguments.*/)]"));
+			Assert.That(output, Does.Contain("[FixedBuffer(/*Could not decode attribute arguments.*/)]"));
 		}
 
-		static IMethod ResolveMissingGenericMethod(ICompilation compilation, int genericParameterCount)
+		static IMethod ResolveMissingGenericMethod(ICompilation compilation, int genericParameterCount, IType returnType = null)
 		{
 			var signature = new MethodSignature<IType>(
 				new SignatureHeader(SignatureKind.Method, SignatureCallingConvention.Default, SignatureAttributes.Generic),
-				compilation.FindType(KnownTypeCode.Void), requiredParameterCount: 0, genericParameterCount,
+				returnType ?? compilation.FindType(KnownTypeCode.Void), requiredParameterCount: 0, genericParameterCount,
 				ImmutableArray<IType>.Empty);
 			return ((MetadataModule)compilation.MainModule).ResolveMethod(
 				compilation.FindType(KnownTypeCode.Object), "NoSuchMethod", signature);
@@ -127,17 +159,35 @@ namespace ICSharpCode.Decompiler.Tests.TypeSystem
 					new Version(4, 0, 0, 0), default, default, 0, default);
 				var attributeType = metadata.AddTypeReference(mscorlib,
 					metadata.GetOrAddString("Example"), metadata.GetOrAddString("FooAttribute"));
+				// A generic instance method signature without parameters that returns void
+				// and claims one generic parameter more than metadata can declare.
 				var signature = new BlobBuilder();
 				signature.WriteByte(0x30);
-				signature.WriteByte(65);
+				signature.WriteCompressedInteger(ushort.MaxValue + 1);
 				signature.WriteByte(0);
 				signature.WriteByte(0x01);
+				var signatureBlob = metadata.GetOrAddBlob(signature);
 				var constructor = metadata.AddMemberReference(attributeType,
-					metadata.GetOrAddString(".ctor"), metadata.GetOrAddBlob(signature));
+					metadata.GetOrAddString(".ctor"), signatureBlob);
 				var value = new BlobBuilder();
 				value.WriteUInt16(1);
 				value.WriteUInt16(0);
-				metadata.AddCustomAttribute(assembly, constructor, metadata.GetOrAddBlob(value));
+				var valueBlob = metadata.GetOrAddBlob(value);
+				metadata.AddCustomAttribute(assembly, constructor, valueBlob);
+
+				var fieldSignature = new BlobBuilder();
+				fieldSignature.WriteByte(0x06);
+				fieldSignature.WriteByte(0x08);
+				var field = metadata.AddFieldDefinition(FieldAttributes.Public, metadata.GetOrAddString("f"),
+					metadata.GetOrAddBlob(fieldSignature));
+				metadata.AddTypeDefinition(TypeAttributes.Public, default, metadata.GetOrAddString("C"),
+					metadata.AddTypeReference(mscorlib, metadata.GetOrAddString("System"), metadata.GetOrAddString("Object")),
+					fieldList: field, methodList: MetadataTokens.MethodDefinitionHandle(1));
+				var fixedBufferType = metadata.AddTypeReference(mscorlib,
+					metadata.GetOrAddString("System.Runtime.CompilerServices"), metadata.GetOrAddString("FixedBufferAttribute"));
+				var fixedBufferConstructor = metadata.AddMemberReference(fixedBufferType,
+					metadata.GetOrAddString(".ctor"), signatureBlob);
+				metadata.AddCustomAttribute(field, fixedBufferConstructor, valueBlob);
 			});
 		}
 	}
