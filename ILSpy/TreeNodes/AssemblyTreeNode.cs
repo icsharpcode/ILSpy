@@ -21,6 +21,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 
 using Avalonia.Controls;
@@ -574,7 +575,7 @@ namespace ICSharpCode.ILSpy.TreeNodes
 				else if (loadResult.Package != null)
 				{
 					output.WriteLine("// " + assembly.FileName);
-					DecompilePackage(loadResult.Package, output);
+					DecompilePackage(loadResult.Package, output, options.CancellationToken);
 				}
 				else if (loadResult.FileLoadException != null)
 				{
@@ -599,7 +600,7 @@ namespace ICSharpCode.ILSpy.TreeNodes
 			}
 		}
 
-		static void DecompilePackage(LoadedPackage package, ITextOutput output)
+		static void DecompilePackage(LoadedPackage package, ITextOutput output, CancellationToken cancellationToken)
 		{
 			switch (package.Kind)
 			{
@@ -615,6 +616,7 @@ namespace ICSharpCode.ILSpy.TreeNodes
 			output.WriteLine("Entries:");
 			foreach (var entry in package.Entries)
 			{
+				cancellationToken.ThrowIfCancellationRequested();
 				output.WriteLine($" {entry.Name} ({entry.TryGetLength()} bytes)");
 			}
 		}
