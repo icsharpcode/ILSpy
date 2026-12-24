@@ -21,3 +21,25 @@
 {
 	.field public specialname rtspecialname int32 value__
 }
+
+// Each enum name matches the other enum's underlying primitive type.
+.class public auto ansi sealed System.Int16
+	extends [mscorlib]System.Enum
+{
+	.field public specialname rtspecialname int64 value__
+}
+
+.class public auto ansi sealed System.Int64
+	extends [mscorlib]System.Enum
+{
+	.field public specialname rtspecialname int16 value__
+}
+
+// An ordinary enum whose underlying primitive type has a same-named type in this module.
+.class public auto ansi sealed OrdinaryEnum
+	extends [mscorlib]System.Enum
+{
+	.field public specialname rtspecialname int32 value__
+	.field public static literal valuetype OrdinaryEnum A = int32(0x00000000)
+	.field public static literal valuetype OrdinaryEnum B = int32(0x00000001)
+}
