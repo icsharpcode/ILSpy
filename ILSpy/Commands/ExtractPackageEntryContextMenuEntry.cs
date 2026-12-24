@@ -192,7 +192,7 @@ namespace ICSharpCode.ILSpy.Commands
 			}
 			Directory.CreateDirectory(Path.GetDirectoryName(targetFileName)!);
 			stream.Position = 0;
-			using var fileStream = new FileStream(targetFileName, FileMode.OpenOrCreate);
+			using var fileStream = new FileStream(targetFileName, FileMode.Create);
 			stream.CopyTo(fileStream);
 			output.Write("Written to ");
 			output.Write(targetFileName);
