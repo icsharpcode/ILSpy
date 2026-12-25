@@ -505,6 +505,103 @@ public sealed class WholeProjectDecompilerTests
 	}
 
 	/// <summary>
+	/// A ".resources" entry of a WPF ".g.resources" container is a binary blob the WPF build
+	/// stores byte for byte: a table converted to .resx XML would return to the container as XML
+	/// in place of the blob, and the .resx file would stay in the SDK's **/*.resx glob, building
+	/// a manifest resource the original assembly never had (issue #4439). The entry has to be
+	/// exported raw, under a Resource item that pins the original ID.
+	/// </summary>
+	[TestCase("x%601.resources", "x`1.resources")]
+	// A plain name goes down the same conversion path and loses its blob the same way; it only
+	// needs no sanitizing, so the entry and the LogicalName agree.
+	[TestCase("x.resources", "x.resources")]
+	public void WpfContainerResourcesEntriesAreExportedRaw(string entryName, string entryId)
+	{
+		string targetDirectory = Path.Combine(Environment.CurrentDirectory, Path.GetRandomFileName());
+		Directory.CreateDirectory(targetDirectory);
+		try
+		{
+			WholeProjectDecompiler decompiler = new(new DecompilerSettings {
+				UseSdkStyleProjectFormat = true,
+			}, new UniversalAssemblyResolver(null, false, null), projectWriter: null,
+				assemblyReferenceClassifier: null, debugInfoProvider: null);
+
+			// The entry holds a valid binary .resources table, so on uncorrected code the export
+			// decodes it and writes the .resx conversion in its place.
+			byte[] table;
+			using (var contents = new MemoryStream())
+			{
+				using (ResourceWriter writer = new(contents))
+				{
+					writer.AddResource("Message", "bonjour");
+				}
+				table = contents.ToArray();
+			}
+			using var assembly = CreateAssemblyWithResources(() => new MemoryStream(table),
+				("Test.g.resources", entryName));
+			decompiler.DecompileProject(new PEFile("Test.dll", assembly), targetDirectory);
+
+			string project = File.ReadAllText(Path.Combine(targetDirectory, "Test.csproj"));
+			string rawPath = Path.Combine(targetDirectory, "x.resources");
+			using (Assert.EnterMultipleScope())
+			{
+				Assert.That(File.Exists(Path.Combine(targetDirectory, "x.resx")), Is.False,
+					"the container entry is not converted into a .resx file");
+				Assert.That(File.Exists(rawPath), Is.True, "the entry is exported under its own file");
+				Assert.That(File.Exists(rawPath) ? File.ReadAllBytes(rawPath) : null, Is.EqualTo(table),
+					"the entry is written byte for byte");
+				Assert.That(project, Does.Contain(@"<Resource Include=""x.resources"""),
+					"the entry is referenced as a WPF Resource item, which the build embeds raw into the container");
+				Assert.That(project, Does.Contain($@"LogicalName=""{entryId}"""),
+					"the Resource item pins the original entry ID");
+				Assert.That(project, Does.Not.Contain("EmbeddedResource"),
+					"nothing includes the file as an EmbeddedResource, which would rebuild the entry a second time");
+			}
+		}
+		finally
+		{
+			Directory.Delete(targetDirectory, recursive: true);
+		}
+	}
+
+	/// <summary>
+	/// The guard for the WPF container fix: a plain ".resources" manifest resource of a
+	/// non-WPF assembly is a table of its own, and converting it to a readable .resx file is
+	/// the established export behavior. Only entries inside a WPF container must stay raw.
+	/// </summary>
+	[Test]
+	public void TopLevelResourcesTableStillConvertsToResx()
+	{
+		string targetDirectory = Path.Combine(Environment.CurrentDirectory, Path.GetRandomFileName());
+		Directory.CreateDirectory(targetDirectory);
+		try
+		{
+			WholeProjectDecompiler decompiler = new(new DecompilerSettings {
+				UseSdkStyleProjectFormat = true,
+			}, new UniversalAssemblyResolver(null, false, null), projectWriter: null,
+				assemblyReferenceClassifier: null, debugInfoProvider: null);
+
+			using var assembly = CreateAssemblyWithResources(() => "bonjour", ("Labels.resources", "Message"));
+			decompiler.DecompileProject(new PEFile("Test.dll", assembly), targetDirectory);
+
+			using (Assert.EnterMultipleScope())
+			{
+				Assert.That(File.Exists(Path.Combine(targetDirectory, "Labels.resx")), Is.True,
+					"the decodable table is converted into a readable .resx file");
+				Assert.That(File.Exists(Path.Combine(targetDirectory, "Labels.resx"))
+					? File.ReadAllText(Path.Combine(targetDirectory, "Labels.resx")) : null,
+					Does.Contain("bonjour"));
+				Assert.That(File.Exists(Path.Combine(targetDirectory, "Labels.resources")), Is.False,
+					"the binary form is replaced by its .resx conversion");
+			}
+		}
+		finally
+		{
+			Directory.Delete(targetDirectory, recursive: true);
+		}
+	}
+
+	/// <summary>
 	/// Emits an assembly carrying one embedded .resources container per distinct container name in
 	/// <paramref name="resources"/>, each holding the stream-valued entries named for it. Streams
 	/// are what makes the export write the entries out as individual files.
