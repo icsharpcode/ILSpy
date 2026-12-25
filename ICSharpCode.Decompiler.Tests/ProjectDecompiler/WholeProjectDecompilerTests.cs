@@ -511,8 +511,11 @@ public sealed class WholeProjectDecompilerTests
 	/// a manifest resource the original assembly never had (issue #4439). The entry has to be
 	/// exported raw, under a Resource item that pins the original ID.
 	/// </summary>
-	[Test]
-	public void WpfContainerResourcesEntriesAreExportedRaw()
+	[TestCase("x%601.resources", "x`1.resources")]
+	// A plain name goes down the same conversion path and loses its blob the same way; it only
+	// needs no sanitizing, so the entry and the LogicalName agree.
+	[TestCase("x.resources", "x.resources")]
+	public void WpfContainerResourcesEntriesAreExportedRaw(string entryName, string entryId)
 	{
 		string targetDirectory = Path.Combine(Environment.CurrentDirectory, Path.GetRandomFileName());
 		Directory.CreateDirectory(targetDirectory);
@@ -535,7 +538,7 @@ public sealed class WholeProjectDecompilerTests
 				table = contents.ToArray();
 			}
 			using var assembly = CreateAssemblyWithResources(() => new MemoryStream(table),
-				("Test.g.resources", "x%601.resources"));
+				("Test.g.resources", entryName));
 			decompiler.DecompileProject(new PEFile("Test.dll", assembly), targetDirectory);
 
 			string project = File.ReadAllText(Path.Combine(targetDirectory, "Test.csproj"));
@@ -549,7 +552,7 @@ public sealed class WholeProjectDecompilerTests
 					"the entry is written byte for byte");
 				Assert.That(project, Does.Contain(@"<Resource Include=""x.resources"""),
 					"the entry is referenced as a WPF Resource item, which the build embeds raw into the container");
-				Assert.That(project, Does.Contain(@"LogicalName=""x`1.resources"""),
+				Assert.That(project, Does.Contain($@"LogicalName=""{entryId}"""),
 					"the Resource item pins the original entry ID");
 				Assert.That(project, Does.Not.Contain("EmbeddedResource"),
 					"nothing includes the file as an EmbeddedResource, which would rebuild the entry a second time");
