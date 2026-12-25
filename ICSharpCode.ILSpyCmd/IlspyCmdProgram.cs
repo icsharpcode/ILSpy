@@ -71,6 +71,10 @@ namespace ICSharpCode.ILSpyCmd
 			return LegacyCommand.InvokeAsync(args);
 		}
 
+		/// <summary>
+		/// The input files as absolute paths, with wildcard patterns already replaced by the
+		/// files they match.
+		/// </summary>
 		public string[] InputAssemblyNames { get; set; } = Array.Empty<string>();
 
 		public string OutputDirectory { get; set; }
@@ -175,7 +179,7 @@ namespace ICSharpCode.ILSpyCmd
 			foreach (string file in InputAssemblyNames)
 			{
 				if (!File.Exists(file))
-					return $"File '{file}' does not exist!";
+					return $"File '{EscapeControlChars(file)}' does not exist!";
 			}
 			if (!string.IsNullOrEmpty(InputPDBFile.Value) && !File.Exists(InputPDBFile.Value))
 				return $"File '{InputPDBFile.Value}' does not exist!";
@@ -194,6 +198,15 @@ namespace ICSharpCode.ILSpyCmd
 					return "--dump-package cannot be used unless --outputdir is also specified";
 			}
 			return FindOutputCollision();
+		}
+
+		/// <summary>
+		/// A file name comes from the file system, and a wildcard pattern can match names the
+		/// user did not type. Its control characters reach a terminal on standard error as \uXXXX.
+		/// </summary>
+		internal static string EscapeControlChars(string value)
+		{
+			return ControlCharEscaping.EscapeControlCharsIfNeeded(value, StderrIsTerminal);
 		}
 
 		/// <summary>
@@ -310,7 +323,7 @@ namespace ICSharpCode.ILSpyCmd
 						string projectDirectoryName = PathUtilities.CleanUpDirectoryName(projectName);
 						if (projectDirectories.TryGetValue(projectDirectoryName, out string previousFile))
 						{
-							Console.Error.WriteLine($"Cannot create a solution because '{previousFile}' and '{file}' map to the same project directory '{projectDirectoryName}'.");
+							Console.Error.WriteLine($"Cannot create a solution because '{EscapeControlChars(previousFile)}' and '{EscapeControlChars(file)}' map to the same project directory '{projectDirectoryName}'.");
 							return ProgramExitCodes.EX_USAGE;
 						}
 						projectDirectories.Add(projectDirectoryName, file);
@@ -931,7 +944,7 @@ namespace ICSharpCode.ILSpyCmd
 			if (errors.Count == 0)
 				return;
 			decompilationErrors.AddRange(errors);
-			Console.Error.WriteLine($"While decompiling {assemblyFileName}:");
+			Console.Error.WriteLine($"While decompiling {EscapeControlChars(assemblyFileName)}:");
 			foreach (string line in CSharpDecompiler.GetErrorSummaryLines(errors.Count))
 			{
 				Console.Error.WriteLine(line);
@@ -1358,7 +1371,7 @@ namespace ICSharpCode.ILSpyCmd
 
 			if (!PortablePdbWriter.HasCodeViewDebugDirectoryEntry(module))
 			{
-				Console.Error.WriteLine($"Cannot create PDB file for {assemblyFileName}, because it does not contain a PE Debug Directory Entry of type 'CodeView'.");
+				Console.Error.WriteLine($"Cannot create PDB file for {EscapeControlChars(assemblyFileName)}, because it does not contain a PE Debug Directory Entry of type 'CodeView'.");
 				return ProgramExitCodes.EX_DATAERR;
 			}
 
@@ -1376,7 +1389,7 @@ namespace ICSharpCode.ILSpyCmd
 			var package = LoadedPackage.FromBundle(packageFileName);
 			if (package == null)
 			{
-				Console.Error.WriteLine($"Cannot dump assembiles for {packageFileName}, because it is not a single file bundle.");
+				Console.Error.WriteLine($"Cannot dump assembiles for {EscapeControlChars(packageFileName)}, because it is not a single file bundle.");
 				return ProgramExitCodes.EX_DATAERR;
 			}
 

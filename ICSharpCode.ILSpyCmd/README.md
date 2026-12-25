@@ -31,7 +31,7 @@ Usage:
   ilspycmd <Assembly file name(s)>... [options]
 
 Arguments:
-  <Assembly file name(s)>  The list of assemblies that is being decompiled. This argument is mandatory.
+  <Assembly file name(s)>  The list of assemblies that is being decompiled. This argument is mandatory. The wildcards *, ? and ** (any number of directories) are expanded; see the remarks.
 
 Options:
   -v, --version                                       Show version of ICSharpCode.Decompiler used.
@@ -72,6 +72,14 @@ Options:
 Remarks:
   -o is valid with every option and required when using -p or -d.
 
+  Wildcards in the assembly file names are expanded by ilspycmd, the same way on every platform:
+  * matches within one file or directory name, ? matches one character and ** any number of
+  directories. [ and ] are ordinary characters. A pattern only matches .dll, .exe, .winmd, .wasm
+  and .nupkg files, and a name that is an existing file is always taken as that file. The search
+  does not enter hidden directories, directories whose name starts with '.', symbolic links or
+  junctions. It is an error if a pattern matches nothing or more than 1000 files, is on a
+  network share or network drive, or has a '..' after its first wildcard.
+
 Examples:
     Decompile assembly to console out.
         ilspycmd sample.dll
@@ -101,6 +109,9 @@ Examples:
 
     Decompile assembly as a compilable project. BAML resources become XAML Page items.
         ilspycmd sample.dll -p -o c:\decompiled
+
+    List the classes of every assembly below a directory.
+        ilspycmd c:\app\**\*.dll -l c
 ```
 
 ## Generate HTML diagrammers

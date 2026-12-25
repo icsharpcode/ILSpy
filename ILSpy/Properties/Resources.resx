@@ -804,6 +804,15 @@ Are you sure you want to continue?</value>
   <data name="Indentation" xml:space="preserve">
     <value>Indentation</value>
   </data>
+  <data name="InputPatternNoMatch" xml:space="preserve">
+    <value>No file that ILSpy can open matches '{0}'.</value>
+  </data>
+  <data name="InputPatternRejected" xml:space="preserve">
+    <value>The pattern '{0}' was not expanded: {1}.</value>
+  </data>
+  <data name="InputPatternsConfirmLoad" xml:space="preserve">
+    <value>The wildcard patterns on the command line match {0} files. Load all of them?</value>
+  </data>
   <data name="InsertUsingDeclarations" xml:space="preserve">
     <value>Insert using declarations</value>
   </data>

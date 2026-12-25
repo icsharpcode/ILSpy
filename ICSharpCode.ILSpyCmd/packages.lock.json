@@ -38,6 +38,7 @@
         "dependencies": {
           "ICSharpCode.Decompiler": "[8.0.0-noversion, )",
           "K4os.Compression.LZ4": "[1.3.9, )",
+          "Microsoft.Extensions.FileSystemGlobbing": "[10.0.16, )",
           "Mono.Cecil": "[0.11.6, )",
           "System.Composition.AttributedModel": "[10.0.16, )",
           "System.Reflection.Metadata": "[10.0.16, )",
@@ -49,6 +50,12 @@
         "requested": "[1.3.9, )",
         "resolved": "1.3.9",
         "contentHash": "fcOY8oIhQu8NtFUZzylSziWi3Dhjm1pfVGu2ocEwASBVlayYrqd/ltdyPaSotaA9izk9vQEQvNG91ICNZ0p+vg=="
+      },
+      "Microsoft.Extensions.FileSystemGlobbing": {
+        "type": "CentralTransitive",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "FdLPPzIE4HHhlXYQqST5CGBNfWir5w6B7KrW1YAYBKCtbZYZ5UMwSRq7qjmIPeruO8GMUGEzXgHm1yxVNMIFPg=="
       },
       "Mono.Cecil": {
         "type": "CentralTransitive",

@@ -4,7 +4,9 @@ Usage:  <Assemblies> [options]
         @ResponseFile.rsp
 
 Arguments:
-  Assemblies                          Assemblies to load
+  Assemblies                          Assemblies to load. The wildcards *, ? and ** (any number of
+                                      directories) are expanded: 'ILSpy bin\**\*.dll'. [ and ] are
+                                      ordinary characters. See the note on wildcards below.
 
 Options:
   --newinstance                       Start a new instance of ILSpy even if the user configuration is set to single-instance
@@ -25,3 +27,17 @@ Note on @ResponseFile.rsp:
 
 * The response file should contain the arguments, one argument per line (not space-separated!).
 * Use it when the list of assemblies is too long to fit on the command line.
+
+Note on wildcards:
+
+* ILSpy expands them itself, the same way on every platform, because cmd.exe and PowerShell do not.
+  A pattern is resolved against the working directory of the process that was started, also when
+  the files end up in an ILSpy window that is already running.
+* A pattern only matches files ILSpy can open (.dll, .exe, .winmd, .wasm, .nupkg). An argument that
+  names an existing file is always taken as that file.
+* The search does not enter hidden directories, directories whose name starts with '.', symbolic
+  links or junctions, unless they are part of the path in front of the first wildcard.
+* A pattern is not expanded, and reported instead, if it is on a network share or network drive,
+  has a '..' after the first wildcard, matches more than 1000 files, or would search more than
+  100000 files and directories. A pattern that matches nothing is reported as well.
+* If patterns expand to more than 50 files, ILSpy asks before loading them.

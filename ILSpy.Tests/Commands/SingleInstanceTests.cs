@@ -18,6 +18,7 @@
 
 using System;
 using System.IO;
+using System.Text;
 
 using AwesomeAssertions;
 
@@ -95,17 +96,40 @@ public class SingleInstanceTests
 		SingleInstance.ShouldReuse("/opt/other/ILSpy", "Foo", "/opt/ilspy/ILSpy").Should().BeFalse();
 	}
 
-	[Test]
-	public void FullyQualifyPath_Roots_An_Existing_Relative_File_Against_The_Base_Directory()
+	static string CreateTempDirectory(params string[] fileNames)
 	{
-		var dir = Path.Combine(Path.GetTempPath(), "ILSpySingleInstance_" + Guid.NewGuid().ToString("N"));
+		string dir = Path.Combine(Path.GetTempPath(), "ILSpySingleInstance_" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(dir);
+		foreach (string name in fileNames)
+			File.WriteAllText(Path.Combine(dir, name), "");
+		return dir;
+	}
+
+	static CommandLineArguments? Forward(CommandLineArguments args)
+		=> SingleInstance.DeserializeRequest(SingleInstance.SerializeRequest(args), out _);
+
+	[Test]
+	public void Forward_Request_Carries_The_Expanded_Files_And_No_Pattern()
+	{
+		// The running instance has a working directory of its own, so the launching process
+		// is the only one that can expand a relative pattern correctly.
+		string dir = CreateTempDirectory("a.dll", "b.dll");
 		try
 		{
-			var file = Path.Combine(dir, "some.dll");
-			File.WriteAllText(file, "");
+			var args = CommandLineArguments.Create(new[] { "*.dll", "nomatch*.exe", "--navigateto", "T:Foo", "--language", "IL", "--noactivate", "--instanceid", "Id" }, dir);
+			byte[] request = SingleInstance.SerializeRequest(args);
 
-			SingleInstance.FullyQualifyPath("some.dll", dir).Should().Be(file);
+			Encoding.UTF8.GetString(request).Should().NotContain("*.dll");
+			var received = SingleInstance.DeserializeRequest(request, out string? requestedId);
+
+			requestedId.Should().Be("Id");
+			received.Should().NotBeNull();
+			received!.AssembliesToLoad.Should().Equal(Path.Combine(dir, "a.dll"), Path.Combine(dir, "b.dll"));
+			received.UnmatchedPatterns.Should().Equal(Path.Combine(dir, "nomatch*.exe"));
+			received.PatternsExpanded.Should().BeTrue();
+			received.NavigateTo.Should().Be("T:Foo");
+			received.Language.Should().Be("IL");
+			received.NoActivate.Should().BeTrue();
 		}
 		finally
 		{
@@ -114,16 +138,54 @@ public class SingleInstanceTests
 	}
 
 	[Test]
-	public void FullyQualifyPath_Leaves_Non_File_Tokens_Unchanged()
+	public void Forward_Request_Carries_Rejected_Patterns_With_Their_Reason()
 	{
-		var dir = Path.GetTempPath();
-		var missing = "definitely-not-a-file-" + Guid.NewGuid().ToString("N");
-		var rooted = Path.Combine(dir, "does-not-exist-" + Guid.NewGuid().ToString("N") + ".dll");
+		var args = CommandLineArguments.Create(new[] { "*/../a.dll" }, Path.GetTempPath());
 
-		// An option flag, a value that is not an existing file, and an already-rooted path all pass
-		// through untouched so the receiving instance re-parses them exactly as typed.
-		SingleInstance.FullyQualifyPath("--navigateto", dir).Should().Be("--navigateto");
-		SingleInstance.FullyQualifyPath(missing, dir).Should().Be(missing);
-		SingleInstance.FullyQualifyPath(rooted, dir).Should().Be(rooted);
+		var received = Forward(args);
+
+		received!.RejectedPatterns.Should().Equal(args.RejectedPatterns);
+		received.RejectedPatterns.Should().ContainSingle();
+	}
+
+	[Test]
+	public void Receiver_Does_Not_Expand_A_Forwarded_File_Name()
+	{
+		// The test host runs in its output directory, which contains files that "*.dll"
+		// would match if the receiving side expanded anything.
+		Directory.GetFiles(Environment.CurrentDirectory, "*.dll").Should().NotBeEmpty();
+		var args = new CommandLineArguments();
+		args.AssembliesToLoad.Add("*.dll");
+
+		Forward(args)!.AssembliesToLoad.Should().Equal("*.dll");
+	}
+
+	[Test]
+	public void A_Matched_File_That_Looks_Like_An_Option_Arrives_As_A_File()
+	{
+		string dir = CreateTempDirectory("--config=evil.dll");
+		try
+		{
+			var args = CommandLineArguments.Create(new[] { "*.dll" }, dir);
+
+			var received = Forward(args);
+
+			received!.AssembliesToLoad.Should().Equal(Path.Combine(dir, "--config=evil.dll"));
+			received.ConfigFile.Should().BeNull();
+		}
+		finally
+		{
+			Directory.Delete(dir, recursive: true);
+		}
+	}
+
+	[Test]
+	public void A_Request_Without_A_File_List_Is_Declined()
+	{
+		// A message that only carries raw argument tokens has nothing this side may load:
+		// declining lets the sender open its own window.
+		byte[] request = Encoding.UTF8.GetBytes("{\"RequestedId\":null,\"Args\":[\"a.dll\"]}");
+
+		SingleInstance.DeserializeRequest(request, out _).Should().BeNull();
 	}
 }
