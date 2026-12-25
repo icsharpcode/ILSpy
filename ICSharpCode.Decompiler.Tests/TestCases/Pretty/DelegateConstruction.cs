@@ -283,6 +283,21 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty.DelegateConstruction
 			}
 		}
 
+		public class DelegateCompoundAssignment
+		{
+			private Action field;
+
+			public void Combine(Action action)
+			{
+				field += action;
+			}
+
+			public void Remove(Action action)
+			{
+				field -= action;
+			}
+		}
+
 		private delegate void GenericDelegate<T>();
 		public delegate void RefRecursiveDelegate(ref RefRecursiveDelegate d);
 
