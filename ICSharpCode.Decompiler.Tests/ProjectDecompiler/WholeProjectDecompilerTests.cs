@@ -28,6 +28,7 @@ using ICSharpCode.Decompiler.CSharp.ProjectDecompiler;
 using ICSharpCode.Decompiler.CSharp.Syntax;
 using ICSharpCode.Decompiler.CSharp.Transforms;
 using ICSharpCode.Decompiler.Metadata;
+using ICSharpCode.Decompiler.Tests.Helpers;
 using ICSharpCode.Decompiler.TypeSystem;
 
 using Microsoft.CodeAnalysis;
@@ -69,6 +70,42 @@ public sealed class WholeProjectDecompilerTests
 		Assert.That(decompiler.Files.Keys, Does.Contain(Path.Combine(targetDirectory, "Shapes", "Box.cs")));
 		Assert.That(decompiler.Files.Keys, Does.Contain(Path.Combine(targetDirectory, "Shapes", "Pair.cs")));
 		Assert.That(decompiler.Files.Keys, Does.Not.Contain(Path.Combine(targetDirectory, "Shapes", "Box_1.cs")));
+	}
+
+	/// <summary>
+	/// With the "nullablePublicOnly" feature the compiler marks the module with an embedded
+	/// NullablePublicOnlyAttribute. Source code must not use that attribute (CS8335), so neither
+	/// the attribute nor its embedded type belongs in the exported project.
+	/// </summary>
+	[Test]
+	public void NullablePublicOnlyAttributeIsNotExported()
+	{
+		var parseOptions = CSharpParseOptions.Default.WithFeatures(new[] { new KeyValuePair<string, string>("nullablePublicOnly", "") });
+		var compilation = CSharpCompilation.Create("Test",
+			new[] { CSharpSyntaxTree.ParseText("public class C { public string? Name; }", parseOptions) },
+			// .NET 5 does not declare the attribute (.NET 8 and later do), so the compiler embeds it.
+			new[] { MetadataReference.CreateFromFile(Path.Combine(
+				Tester.RefAssembliesToolset.GetPath(".NETCoreApp,Version=v5.0"), "System.Runtime.dll")) },
+			new CSharpCompilationOptions(OutputKind.DynamicallyLinkedLibrary, nullableContextOptions: NullableContextOptions.Enable));
+		using MemoryStream assembly = new();
+		var result = compilation.Emit(assembly);
+		Assert.That(result.Success, Is.True, () => string.Join(Environment.NewLine, result.Diagnostics));
+		assembly.Position = 0;
+		PEFile module = new("Test.dll", assembly);
+		Assert.That(module.Metadata.TypeDefinitions.Select(h => module.Metadata.GetString(module.Metadata.GetTypeDefinition(h).Name)),
+			Does.Contain("NullablePublicOnlyAttribute"), "the compiler embeds the attribute");
+		string targetDirectory = Path.Combine(Environment.CurrentDirectory, Path.GetRandomFileName());
+		TestFriendlyProjectDecompiler decompiler = new(new UniversalAssemblyResolver(null, false, null));
+		decompiler.DecompileProject(module, targetDirectory, new StringWriter());
+		AssertDirectoryDoesntExist(targetDirectory);
+
+		using (Assert.EnterMultipleScope())
+		{
+			Assert.That(decompiler.Errors, Is.Empty);
+			Assert.That(decompiler.Files.Keys.Select(Path.GetFileName), Is.EquivalentTo(new[] { "C.cs", "AssemblyInfo.cs" }));
+			Assert.That(decompiler.Files.Single(f => Path.GetFileName(f.Key) == "AssemblyInfo.cs").Value.ToString(),
+				Does.Not.Contain("NullablePublicOnly"));
+		}
 	}
 
 	[Test]
