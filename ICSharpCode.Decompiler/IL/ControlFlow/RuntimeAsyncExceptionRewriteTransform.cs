@@ -636,28 +636,43 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 			if (flagInitStore == null)
 				return false;
 
-			// Continuation must contain a "num == 1" check that branches to the catch body, or
-			// alternatively a "num != 1" check that leaves outer.
 			if (!MatchCatchEntryCheck(continuation, numVariable, container,
 				out var catchBodyEntry, out var afterCatchExit))
 				return false;
 
-			context.StepStartGroup("Rewrite runtime-async try-catch", tryCatch);
+			// The other arm can lead to more code after the catch, or to an unreachable
+			// throw null when the try returns. A user-written flag can have the same shape.
+			bool localJoin = !IsContainerExit(afterCatchExit, container);
+			if (localJoin)
+			{
+				if (afterCatchExit is not Branch branch || branch.TargetBlock?.Parent != container
+					|| catchBodyEntry.IncomingEdgeCount != 1)
+					return false;
+				if (numVariable.LoadCount != 1 || numVariable.AddressCount != 0
+					|| numVariable.StoreInstructions.Count != (flagInitStore.Variable == numVariable ? 2 : 1))
+					return false;
+				if (objectVariable == null || !objectVariable.Type.IsKnownType(KnownTypeCode.Object)
+					|| objectVariable.StoreInstructions.Count != 1 || objectVariable.AddressCount != 0)
+					return false;
+			}
 
-			// Move catch body blocks (those dominated by catchBodyEntry within `container`) into the handler.
 			var cfg = new ControlFlowGraph(container, context.CancellationToken);
 			var bodyBlocks = CollectDominated(catchBodyEntry, cfg);
 			if (bodyBlocks.Contains(parentBlock))
 				return false;
+
+			// Only move a local join's guarded code if it rethrows the captured object.
+			if (localJoin && !bodyBlocks.Any(b => AwaitInCatchTransform.MatchExceptionCaptureBlock(
+				context, b, ref objectVariable, out _, out _, out _)))
+				return false;
+
+			context.StepStartGroup("Rewrite runtime-async try-catch", tryCatch);
 			foreach (var b in bodyBlocks)
 			{
 				b.Remove();
 			}
 
-			// Replace handler's existing block (which was just the prefix + num=1 + branch)
-			// with the catch body. Preserve the original branch target redirection: branches that
-			// targeted `continuation` from inside the body now target the new continuation
-			// (the `leave outer` block which is `continuation` itself, after we strip its catch-entry-check).
+			// Move the guarded blocks into the catch handler.
 			handlerBlock.Instructions.Clear();
 			handlerBlock.Instructions.Add(new Branch(catchBodyEntry));
 			foreach (var b in bodyBlocks)
@@ -678,7 +693,7 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 			foreach (var b in handler.Body.Descendants.OfType<Block>().ToArray())
 				ReplaceDispatchIdiomWithRethrow(b, handler.Variable, context);
 
-			// Strip the catch-entry check from `continuation` — replace with a raw `leave outer`.
+			// Preserve the original non-catch successor after removing the flag check.
 			// Clear() already detached `afterCatchExit` (it was either continuation.Instructions[1]
 			// or a child of the now-detached if-instruction), so we can re-add it directly.
 			continuation.Instructions.Clear();
@@ -938,10 +953,7 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 		//   Variant A: if (comp.i4(num != 1)) <exit>; br catchBody
 		//   Variant B: if (comp.i4(num == 1)) br catchBody; <exit>
 		// }
-		// <exit> is either a direct Leave that exits `container` (or any ancestor) — which is the
-		// top-level shape where "no exception" leaves the function — or a Branch to a leave-block
-		// in `container`. The Branch form arises when the try-catch is nested (e.g. inside an
-		// outer try-finally), where "no exception" branches to the outer try-block's exit point.
+		// The caller validates the non-catch branch.
 		static bool MatchCatchEntryCheck(Block continuation, ILVariable numVariable, BlockContainer container,
 			out Block catchBodyEntry, out ILInstruction afterCatchExit)
 		{
@@ -956,8 +968,7 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 			// Equals form: if (num == 1) br catchBody ; <exit>
 			if (ifInst.Condition.MatchCompEquals(out var lhs, out var rhs)
 				&& lhs.MatchLdLoc(numVariable) && rhs.MatchLdcI4(1)
-				&& ifInst.TrueInst is Branch eqBranch
-				&& IsContainerExit(continuation.Instructions[1], container))
+				&& ifInst.TrueInst is Branch eqBranch)
 			{
 				catchBodyEntry = eqBranch.TargetBlock;
 				afterCatchExit = continuation.Instructions[1];
@@ -967,7 +978,6 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 			// Not-equals form: if (num != 1) <exit> ; br catchBody
 			if (ifInst.Condition.MatchCompNotEquals(out lhs, out rhs)
 				&& lhs.MatchLdLoc(numVariable) && rhs.MatchLdcI4(1)
-				&& IsContainerExit(ifInst.TrueInst, container)
 				&& continuation.Instructions[1] is Branch neBranch)
 			{
 				catchBodyEntry = neBranch.TargetBlock;
