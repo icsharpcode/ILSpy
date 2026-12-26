@@ -34,6 +34,12 @@
           "System.Reflection.Metadata": "10.0.0-rtm.25509.106"
         }
       },
+      "ILRepack.Lib.MSBuild.Task": {
+        "type": "Direct",
+        "requested": "[2.0.48, )",
+        "resolved": "2.0.48",
+        "contentHash": "vI+Jivcy1/eIFAXC5Kxa9K4OTQIiD69eqOuCh6ulWX7/kGlACKFB/csrSVqt7b08XxoAIMn96tJxLXe3TkDEqg=="
+      },
       "System.Reflection.Metadata": {
         "type": "Direct",
         "requested": "[10.0.16, )",

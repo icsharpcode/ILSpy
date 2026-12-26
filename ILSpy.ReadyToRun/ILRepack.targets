@@ -1,0 +1,46 @@
+<Project>
+
+  <!-- Imported by the ILRepack.Lib.MSBuild.Task package, which looks for a file of this name next
+       to the project. Its existence also turns off the package's built-in target, and that
+       matters: the built-in target merges every DLL in the output directory, which for this
+       project is ILSpy's own output directory. -->
+
+  <PropertyGroup>
+    <RepackedPackageId>ILCompiler.Reflection.ReadyToRun.Experimental</RepackedPackageId>
+  </PropertyGroup>
+
+  <Target Name="ILRepackReadyToRun" AfterTargets="Build"
+          Condition="'$(Configuration)' == 'Release' and '$(IsCrossTargetingBuild)' != 'true'">
+    <ItemGroup>
+      <RepackedAssembly Include="@(ReferencePath)" Condition="'%(ReferencePath.NuGetPackageId)' == '$(RepackedPackageId)'" />
+      <RepackLibraryPath Include="@(ReferencePath->'%(RootDir)%(Directory)'->Distinct())" />
+    </ItemGroup>
+    <Error Condition="'@(RepackedAssembly->Count())' != '1'"
+           Text="Expected exactly one assembly from $(RepackedPackageId) to merge, found: @(RepackedAssembly)" />
+
+    <ILRepack InputAssemblies="$(TargetPath);@(RepackedAssembly)"
+              LibraryPath="@(RepackLibraryPath)"
+              Internalize="true"
+              DebugInfo="true"
+              Parallel="true"
+              TargetKind="Dll"
+              OutputFile="$(TargetPath)" />
+
+    <Delete Files="@(RepackedAssembly->'$(OutDir)%(Filename)%(Extension)')" />
+  </Target>
+
+  <!-- Publish takes the project's assembly from obj and its dependencies from the NuGet cache,
+       neither of which the merge touches, so point it at the merged output instead. -->
+  <Target Name="PublishRepackedReadyToRun" AfterTargets="ComputeResolvedFilesToPublishList"
+          Condition="'$(Configuration)' == 'Release'">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+                             Condition="'%(ResolvedFileToPublish.RelativePath)' == '$(TargetFileName)' or '%(ResolvedFileToPublish.RelativePath)' == '$(TargetName).pdb' or '%(ResolvedFileToPublish.NuGetPackageId)' == '$(RepackedPackageId)'" />
+      <ResolvedFileToPublish Include="$(TargetPath)"
+                             RelativePath="$(TargetFileName)" CopyToPublishDirectory="PreserveNewest" />
+      <ResolvedFileToPublish Include="$(TargetDir)$(TargetName).pdb" Condition="Exists('$(TargetDir)$(TargetName).pdb')"
+                             RelativePath="$(TargetName).pdb" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
+  </Target>
+
+</Project>

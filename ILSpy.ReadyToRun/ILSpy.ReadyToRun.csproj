@@ -43,6 +43,8 @@
     <PackageReference Include="CommunityToolkit.Mvvm" />
     <PackageReference Include="Iced" />
     <PackageReference Include="ILCompiler.Reflection.ReadyToRun.Experimental" />
+    <!-- Merges the package above into the plugin assembly in Release builds; see ILRepack.targets. -->
+    <PackageReference Include="ILRepack.Lib.MSBuild.Task" PrivateAssets="all" />
     <!-- ILCompiler.Reflection.ReadyToRun has dependencies on System.Reflection.Metadata and
          System.Runtime.CompilerServices.Unsafe. Because the plugin compiles into ILSpy's output
          directory, we're at risk of overwriting our dependencies with different versions.
