@@ -48,6 +48,15 @@
     <CheckForOverflowUnderflow>true</CheckForOverflowUnderflow>
   </PropertyGroup>
 
+  <!-- Precompile the published Release bundles to cut JIT time at startup. Set here rather than on
+       the publish command line because publish.ps1 publishes with no-restore, so the crossgen2
+       pack has to be part of the restored assets. ILSpy.ReadyToRun.csproj must carry the same
+       setting: it is published into the same directory and writes its own copies of the shared
+       assemblies there. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <PublishReadyToRun>true</PublishReadyToRun>
+  </PropertyGroup>
+
   <ItemGroup>
     <AvaloniaResource Include="Assets\**" />
   </ItemGroup>

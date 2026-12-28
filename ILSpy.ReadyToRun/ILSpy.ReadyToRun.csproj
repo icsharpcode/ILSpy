@@ -26,6 +26,10 @@
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <DebugType>pdbonly</DebugType>
     <DebugSymbols>true</DebugSymbols>
+    <!-- Must match ILSpy.csproj: this project is published into the app's publish directory and
+         overwrites the shared assemblies (ILSpy.dll, the decompiler, Avalonia) with its own
+         copies, which would otherwise be IL-only. -->
+    <PublishReadyToRun>true</PublishReadyToRun>
   </PropertyGroup>
 
   <PropertyGroup>
