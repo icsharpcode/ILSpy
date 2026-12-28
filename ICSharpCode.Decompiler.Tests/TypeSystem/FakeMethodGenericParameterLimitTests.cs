@@ -84,6 +84,66 @@ namespace ICSharpCode.Decompiler.Tests.TypeSystem
 			Assert.That(method.TypeParameters.Skip(39999).First().Index, Is.EqualTo(39999));
 		}
 
+		[TestCase(false)]
+		[TestCase(true)]
+		public void SpecializingDoesNotCreateTheTypeParameters(bool withMethodTypeArguments)
+		{
+			using var assembly = BuildAssembly("FakeMethod");
+			var compilation = new SimpleCompilation(assembly, MinimalCorlib.Instance);
+			var int32 = new[] { compilation.FindType(KnownTypeCode.Int32) };
+			var substitution = new TypeParameterSubstitution(int32, withMethodTypeArguments ? int32 : null);
+			// Specialize once up front, so that one-time initialization is not counted below.
+			ResolveMissingGenericMethod(compilation, 1).Specialize(substitution);
+			var method = ResolveMissingGenericMethod(compilation, ushort.MaxValue);
+
+			long before = GC.GetAllocatedBytesForCurrentThread();
+			var specialized = method.Specialize(substitution);
+			long allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+			Assert.That(specialized, Is.InstanceOf<SpecializedMethod>());
+			// One type parameter object per entry would take several megabytes.
+			Assert.That(allocated, Is.LessThan(64 * 1024));
+			Assert.That(specialized.TypeParameters.Count, Is.EqualTo(ushort.MaxValue));
+		}
+
+		[Test]
+		public void SpecializedMethodWithoutTypeArgumentsUsesItsOwnTypeParameters()
+		{
+			using var assembly = BuildAssembly("FakeMethod");
+			var compilation = new SimpleCompilation(assembly, MinimalCorlib.Instance);
+			var method = ResolveMissingGenericMethod(compilation, ushort.MaxValue,
+				returnType: DummyTypeParameter.GetMethodTypeParameter(40000));
+
+			var specialized = method.Specialize(
+				new TypeParameterSubstitution(new[] { compilation.FindType(KnownTypeCode.Int32) }, null));
+
+			var typeParameter = specialized.TypeParameters[40000];
+			Assert.That(typeParameter.Index, Is.EqualTo(40000));
+			Assert.That(typeParameter.Owner, Is.SameAs(specialized));
+			Assert.That(typeParameter, Is.Not.SameAs(method.TypeParameters[40000]));
+			Assert.That(specialized.TypeParameters[40000], Is.SameAs(typeParameter));
+			Assert.That(specialized.TypeArguments[40000], Is.SameAs(typeParameter));
+			Assert.That(specialized.ReturnType, Is.SameAs(typeParameter));
+			Assert.That(typeParameter.TypeConstraints.Single().Type.IsKnownType(KnownTypeCode.Object), Is.True);
+		}
+
+		[Test]
+		public void SpecializedMethodWithTypeArgumentsSubstitutesThem()
+		{
+			using var assembly = BuildAssembly("FakeMethod");
+			var compilation = new SimpleCompilation(assembly, MinimalCorlib.Instance);
+			var int32 = compilation.FindType(KnownTypeCode.Int32);
+			var method = ResolveMissingGenericMethod(compilation, ushort.MaxValue,
+				returnType: DummyTypeParameter.GetMethodTypeParameter(0));
+
+			var specialized = method.Specialize(new TypeParameterSubstitution(null, new[] { int32 }));
+
+			Assert.That(specialized.ReturnType, Is.SameAs(int32));
+			Assert.That(specialized.TypeArguments, Is.EqualTo(new[] { int32 }));
+			Assert.That(specialized.TypeParameters[40000].Index, Is.EqualTo(40000));
+			Assert.That(specialized.TypeParameters[40000].Owner, Is.SameAs(specialized));
+		}
+
 		[TestCase(ushort.MaxValue + 1)]
 		[TestCase(0x1fffffff)]
 		public void RejectsGenericMethodWithMoreTypeParametersThanMetadataCanDeclare(int genericParameterCount)
