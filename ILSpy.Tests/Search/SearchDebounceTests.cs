@@ -85,7 +85,12 @@ public class SearchDebounceTests
 			vm.SearchTerm = Term.Substring(0, i);
 		}
 
-		await PumpAsync(TimeSpan.FromMilliseconds(600));
+		// Wait for the search itself, not for a fixed time. A due timer only fires once the
+		// dispatcher gets a turn, so on a machine that stalls for longer than a fixed window the
+		// window can run out with the typing pause still pending, and that reads as "no search".
+		await Waiters.WaitForAsync(() => startedSearches() >= 1);
+		// A restart that should not happen would follow within another typing pause.
+		await PumpAsync(TimeSpan.FromMilliseconds(400));
 
 		startedSearches().Should().Be(1,
 			$"typing {Term.Length} characters is one search, not {Term.Length}");
