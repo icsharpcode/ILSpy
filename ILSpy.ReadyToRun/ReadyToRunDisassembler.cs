@@ -471,7 +471,7 @@ namespace ICSharpCode.ILSpy.ReadyToRun
 			registerTracker.BeginInstruction(instr);
 			int? directCell = GetDirectImportCell(instr);
 			int? importCell = directCell ?? registerTracker.GetCellCalledThroughRegister(instr);
-			registerTracker.EndInstruction(instr, directCell);
+			registerTracker.EndInstruction(instr, directCell, importCell);
 			if (importCell is not int importCellAddress)
 				return;
 
@@ -530,16 +530,27 @@ namespace ICSharpCode.ILSpy.ReadyToRun
 		}
 
 		/// <summary>
-		/// Tracks registers that hold the address or the contents of an import cell, so that a call or
-		/// jump through such a register can be attributed to the cell. Only straight-line code is
+		/// Tracks registers that hold a value derived from an import cell, so that a call or jump
+		/// through such a register can be attributed to the cell. A register can hold the address of
+		/// the cell, its contents, or the result of a call through it. The result of a dictionary
+		/// lookup is the looked-up entity, and the result of the <c>VIRTUAL_FUNC_PTR</c> helper is the
+		/// code of the generic virtual method passed in its third argument. Only straight-line code is
 		/// considered: knowledge is discarded when the register is written, after any instruction that
-		/// transfers control, and at any branch target within the method.
+		/// transfers control, and at any branch target within the method. Register-to-register moves
+		/// copy the knowledge.
 		/// </summary>
 		private sealed class ImportCellRegisterTracker
 		{
+			private enum CellValue
+			{
+				Address,
+				Contents,
+				CallResult,
+			}
+
 			private readonly ReadyToRunDisassembler disassembler;
 			private readonly HashSet<ulong> branchTargets = new();
-			private readonly Dictionary<Register, (int Cell, bool HoldsContents)> registers = new();
+			private readonly Dictionary<Register, (int Cell, CellValue Value)> registers = new();
 			private readonly InstructionInfoFactory infoFactory = new();
 
 			public ImportCellRegisterTracker(ReadyToRunDisassembler disassembler, InstructionList instructions)
@@ -567,8 +578,9 @@ namespace ICSharpCode.ILSpy.ReadyToRun
 			/// <summary>
 			/// Returns the import cell an indirect call or jump goes through, when the operand is
 			/// either <c>[reg]</c> with reg holding the cell address, or <c>reg</c> with reg holding the
-			/// cell contents. For an <c>IndirectPInvokeTarget</c> cell, which holds the address of the
-			/// target pointer, <c>[reg]</c> with reg holding the cell contents is accepted as well.
+			/// cell contents, or either form with reg holding the result of a call through the cell.
+			/// For an <c>IndirectPInvokeTarget</c> cell, which holds the address of the target pointer,
+			/// <c>[reg]</c> with reg holding the cell contents is accepted as well.
 			/// </summary>
 			public int? GetCellCalledThroughRegister(in Instruction instr)
 			{
@@ -576,13 +588,13 @@ namespace ICSharpCode.ILSpy.ReadyToRun
 					return null;
 				if (instr.Op0Kind == OpKind.Register)
 				{
-					if (registers.TryGetValue(instr.Op0Register, out var value) && value.HoldsContents)
+					if (registers.TryGetValue(instr.Op0Register, out var value) && value.Value is CellValue.Contents or CellValue.CallResult)
 						return value.Cell;
 				}
 				else if (instr.Op0Kind == OpKind.Memory && instr.MemoryIndex == Register.None && instr.MemoryDisplacement64 == 0
 					&& registers.TryGetValue(instr.MemoryBase, out var value))
 				{
-					if (!value.HoldsContents)
+					if (value.Value is CellValue.Address or CellValue.CallResult)
 						return value.Cell;
 					if (disassembler.reader.ImportSignatures[value.Cell].FixupKind == ReadyToRunFixupKind.IndirectPInvokeTarget)
 						return value.Cell;
@@ -590,31 +602,92 @@ namespace ICSharpCode.ILSpy.ReadyToRun
 				return null;
 			}
 
-			public void EndInstruction(in Instruction instr, int? directCell)
+			/// <summary>
+			/// Updates the tracked registers after the instruction. <paramref name="directCell"/> is the
+			/// cell addressed by the memory operand of the instruction, and <paramref name="calledCell"/>
+			/// the cell a call goes through.
+			/// </summary>
+			public void EndInstruction(in Instruction instr, int? directCell, int? calledCell)
 			{
+				if (instr.FlowControl is FlowControl.Call or FlowControl.IndirectCall)
+				{
+					int? resultCell = calledCell is int cell ? GetCallResultCell(cell) : null;
+					registers.Clear();
+					if (resultCell is int result)
+						registers[ReturnRegister] = (result, CellValue.CallResult);
+					return;
+				}
 				if (instr.FlowControl != FlowControl.Next)
 				{
 					registers.Clear();
 					return;
+				}
+				(int Cell, CellValue Value)? copied = null;
+				if (instr.Mnemonic == Mnemonic.Mov && instr.Op0Kind == OpKind.Register && instr.Op1Kind == OpKind.Register
+					&& instr.Op1Register == GetFullRegister(instr.Op1Register) && registers.TryGetValue(instr.Op1Register, out var source))
+				{
+					copied = source;
 				}
 				foreach (var used in infoFactory.GetInfo(instr).GetUsedRegisters())
 				{
 					if (used.Access is OpAccess.Write or OpAccess.CondWrite or OpAccess.ReadWrite or OpAccess.ReadCondWrite)
 						registers.Remove(GetFullRegister(used.Register));
 				}
-				if (directCell is int cell && instr.Op0Kind == OpKind.Register && instr.Op0Register == GetFullRegister(instr.Op0Register))
+				if (instr.Op0Kind != OpKind.Register || instr.Op0Register != GetFullRegister(instr.Op0Register))
+					return;
+				if (copied is { } value)
+					registers[instr.Op0Register] = value;
+				else if (directCell is int cell && instr.Mnemonic == Mnemonic.Lea)
+					registers[instr.Op0Register] = (cell, CellValue.Address);
+				else if (directCell is int contentsCell && instr.Mnemonic == Mnemonic.Mov && instr.Op1Kind == OpKind.Memory)
+					registers[instr.Op0Register] = (contentsCell, CellValue.Contents);
+			}
+
+			private Register ReturnRegister => disassembler.bitness == 64 ? Register.RAX : Register.EAX;
+
+			/// <summary>
+			/// Returns the cell the result of a call through <paramref name="calledCell"/> is attributed to.
+			/// </summary>
+			private int? GetCallResultCell(int calledCell)
+			{
+				switch (disassembler.reader.ImportSignatures[calledCell].FixupKind)
 				{
-					if (instr.Mnemonic == Mnemonic.Lea)
-						registers[instr.Op0Register] = (cell, false);
-					else if (instr.Mnemonic == Mnemonic.Mov && instr.Op1Kind == OpKind.Memory)
-						registers[instr.Op0Register] = (cell, true);
+					case ReadyToRunFixupKind.TypeDictionaryLookup:
+					case ReadyToRunFixupKind.MethodDictionaryLookup:
+					case ReadyToRunFixupKind.ThisObjDictionaryLookup:
+						return calledCell;
+					case ReadyToRunFixupKind.Helper:
+						// The method handle is the third argument, which is passed on the stack on x86.
+						if (disassembler.bitness == 64 && disassembler.GetHelper(calledCell) == ReadyToRunHelper.VirtualFuncPtr
+							&& registers.TryGetValue(ThirdArgumentRegister, out var method) && method.Value is CellValue.Contents or CellValue.CallResult)
+						{
+							return method.Cell;
+						}
+						return null;
+					default:
+						return null;
 				}
 			}
+
+			private Register ThirdArgumentRegister => disassembler.reader.OperatingSystem == ILCompiler.Reflection.ReadyToRun.OperatingSystem.Windows ? Register.R8 : Register.RDX;
 
 			private Register GetFullRegister(Register register)
 			{
 				return disassembler.bitness == 64 ? register.GetFullRegister() : register.GetFullRegister32();
 			}
+		}
+
+		private ReadyToRunHelper GetHelper(int importCellAddress)
+		{
+			try
+			{
+				if (reader.TryGetImportSignature(importCellAddress, MetadataTargetProvider.Instance, null, out var decoded))
+					return decoded.Helper;
+			}
+			catch (Exception ex) when (ex is BadImageFormatException or NotImplementedException)
+			{
+			}
+			return ReadyToRunHelper.Invalid;
 		}
 
 		private bool TryGetNavigationTarget(int importCellAddress, out MetadataTarget target)
