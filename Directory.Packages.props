@@ -8,7 +8,7 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <PropertyGroup>
-    <RoslynVersion>5.12.0</RoslynVersion>
+    <RoslynVersion>5.13.0</RoslynVersion>
     <NetPackageVersion>10.0.16</NetPackageVersion>
     <TomsToolboxVersion>2.26.1</TomsToolboxVersion>
     <AvaloniaVersion>12.2.1</AvaloniaVersion>
