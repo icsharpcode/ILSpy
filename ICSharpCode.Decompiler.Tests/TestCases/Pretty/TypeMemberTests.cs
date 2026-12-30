@@ -936,4 +936,22 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 			Console.WriteLine(KeyDownEvent);
 		}
 	}
+
+	public interface T41_IMyInterface_GenericIndexerExplicitImplementation<T>
+	{
+		T this[int index] { get; }
+	}
+
+	public class T41_MyClass_GenericIndexerExplicitImplementation : T41_IMyInterface_GenericIndexerExplicitImplementation<string>
+	{
+#if ROSLYN
+		string T41_IMyInterface_GenericIndexerExplicitImplementation<string>.this[int index] => null;
+#else
+		string T41_IMyInterface_GenericIndexerExplicitImplementation<string>.this[int index] {
+			get {
+				return null;
+			}
+		}
+#endif
+	}
 }

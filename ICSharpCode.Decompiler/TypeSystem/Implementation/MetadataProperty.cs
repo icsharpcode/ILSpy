@@ -57,16 +57,14 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 			getter = module.GetDefinition(accessors.Getter);
 			setter = module.GetDefinition(accessors.Setter);
 			name = metadata.GetString(prop.Name);
-			// Maybe we should defer the calculation of symbolKind?
-			if (DetermineIsIndexer(name))
+			if (DetermineIsIndexer(module, handle, DeclaringTypeDefinition))
 			{
 				symbolKind = SymbolKind.Indexer;
 			}
-			else if (name.IndexOf('.') >= 0)
+			else if (name.IndexOf('.') >= 0 && ImplementsIndexer(AnyAccessor))
 			{
 				// explicit interface implementation
-				var interfaceProp = this.ExplicitlyImplementedInterfaceMembers.FirstOrDefault() as IProperty;
-				symbolKind = interfaceProp?.SymbolKind ?? SymbolKind.Property;
+				symbolKind = SymbolKind.Indexer;
 			}
 			else
 			{
@@ -74,11 +72,61 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 			}
 		}
 
-		bool DetermineIsIndexer(string name)
+		/// <summary>
+		/// Gets whether a property is an indexer: it is the default member of its declaring type
+		/// and has parameters.
+		/// </summary>
+		/// <remarks>
+		/// This reads the metadata of the property and does not create a <see cref="MetadataProperty"/>
+		/// for it, so the constructor can ask about another property without constructing it.
+		/// </remarks>
+		internal static bool DetermineIsIndexer(MetadataModule module, PropertyDefinitionHandle handle, ITypeDefinition declaringType)
 		{
-			if (name != (DeclaringTypeDefinition as MetadataTypeDefinition)?.DefaultMemberName)
+			string defaultMemberName = (declaringType as MetadataTypeDefinition)?.DefaultMemberName;
+			if (defaultMemberName == null)
 				return false;
-			return Parameters.Count > 0;
+			var metadata = module.metadata;
+			var propertyDef = metadata.GetPropertyDefinition(handle);
+			if (!metadata.StringComparer.Equals(propertyDef.Name, defaultMemberName))
+				return false;
+			try
+			{
+				var signature = propertyDef.DecodeSignature(module.TypeProvider, new GenericContext(declaringType.TypeParameters));
+				return signature.ParameterTypes.Length > 0;
+			}
+			catch (BadImageFormatException)
+			{
+				return false;
+			}
+		}
+
+		/// <summary>
+		/// Gets whether the first property accessor that <paramref name="accessor"/> explicitly
+		/// implements belongs to an indexer.
+		/// </summary>
+		/// <remarks>
+		/// The implemented accessor answers for its property. <see cref="IMethod.AccessorOwner"/>
+		/// of a metadata method would construct that property, and the MethodImpl table of a
+		/// malformed assembly can lead from there back to the property under construction.
+		/// </remarks>
+		static bool ImplementsIndexer(IMethod accessor)
+		{
+			if (accessor == null)
+				return false;
+			foreach (var member in accessor.ExplicitlyImplementedInterfaceMembers)
+			{
+				if (member.MemberDefinition is MetadataMethod implementedAccessor)
+				{
+					if (implementedAccessor.IsAccessor)
+						return implementedAccessor.IsIndexerAccessor;
+				}
+				else if (((IMethod)member).AccessorOwner is { } unresolvedOwner)
+				{
+					// The accessor of a property that could not be resolved; it holds its owner.
+					return unresolvedOwner.SymbolKind == SymbolKind.Indexer;
+				}
+			}
+			return false;
 		}
 
 		public override string ToString()

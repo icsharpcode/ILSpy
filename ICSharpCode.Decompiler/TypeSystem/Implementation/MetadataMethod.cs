@@ -161,6 +161,17 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 			}
 		}
 
+		/// <summary>
+		/// Gets whether this method is an accessor of an indexer.
+		/// Unlike <see cref="AccessorOwner"/>, this does not create the property.
+		/// </summary>
+		internal bool IsIndexerAccessor {
+			get {
+				return !accessorOwner.IsNil && accessorOwner.Kind == HandleKind.PropertyDefinition
+					&& MetadataProperty.DetermineIsIndexer(module, (PropertyDefinitionHandle)accessorOwner, DeclaringTypeDefinition);
+			}
+		}
+
 		#region Signature (ReturnType + Parameters)
 		public IReadOnlyList<IParameter> Parameters {
 			get {
