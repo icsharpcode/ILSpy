@@ -987,5 +987,126 @@ namespace LocalFunctions
 				return x + 4;
 			}
 		}
+
+		public void Issue4489_SwitchCaseWithLambda(int item, int condition, Action<Action<Action<Action>>> invoke)
+		{
+			switch (condition)
+			{
+				case 1:
+				{
+					int skull = item;
+					invoke((Action<Action> callback) => {
+						callback(OptionSelected);
+					});
+					break;
+					void OptionSelected()
+					{
+						Console.WriteLine(skull);
+					}
+				}
+				case 2:
+					Console.WriteLine(item);
+					break;
+			}
+		}
+
+		public void Issue4489_SwitchCaseDirectCallStructClosure(int item, int condition)
+		{
+			switch (condition)
+			{
+				case 1:
+				{
+					int skull = item;
+					OptionSelected();
+					skull++;
+					OptionSelected();
+					break;
+					void OptionSelected()
+					{
+						Console.WriteLine(skull);
+					}
+				}
+				case 2:
+					Console.WriteLine(item);
+					break;
+			}
+		}
+
+		public void Issue4489_SwitchSharedLocalFunctionAcrossCases(int item, int condition)
+		{
+			int skull;
+			switch (condition)
+			{
+				case 1:
+					skull = item;
+					OptionSelected();
+					goto case 2;
+				case 2:
+					skull = item + 1;
+					OptionSelected();
+					break;
+				case 3:
+					Console.WriteLine(item);
+					break;
+			}
+			Console.WriteLine(condition);
+			void OptionSelected()
+			{
+				Console.WriteLine(skull);
+			}
+		}
+
+		public void Issue4489_SwitchReducedNestingWithLocalFunction(int item, int condition)
+		{
+			int skull;
+			switch (condition)
+			{
+				default:
+					return;
+				case 1:
+					skull = item;
+					OptionSelected();
+					break;
+				case 2:
+					break;
+			}
+			skull = item + 1;
+			OptionSelected();
+			void OptionSelected()
+			{
+				Console.WriteLine(skull);
+			}
+		}
+
+		public void Issue4489_SameNamedLocalFunctionsInSwitchCases(int item, int condition)
+		{
+			switch (condition)
+			{
+				case 1:
+				{
+					int skull2 = item + 1;
+					Opt2();
+					skull2++;
+					Opt2();
+					break;
+					void Opt2()
+					{
+						Console.WriteLine(skull2);
+					}
+				}
+				case 2:
+				{
+					int skull = item + 2;
+					Opt();
+					skull++;
+					Opt();
+					break;
+					void Opt()
+					{
+						Console.WriteLine(skull);
+					}
+				}
+			}
+		}
 	}
 }
