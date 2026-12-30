@@ -63,7 +63,11 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Ugly
 		}
 
 		[CompilerGenerated]
+#if ROSLYN5
+		private static int _003CUseLocalFunctionReference_003Eg__F_007C0_0()
+#else
 		internal static int _003CUseLocalFunctionReference_003Eg__F_007C0_0()
+#endif
 		{
 			return 42;
 		}
