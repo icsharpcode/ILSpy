@@ -568,7 +568,7 @@ public class InputPathExpanderTests
 		var result = InputPathExpander.Expand(["*.dll"], dir, 1000, 50, new UnreadableEntryFileSystem(_ => true));
 
 		result.Files.Should().BeEmpty();
-		result.Rejected.Should().ContainSingle();
+		result.Rejected.Should().ContainSingle().Which.Reason.Should().Contain("51 of them could not be read");
 	}
 
 	[Test]

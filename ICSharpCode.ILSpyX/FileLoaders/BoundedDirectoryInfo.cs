@@ -35,14 +35,17 @@ namespace ICSharpCode.ILSpyX.FileLoaders
 	{
 		readonly InputFileSystem fileSystem;
 		readonly StrongBox<int> remainingEntries;
+		readonly StrongBox<int> unreadableEntries;
 
 		/// <param name="remainingEntries">
 		/// The number of entries the whole search may still look at. It is negative after a
 		/// search that was cut short.
 		/// </param>
+		/// <param name="unreadableEntries">Counts the entries of the whole search that could not be read.</param>
 		public BoundedDirectoryInfo(string fullName, string name, InputFileSystem fileSystem, StrongBox<int> remainingEntries,
-			BoundedDirectoryInfo? parent = null)
+			StrongBox<int> unreadableEntries, BoundedDirectoryInfo? parent = null)
 		{
+			this.unreadableEntries = unreadableEntries;
 			FullName = fullName;
 			Name = name;
 			ParentDirectory = parent;
@@ -90,6 +93,7 @@ namespace ICSharpCode.ILSpyX.FileLoaders
 					catch (Exception ex) when (IsUnreadable(ex))
 					{
 						readable = false;
+						unreadableEntries.Value++;
 					}
 					// An entry that cannot be read is charged like any other, which ends a
 					// listing that fails every time.
@@ -105,7 +109,7 @@ namespace ICSharpCode.ILSpyX.FileLoaders
 						&& (directory.Attributes & (FileAttributes.ReparsePoint | FileAttributes.Hidden)) == 0
 						&& !directory.Name.StartsWith('.'))
 					{
-						yield return new BoundedDirectoryInfo(directory.FullName, directory.Name, fileSystem, remainingEntries, this);
+						yield return new BoundedDirectoryInfo(directory.FullName, directory.Name, fileSystem, remainingEntries, unreadableEntries, this);
 					}
 				}
 			}

@@ -173,10 +173,16 @@ namespace ICSharpCode.ILSpyX.FileLoaders
 				}
 
 				var budget = new StrongBox<int>(maxVisitedEntries);
-				var matches = Match(root, segments, fileSystem, budget);
+				var unreadable = new StrongBox<int>();
+				var matches = Match(root, segments, fileSystem, budget, unreadable);
 
 				if (budget.Value < 0)
-					rejected.Add(new(full, $"more than {maxVisitedEntries} files and directories would have to be searched"));
+				{
+					// A directory that fails on every entry runs into the cap as well; the count
+					// tells that case from a tree that is too large.
+					rejected.Add(new(full, $"more than {maxVisitedEntries} files and directories would have to be searched"
+						+ (unreadable.Value > 0 ? $", and {unreadable.Value} of them could not be read" : "")));
+				}
 				else if (matches.Count > maxMatches)
 					rejected.Add(new(full, $"it matches more than {maxMatches} files"));
 				else if (matches.Count == 0)
@@ -200,7 +206,9 @@ namespace ICSharpCode.ILSpyX.FileLoaders
 		/// matcher's assembly.
 		/// </summary>
 		/// <param name="remainingEntries">See <see cref="BoundedDirectoryInfo"/>.</param>
-		static List<string> Match(string root, string[] segments, InputFileSystem fileSystem, StrongBox<int> remainingEntries)
+		/// <param name="unreadableEntries">See <see cref="BoundedDirectoryInfo"/>.</param>
+		static List<string> Match(string root, string[] segments, InputFileSystem fileSystem, StrongBox<int> remainingEntries,
+			StrongBox<int> unreadableEntries)
 		{
 			bool ignoreCase = !OperatingSystem.IsLinux();
 			var matcher = new Matcher(ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
@@ -211,7 +219,7 @@ namespace ICSharpCode.ILSpyX.FileLoaders
 			// "*.pdb" asks for these files by name; "*" and "*.*" do not.
 			string extension = Path.GetExtension(segments[^1]);
 			bool anyExtension = extension.Length == 0 || extension.IndexOfAny(wildcards) >= 0;
-			return matcher.Execute(new BoundedDirectoryInfo(root, "", fileSystem, remainingEntries)).Files
+			return matcher.Execute(new BoundedDirectoryInfo(root, "", fileSystem, remainingEntries, unreadableEntries)).Files
 				.Select(match => match.Path)
 				.Where(path => (!anyExtension || IsLoadableFile(path)) && exact?.IsMatch(path) != false)
 				.Select(path => Path.Combine(root, path.Replace('/', Path.DirectorySeparatorChar)))
