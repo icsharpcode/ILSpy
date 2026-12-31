@@ -89,13 +89,6 @@ namespace ICSharpCode.ILSpy.Commands
 					.ConfigureAwait(false);
 
 				var report = new StringBuilder(solution.StatusText);
-				if (options.GeneratePdb && solution.Success)
-				{
-					await Task.Run(() => GeneratePdbs(exportable,
-						a => Path.Combine(options.OutputDirectory, SolutionWriter.GetProjectDirectoryName(a)),
-						settingsClone, options, report, ct), ct)
-						.ConfigureAwait(false);
-				}
 				AppendSkipReport(report, skipReport);
 				return new SolutionExportResult(solution.Success, report.ToString()) { Errors = solution.Errors };
 			}
@@ -192,49 +185,7 @@ namespace ICSharpCode.ILSpy.Commands
 				success = false;
 			}
 
-			if (options.GeneratePdb && success)
-				GeneratePdbs(new[] { assembly }, _ => options.OutputDirectory, settingsClone, options, report, ct);
-
 			return new SolutionExportResult(success, report.ToString()) { Errors = [.. decompileOptions.DecompilationErrors] };
-		}
-
-		static void GeneratePdbs(IReadOnlyList<LoadedAssembly> assemblies,
-			Func<LoadedAssembly, string> projectDirectory, DecompilerSettings settingsClone,
-			ProjectExportOptions options, StringBuilder report, CancellationToken ct)
-		{
-			report.AppendLine();
-			foreach (var assembly in assemblies)
-			{
-				ct.ThrowIfCancellationRequested();
-				if (assembly.GetMetadataFileOrNull() is not PEFile file
-					|| !PortablePdbWriter.HasCodeViewDebugDirectoryEntry(file))
-				{
-					report.AppendLine($"Skipped PDB for '{assembly.ShortName}': no CodeView debug directory entry.");
-					continue;
-				}
-
-				var pdbFileName = Path.Combine(projectDirectory(assembly),
-					PathUtilities.CleanUpFileName(assembly.ShortName, ".pdb"));
-				try
-				{
-					using var stream = new FileStream(pdbFileName, FileMode.Create, FileAccess.Write);
-					var resolver = assembly.GetAssemblyResolver();
-					var decompiler = new CSharpDecompiler(file, resolver, settingsClone) {
-						CancellationToken = ct,
-					};
-					new PortablePdbWriter { EmbedSourceFiles = options.EmbedSourceFilesInPdb }
-						.WritePdb(file, decompiler, settingsClone, stream);
-					report.AppendLine("Generated PDB: " + pdbFileName);
-				}
-				catch (OperationCanceledException)
-				{
-					throw;
-				}
-				catch (Exception e)
-				{
-					report.AppendLine($"Failed to generate a PDB for '{assembly.ShortName}': {e.Message}");
-				}
-			}
 		}
 
 		static void ApplyOverrides(DecompilerSettings settings, ProjectExportOptions options)
@@ -244,6 +195,8 @@ namespace ICSharpCode.ILSpy.Commands
 			settings.RemoveDeadCode = options.RemoveDeadCode;
 			settings.RemoveDeadStores = options.RemoveDeadStores;
 			settings.UseDebugSymbols = options.UseDebugSymbols;
+			settings.ProjectPdb = !options.GeneratePdb ? ProjectPdbMode.None
+				: options.EmbedSourceFilesInPdb ? ProjectPdbMode.EmbeddedSources : ProjectPdbMode.ExternalSources;
 		}
 
 		/// <summary>
