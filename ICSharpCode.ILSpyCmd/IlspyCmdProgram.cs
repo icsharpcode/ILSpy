@@ -328,6 +328,8 @@ namespace ICSharpCode.ILSpyCmd
 				}
 				else if (GenerateDiagrammer)
 				{
+					if (RefuseSeveralInputsForOneOutputDirectory("--generate-diagrammer"))
+						return ProgramExitCodes.EX_USAGE;
 					foreach (var file in InputAssemblyNames)
 					{
 						cancellationToken.ThrowIfCancellationRequested();
@@ -400,6 +402,17 @@ namespace ICSharpCode.ILSpyCmd
 				}
 			}
 
+			// The files these actions write are named after what the input contains and not after
+			// the input, so in one output directory a second input replaces files of the first.
+			// This is asked before the first input is processed.
+			bool RefuseSeveralInputsForOneOutputDirectory(string option)
+			{
+				if (InputAssemblyNames.Length == 1 || outputDirectory == null)
+					return false;
+				Console.Error.WriteLine($"{option} takes a single input file when --outputdir is given, because the files written for one input would replace those of another. Nothing was written.");
+				return true;
+			}
+
 			int PerformPerFileAction(string fileName)
 			{
 				cancellationToken.ThrowIfCancellationRequested();
@@ -446,6 +459,8 @@ namespace ICSharpCode.ILSpyCmd
 				}
 				else if (DumpPackageFlag)
 				{
+					if (RefuseSeveralInputsForOneOutputDirectory("--dump-package"))
+						return ProgramExitCodes.EX_USAGE;
 					return DumpPackageAssemblies(fileName, outputDirectory);
 				}
 				else if (ListResourcesFlag)
@@ -460,6 +475,8 @@ namespace ICSharpCode.ILSpyCmd
 				}
 				else if (ResourceName != null)
 				{
+					if (RefuseSeveralInputsForOneOutputDirectory("--resource"))
+						return ProgramExitCodes.EX_USAGE;
 					return ExtractResource(fileName, ResourceName, output, outputDirectory);
 				}
 				else if (DumpTableName != null)

@@ -180,6 +180,31 @@ namespace ICSharpCode.ILSpyCmd.Tests
 			Assert.That(Directory.GetFiles(outputDirectory, "*", SearchOption.AllDirectories), Is.Empty);
 		}
 
+		[TestCase("--generate-diagrammer", null)]
+		[TestCase("--resource", "First.txt")]
+		[TestCase("--dump-package", null)]
+		public async Task SeveralInputsThatWouldShareTheirOutputFilesFailBeforeAnythingIsWritten(string option, string value)
+		{
+			string outputDirectory = Path.Combine(tempDirectory, "output");
+			string[] action = value == null ? [option] : [option, value];
+
+			var result = await RunAsync([.. action, "-o", outputDirectory, firstAssemblyPath, secondAssemblyPath]);
+
+			Assert.That(result.ExitCode, Is.EqualTo(ProgramExitCodes.EX_USAGE));
+			Assert.That(result.Error, Does.Contain(option).And.Contain("single input file"));
+			Assert.That(Directory.GetFileSystemEntries(outputDirectory), Is.Empty);
+		}
+
+		[Test]
+		public async Task DiagrammersOfSeveralInputsAreWrittenNextToEachInputWithoutAnOutputDirectory()
+		{
+			var result = await RunAsync("--generate-diagrammer", firstAssemblyPath, secondAssemblyPath);
+
+			Assert.That(result.ExitCode, Is.EqualTo(0), result.Error);
+			Assert.That(Directory.Exists(Path.Combine(tempDirectory, "First diagrammer")), Is.True);
+			Assert.That(Directory.Exists(Path.Combine(tempDirectory, "Second diagrammer")), Is.True);
+		}
+
 		string CreateFileThatIsNoAssembly(string name)
 		{
 			string path = Path.Combine(tempDirectory, name);
