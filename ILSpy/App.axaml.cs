@@ -154,10 +154,12 @@ namespace ICSharpCode.ILSpy
 
 		static async Task HandleForwardedArgumentsAsync(CommandLineArguments args)
 		{
-			if (Composition?.GetExport<AssemblyTreeModel>() is { } assemblyTreeModel)
-				await assemblyTreeModel.HandleCommandLineArgumentsAsync(args);
+			// The window comes forward first: handling the arguments can ask a question in a
+			// dialog, which a minimized window does not show.
 			if (!args.NoActivate)
 				UiContext.ActivateMainWindow();
+			if (Composition?.GetExport<AssemblyTreeModel>() is { } assemblyTreeModel)
+				await assemblyTreeModel.HandleCommandLineArgumentsAsync(args);
 		}
 
 		// Effective UI culture is process-wide. Setting it on startup means a changed CurrentCulture

@@ -40,10 +40,10 @@ namespace ICSharpCode.ILSpy.AppEnv
 		/// <summary>The wildcard patterns that were not expanded, with the reason.</summary>
 		public List<RejectedInputPattern> RejectedPatterns = new();
 		/// <summary>
-		/// Whether <see cref="AssembliesToLoad"/> has more files than were named on the command
-		/// line, that is, whether a wildcard pattern added files the user did not name.
+		/// The entries of <see cref="AssembliesToLoad"/> that a wildcard pattern matched and no
+		/// argument names: the files the user did not ask for one by one.
 		/// </summary>
-		public bool PatternsExpanded;
+		public List<string> AssembliesFromPatterns = new();
 		public bool? SingleInstance;
 		public string NavigateTo;
 		public string Search;
@@ -138,9 +138,7 @@ namespace ICSharpCode.ILSpy.AppEnv
 				instance.AssembliesToLoad.AddRange(expansion.Files);
 				instance.UnmatchedPatterns.AddRange(expansion.Unmatched);
 				instance.RejectedPatterns.AddRange(expansion.Rejected);
-				// An argument that is no pattern contributes one file, an unmatched or rejected
-				// pattern contributes none.
-				instance.PatternsExpanded = expansion.Files.Count > inputs.Count - expansion.Unmatched.Count - expansion.Rejected.Count;
+				instance.AssembliesFromPatterns.AddRange(expansion.FilesFromPatterns);
 			}
 			catch (Exception)
 			{

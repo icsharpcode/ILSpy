@@ -315,7 +315,7 @@ namespace ICSharpCode.ILSpy.AppEnv
 			return JsonSerializer.SerializeToUtf8Bytes(new ForwardRequest(
 				args.InstanceId, args.NavigateTo, args.Search, args.Language, args.NoActivate,
 				args.AssembliesToLoad.ToArray(), args.UnmatchedPatterns.ToArray(), args.RejectedPatterns.ToArray(),
-				args.PatternsExpanded));
+				args.AssembliesFromPatterns.ToArray()));
 		}
 
 		/// <summary>
@@ -334,16 +334,16 @@ namespace ICSharpCode.ILSpy.AppEnv
 				Search = request.Search,
 				Language = request.Language,
 				NoActivate = request.NoActivate,
-				PatternsExpanded = request.PatternsExpanded,
 			};
 			args.AssembliesToLoad.AddRange(request.Files);
 			args.UnmatchedPatterns.AddRange(request.Unmatched ?? []);
 			args.RejectedPatterns.AddRange(request.Rejected ?? []);
+			args.AssembliesFromPatterns.AddRange(request.FilesFromPatterns ?? []);
 			return args;
 		}
 
 		sealed record ForwardRequest(string? RequestedId, string? NavigateTo, string? Search, string? Language,
-			bool NoActivate, string[]? Files, string[]? Unmatched, RejectedInputPattern[]? Rejected, bool PatternsExpanded);
+			bool NoActivate, string[]? Files, string[]? Unmatched, RejectedInputPattern[]? Rejected, string[]? FilesFromPatterns);
 
 		sealed record ForwardResponse(bool Accepted);
 	}

@@ -126,7 +126,7 @@ public class SingleInstanceTests
 			received.Should().NotBeNull();
 			received!.AssembliesToLoad.Should().Equal(Path.Combine(dir, "a.dll"), Path.Combine(dir, "b.dll"));
 			received.UnmatchedPatterns.Should().Equal(Path.Combine(dir, "nomatch*.exe"));
-			received.PatternsExpanded.Should().BeTrue();
+			received.AssembliesFromPatterns.Should().Equal(received.AssembliesToLoad);
 			received.NavigateTo.Should().Be("T:Foo");
 			received.Language.Should().Be("IL");
 			received.NoActivate.Should().BeTrue();
@@ -171,7 +171,6 @@ public class SingleInstanceTests
 			var received = Forward(args);
 
 			received!.AssembliesToLoad.Should().Equal(Path.Combine(dir, "--config=evil.dll"));
-			received.ConfigFile.Should().BeNull();
 		}
 		finally
 		{

@@ -292,7 +292,7 @@ public class CommandLineArgumentsTests
 			var args = CommandLineArguments.Create(new[] { "*" }, dir);
 
 			args.AssembliesToLoad.Should().Equal(Path.Combine(dir, "a.dll"), Path.Combine(dir, "b.dll"));
-			args.PatternsExpanded.Should().BeTrue();
+			args.AssembliesFromPatterns.Should().Equal(args.AssembliesToLoad);
 			args.UnmatchedPatterns.Should().BeEmpty();
 			args.RejectedPatterns.Should().BeEmpty();
 		}
@@ -311,7 +311,7 @@ public class CommandLineArgumentsTests
 			var args = CommandLineArguments.Create(new[] { "a.dll", "missing.dll" }, dir);
 
 			args.AssembliesToLoad.Should().Equal(Path.Combine(dir, "a.dll"), Path.Combine(dir, "missing.dll"));
-			args.PatternsExpanded.Should().BeFalse();
+			args.AssembliesFromPatterns.Should().BeEmpty();
 		}
 		finally
 		{
@@ -459,6 +459,66 @@ public class CommandLineArgumentsTests
 		}
 	}
 
+	[AvaloniaTest]
+	public async Task Named_Files_Do_Not_Count_Towards_The_Confirmation_Threshold()
+	{
+		// Arrange - boot, a pattern that matches exactly as many files as load without a
+		// question, and one more file that is named.
+		var window = AppComposition.Current.GetExport<MainWindow>();
+		window.Show();
+		var vm = (MainWindowViewModel)window.DataContext!;
+		await vm.AssemblyTreeModel.WaitForAssembliesAsync(minimumCount: 1);
+		int threshold = AssemblyTreeModel.ConfirmPatternLoadThreshold;
+		string dir = CreateTempDirectory(Enumerable.Range(0, threshold).Select(i => $"{i}.dll").ToArray());
+		var originalConfirm = vm.AssemblyTreeModel.ConfirmLoadingManyFiles;
+		try
+		{
+			vm.AssemblyTreeModel.ConfirmLoadingManyFiles = _ => throw new AssertionException("must not ask");
+			int before = vm.AssemblyTreeModel.AssemblyList!.GetAssemblies().Length;
+			var args = CommandLineArguments.Create(new[] { typeof(CommandLineArgumentsTests).Assembly.Location, "*.dll" }, dir);
+
+			// Act.
+			await vm.AssemblyTreeModel.HandleCommandLineArgumentsAsync(args);
+
+			// Assert - everything was loaded.
+			vm.AssemblyTreeModel.AssemblyList!.GetAssemblies().Length.Should().Be(before + threshold + 1);
+		}
+		finally
+		{
+			vm.AssemblyTreeModel.ConfirmLoadingManyFiles = originalConfirm;
+			Directory.Delete(dir, recursive: true);
+		}
+	}
+
+	[AvaloniaTest]
+	public async Task A_Second_Pattern_Report_Replaces_The_First()
+	{
+		// Arrange - boot.
+		var window = AppComposition.Current.GetExport<MainWindow>();
+		window.Show();
+		var vm = (MainWindowViewModel)window.DataContext!;
+		await vm.AssemblyTreeModel.WaitForAssembliesAsync(minimumCount: 1);
+		string dir = CreateTempDirectory();
+		try
+		{
+			// Act - two launches are handed to this window, each with a pattern that matches nothing.
+			await vm.AssemblyTreeModel.HandleCommandLineArgumentsAsync(CommandLineArguments.Create(new[] { "first*.dll" }, dir));
+			await vm.AssemblyTreeModel.HandleCommandLineArgumentsAsync(CommandLineArguments.Create(new[] { "second*.dll" }, dir));
+
+			// Assert - one report tab, about the last launch.
+			var reports = vm.DockWorkspace.Documents!.VisibleDockables!.OfType<ContentTabPage>()
+				.Select(tab => tab.Content).OfType<DecompilerTabPageModel>().Where(content => content.Title == "Command line").ToList();
+			reports.Should().ContainSingle();
+			await Waiters.WaitForAsync(() => reports[0].Text.Contains("second*.dll"));
+			reports[0].Text.Should().NotContain("first*.dll");
+			ActiveDocumentTitle(vm).Should().Be("Command line");
+		}
+		finally
+		{
+			Directory.Delete(dir, recursive: true);
+		}
+	}
+
 	static string? ActiveDocumentTitle(MainWindowViewModel vm)
 		=> ((vm.DockWorkspace.Documents?.ActiveDockable as ContentTabPage)?.Content as DecompilerTabPageModel)?.Title;
 
@@ -481,14 +541,17 @@ public class CommandLineArgumentsTests
 				return Task.FromResult(false);
 			};
 			int before = vm.AssemblyTreeModel.AssemblyList!.GetAssemblies().Length;
-			var args = CommandLineArguments.Create(new[] { "*.dll" }, dir);
+			string named = typeof(CommandLineArgumentsTests).Assembly.Location;
+			var args = CommandLineArguments.Create(new[] { named, "*.dll" }, dir);
 
 			// Act.
 			await vm.AssemblyTreeModel.HandleCommandLineArgumentsAsync(args);
 
-			// Assert - the user was asked about all of them, and declining loads none.
+			// Assert - the user was asked about the matches only, and declining loads none of
+			// them, but still the file that was named.
 			asked.Should().Equal(threshold + 1);
-			vm.AssemblyTreeModel.AssemblyList!.GetAssemblies().Length.Should().Be(before);
+			vm.AssemblyTreeModel.AssemblyList!.GetAssemblies().Length.Should().Be(before + 1);
+			vm.AssemblyTreeModel.AssemblyList!.GetAssemblies().Select(a => a.FileName).Should().Contain(named);
 		}
 		finally
 		{

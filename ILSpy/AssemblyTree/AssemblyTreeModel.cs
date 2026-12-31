@@ -783,12 +783,14 @@ namespace ICSharpCode.ILSpy.AssemblyTree
 			// forwarded to this window was not started from it. Files that were named
 			// individually are loaded without asking.
 			var newlyLoaded = new List<LoadedAssembly>();
-			if (args.AssembliesToLoad is { Count: > 0 }
-				&& (!args.PatternsExpanded || args.AssembliesToLoad.Count <= ConfirmPatternLoadThreshold
-					|| await ConfirmLoadingManyFiles(args.AssembliesToLoad.Count)))
+			IEnumerable<string> filesToLoad = args.AssembliesToLoad;
+			if (args.AssembliesFromPatterns.Count > ConfirmPatternLoadThreshold
+				&& !await ConfirmLoadingManyFiles(args.AssembliesFromPatterns.Count))
 			{
-				LoadAssemblies(args.AssembliesToLoad, newlyLoaded, focusNode: false);
+				filesToLoad = args.AssembliesToLoad.Except(args.AssembliesFromPatterns);
 			}
+			if (filesToLoad.ToList() is { Count: > 0 } files)
+				LoadAssemblies(files, newlyLoaded, focusNode: false);
 
 			// "all currently-loaded entries that the navigation target may live in" — newly
 			// loaded ones first (matches WPF's "command-line files take precedence") plus the
@@ -846,7 +848,8 @@ namespace ICSharpCode.ILSpy.AssemblyTree
 				output.WriteLine(string.Format(Properties.Resources.InputPatternNoMatch, pattern));
 			foreach (var (pattern, reason) in args.RejectedPatterns)
 				output.WriteLine(string.Format(Properties.Resources.InputPatternRejected, pattern, reason));
-			AppEnv.AppComposition.TryGetExport<Docking.DockWorkspace>()?.ShowTextInNewTab(output.Title, output);
+			// One tab for every launch that is handed to this window, showing the last report.
+			AppEnv.AppComposition.TryGetExport<Docking.DockWorkspace>()?.ShowTextInSingletonTab(output.Title, output, activate: true);
 		}
 
 		static void ReportUnresolvedNavigationTarget(string navigateTo, IList<LoadedAssembly> searched)
