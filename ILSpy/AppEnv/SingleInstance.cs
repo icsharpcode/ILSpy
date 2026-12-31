@@ -21,7 +21,6 @@ using System.Buffers.Binary;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
-using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -29,14 +28,15 @@ using System.Threading;
 
 using ICSharpCode.ILSpy.Options;
 
+using ICSharpCode.ILSpyX.FileLoaders;
 using ICSharpCode.ILSpyX.Settings;
 
 namespace ICSharpCode.ILSpy.AppEnv
 {
 	/// <summary>
 	/// Cross-platform single-instance coordination. The first launch for a user takes a named
-	/// <see cref="Mutex"/> and listens on a named pipe; a later launch forwards its command-line
-	/// arguments over that pipe and exits, so the running window handles them instead of a second
+	/// <see cref="Mutex"/> and listens on a named pipe; a later launch forwards its parsed
+	/// command line over that pipe and exits, so the running window handles it instead of a second
 	/// window opening.
 	///
 	/// The mutex/pipe namespace is derived from machine + user only -- never the executable location
@@ -50,17 +50,17 @@ namespace ICSharpCode.ILSpy.AppEnv
 		static readonly object gate = new();
 		static Mutex? heldMutex;
 		static string? ownLaunchId;
-		static Action<string[]>? newInstanceHandler;
-		static string[]? bufferedArgs;
+		static Action<CommandLineArguments>? newInstanceHandler;
+		static CommandLineArguments? bufferedArgs;
 
 		/// <summary>
 		/// Raised (on a background thread) when another instance forwarded its arguments and the
 		/// running instance accepted them. If no handler is attached yet -- the pipe server can
 		/// outrace application startup -- the last payload is buffered and replayed on subscribe.
 		/// </summary>
-		public static event Action<string[]> NewInstanceDetected {
+		public static event Action<CommandLineArguments> NewInstanceDetected {
 			add {
-				string[]? replay = null;
+				CommandLineArguments? replay = null;
 				lock (gate)
 				{
 					newInstanceHandler += value;
@@ -139,32 +139,6 @@ namespace ICSharpCode.ILSpy.AppEnv
 		}
 
 		/// <summary>
-		/// Resolves a forwarded command-line token to an absolute path when it names an existing file
-		/// relative to the sending process's working directory; leaves option flags, non-file values,
-		/// and already-rooted paths untouched. The running instance has a different working directory,
-		/// so relative assembly paths must be qualified by the sender before forwarding.
-		/// </summary>
-		public static string FullyQualifyPath(string arg) => FullyQualifyPath(arg, Environment.CurrentDirectory);
-
-		internal static string FullyQualifyPath(string arg, string baseDirectory)
-		{
-			if (string.IsNullOrEmpty(arg) || Path.IsPathRooted(arg))
-				return arg;
-			try
-			{
-				var full = Path.GetFullPath(arg, baseDirectory);
-				if (File.Exists(full))
-					return full;
-			}
-			catch (Exception)
-			{
-				// Not a usable path token (e.g. an option value with characters illegal in a path);
-				// forward it verbatim so the receiver re-parses it exactly as typed.
-			}
-			return arg;
-		}
-
-		/// <summary>
 		/// Coordinates single-instance startup. Returns <c>true</c> when this process should start its
 		/// window (it is the first instance, single-instance is disabled, or the running instance was
 		/// dead or declined the hand-off); returns <c>false</c> when the arguments were forwarded to a
@@ -206,7 +180,7 @@ namespace ICSharpCode.ILSpy.AppEnv
 				// A live instance owns the mutex: hand off to it. If it accepts, exit; if it declines
 				// (build-affinity mismatch) or its listener is transiently unreachable, start a normal
 				// window -- without ever becoming a second server we do not own.
-				bool accepted = ForwardToRunningInstance(name, args.InstanceId);
+				bool accepted = ForwardToRunningInstance(name, args);
 				mutex.Dispose();
 				return !accepted;
 			}
@@ -249,18 +223,18 @@ namespace ICSharpCode.ILSpy.AppEnv
 
 		static void HandleConnection(NamedPipeServerStream server)
 		{
-			var request = JsonSerializer.Deserialize<ForwardRequest>(ReadMessage(server));
-			bool accepted = request != null
-				&& ShouldReuse(request.RequestedId, ownLaunchId, SelfExecutableId());
+			var args = DeserializeRequest(ReadMessage(server), out string? requestedId);
+			bool accepted = args != null
+				&& ShouldReuse(requestedId, ownLaunchId, SelfExecutableId());
 			WriteMessage(server, JsonSerializer.SerializeToUtf8Bytes(new ForwardResponse(accepted)));
 			server.Flush();
-			if (accepted && request != null)
-				RaiseNewInstance(request.Args);
+			if (accepted && args != null)
+				RaiseNewInstance(args);
 		}
 
-		static void RaiseNewInstance(string[] args)
+		static void RaiseNewInstance(CommandLineArguments args)
 		{
-			Action<string[]>? handler;
+			Action<CommandLineArguments>? handler;
 			lock (gate)
 			{
 				handler = newInstanceHandler;
@@ -276,14 +250,13 @@ namespace ICSharpCode.ILSpy.AppEnv
 		// Returns true if the running instance accepted the forwarded arguments (so this process
 		// should exit); false if it declined or could not be reached (so this process starts a
 		// normal window).
-		static bool ForwardToRunningInstance(string name, string? requestedId)
+		static bool ForwardToRunningInstance(string name, CommandLineArguments args)
 		{
 			try
 			{
 				using var client = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.CurrentUserOnly);
 				client.Connect(2000);
-				var forwarded = Environment.GetCommandLineArgs().Skip(1).Select(FullyQualifyPath).ToArray();
-				WriteMessage(client, JsonSerializer.SerializeToUtf8Bytes(new ForwardRequest(requestedId, forwarded)));
+				WriteMessage(client, SerializeRequest(args));
 				client.Flush();
 				var response = JsonSerializer.Deserialize<ForwardResponse>(ReadMessage(client));
 				return response?.Accepted == true;
@@ -330,7 +303,47 @@ namespace ICSharpCode.ILSpy.AppEnv
 			return payload;
 		}
 
-		sealed record ForwardRequest(string? RequestedId, string[] Args);
+		/// <summary>
+		/// What a launch hands to the running instance. The launching process resolves and expands
+		/// the file arguments, because relative paths and patterns mean its working directory and
+		/// not the receiver's. Everything travels as a value of its own and nothing as a
+		/// command-line token, so the receiver parses nothing and a file name can never be read
+		/// as an option.
+		/// </summary>
+		internal static byte[] SerializeRequest(CommandLineArguments args)
+		{
+			return JsonSerializer.SerializeToUtf8Bytes(new ForwardRequest(
+				args.InstanceId, args.NavigateTo, args.Search, args.Language, args.NoActivate,
+				args.AssembliesToLoad.ToArray(), args.UnmatchedPatterns.ToArray(), args.RejectedPatterns.ToArray(),
+				args.PatternsExpanded));
+		}
+
+		/// <summary>
+		/// The arguments a launch forwarded, taken as they are: no file name in them is resolved
+		/// or expanded here. Returns null for a message without a file list, which is not one this
+		/// version understands.
+		/// </summary>
+		internal static CommandLineArguments? DeserializeRequest(byte[] payload, out string? requestedId)
+		{
+			var request = JsonSerializer.Deserialize<ForwardRequest>(payload);
+			requestedId = request?.RequestedId;
+			if (request?.Files == null)
+				return null;
+			var args = new CommandLineArguments {
+				NavigateTo = request.NavigateTo,
+				Search = request.Search,
+				Language = request.Language,
+				NoActivate = request.NoActivate,
+				PatternsExpanded = request.PatternsExpanded,
+			};
+			args.AssembliesToLoad.AddRange(request.Files);
+			args.UnmatchedPatterns.AddRange(request.Unmatched ?? []);
+			args.RejectedPatterns.AddRange(request.Rejected ?? []);
+			return args;
+		}
+
+		sealed record ForwardRequest(string? RequestedId, string? NavigateTo, string? Search, string? Language,
+			bool NoActivate, string[]? Files, string[]? Unmatched, RejectedInputPattern[]? Rejected, bool PatternsExpanded);
 
 		sealed record ForwardResponse(bool Accepted);
 	}

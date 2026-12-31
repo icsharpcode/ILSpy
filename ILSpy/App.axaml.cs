@@ -38,7 +38,7 @@ namespace ICSharpCode.ILSpy
 {
 	public partial class App : Application
 	{
-		public static CommandLineArguments? CommandLineArguments { get; private set; }
+		public static CommandLineArguments? CommandLineArguments { get; internal set; }
 		public static CompositionHost? Composition { get; private set; }
 
 		// On first run the default assembly list is seeded with the entire shared-framework
@@ -58,7 +58,9 @@ namespace ICSharpCode.ILSpy
 			ILSpyTraceListener.Install();
 			GlobalExceptionHandler.Install();
 
-			CommandLineArguments = CommandLineArguments.Create(Environment.GetCommandLineArgs()[1..]);
+			// Program.Main has parsed the command line already. Parsing expands wildcard patterns,
+			// which walks directories, so it is not repeated.
+			CommandLineArguments ??= CommandLineArguments.Create(Environment.GetCommandLineArgs()[1..]);
 
 			ConfigureSettingsFilePathProvider(CommandLineArguments);
 
@@ -147,12 +149,11 @@ namespace ICSharpCode.ILSpy
 
 		// Raised on the single-instance listener thread; marshal to the UI thread before touching
 		// the model or the window.
-		static void OnNewInstanceDetected(string[] forwardedArguments)
-			=> Dispatcher.UIThread.Post(() => HandleForwardedArgumentsAsync(forwardedArguments).HandleExceptions());
+		static void OnNewInstanceDetected(CommandLineArguments args)
+			=> Dispatcher.UIThread.Post(() => HandleForwardedArgumentsAsync(args).HandleExceptions());
 
-		static async Task HandleForwardedArgumentsAsync(string[] forwardedArguments)
+		static async Task HandleForwardedArgumentsAsync(CommandLineArguments args)
 		{
-			var args = CommandLineArguments.Create(forwardedArguments);
 			if (Composition?.GetExport<AssemblyTreeModel>() is { } assemblyTreeModel)
 				await assemblyTreeModel.HandleCommandLineArgumentsAsync(args);
 			if (!args.NoActivate)
