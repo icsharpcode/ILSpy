@@ -91,8 +91,18 @@ namespace ICSharpCode.ILSpyCmd
 				return file;
 			}
 			// Not a file any loader recognized: let PEFile report what is wrong with it, which is
-			// the error the tool has always produced for such input.
-			return new PEFile(fileName, metadataOptions: MetadataOptions(context));
+			// the error the tool has always produced for such input. The file is closed again,
+			// because the run goes on with the next input and may take a while.
+			var stream = new FileStream(fileName, FileMode.Open, FileAccess.Read);
+			try
+			{
+				return new PEFile(fileName, stream, metadataOptions: MetadataOptions(context));
+			}
+			catch
+			{
+				stream.Dispose();
+				throw;
+			}
 		}
 
 		/// <summary>

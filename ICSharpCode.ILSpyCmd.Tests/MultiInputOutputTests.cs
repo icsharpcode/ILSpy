@@ -239,6 +239,8 @@ namespace ICSharpCode.ILSpyCmd.Tests
 
 			Assert.That(result.ExitCode, Is.EqualTo(ProgramExitCodes.EX_SOFTWARE));
 			Assert.That(result.Output, Is.EqualTo(firstControl.Output + secondControl.Output));
+			// Windows refuses to delete a file that is still open.
+			Assert.That(() => File.Delete(broken), Throws.Nothing, "the input that failed is still open");
 		}
 
 		[Test]
