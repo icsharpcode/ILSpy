@@ -50,12 +50,16 @@ Remarks:
 
   Wildcards in the assembly file names are expanded by ilspycmd, the same way on every platform:
   * matches within one file or directory name, ? matches one character and ** any number of
-  directories. [ and ] are ordinary characters. A pattern that does not spell out an extension,
-  such as * or *.*, only matches .dll, .exe, .winmd, .wasm and .nupkg files; *.pdb matches .pdb
-  files. A name that is an existing file is always taken as that file. The search does not enter
-  hidden directories, directories whose name starts with '.', symbolic links or junctions. It is
-  an error if a pattern matches nothing or more than 1000 files, is on a network share or network
-  drive, or has a '..' after its first wildcard.
+  directories. [ and ] are ordinary characters. A Unix shell expands an unquoted pattern by its
+  own rules before ilspycmd sees it; quote the pattern to have ilspycmd expand it. A pattern that
+  does not spell out an extension, such as * or *.*, only matches .dll, .exe, .winmd, .wasm and
+  .nupkg files; *.pdb matches .pdb files. A name that is an existing file is always taken as that
+  file. The search neither matches nor enters what is hidden (the Hidden attribute, or a name
+  starting with '.') or a symbolic link or junction. It is an error if a pattern matches nothing
+  or more than 1000 files, would search more than 100000 files and directories or more than 256
+  directory levels, is on a network share or network drive, has a '..' after its first wildcard
+  or ends with a directory separator. A file that is named or matched more than once is processed
+  once, and every input file is reported by its full path.
 
 Examples:
     Decompile assembly to console out.

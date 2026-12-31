@@ -716,7 +716,7 @@ public class InputPathExpanderTests
 	[Test]
 	public void Empty_Argument_Passes_Through()
 	{
-		// Not a path at all; the caller reports it the way it always did.
+		// Not a path at all; it is up to the caller to report it.
 		Expand("").Files.Should().Equal("");
 	}
 
