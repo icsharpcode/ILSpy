@@ -20,6 +20,9 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+#if RUNTIMEASYNC
+using System.Runtime.ExceptionServices;
+#endif
 using System.Threading.Tasks;
 
 namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
@@ -502,6 +505,58 @@ namespace ICSharpCode.Decompiler.Tests.TestCases.Pretty
 			{
 				await Task.CompletedTask;
 			}
+		}
+
+		public async Task ContinueAfterCatch(Action action, Task cleanup)
+		{
+			try
+			{
+				action();
+			}
+			catch (Exception)
+			{
+				await cleanup;
+				throw;
+			}
+			action();
+		}
+
+		public async Task<int> ReturnFromTry(Func<int> action, Task cleanup)
+		{
+			try
+			{
+				return action();
+			}
+			catch (Exception)
+			{
+				await cleanup;
+				throw;
+			}
+		}
+
+		public async Task ExplicitCatchFlag(Action action, Task cleanup, bool replace)
+		{
+			Exception ex = null;
+			int num = 0;
+			try
+			{
+				action();
+			}
+			catch (Exception ex2)
+			{
+				ex = ex2;
+				num = 1;
+			}
+			if (num == 1)
+			{
+				await cleanup;
+				if (replace)
+				{
+					ex = new ArgumentException();
+				}
+				ExceptionDispatchInfo.Capture((ex as InvalidOperationException) ?? throw ex).Throw();
+			}
+			action();
 		}
 #endif
 #endif
