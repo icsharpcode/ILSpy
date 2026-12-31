@@ -100,10 +100,12 @@ public sealed class VBAnonymousTypes
 
 	public static void SelectAnonymousType(IEnumerable<int> items)
 	{
+#pragma warning disable format
 		var enumerable = items.Select([SpecialName] (int i) => new {
 			Value = i,
 			Square = checked(i * i)
 		});
+#pragma warning restore format
 		foreach (var item in enumerable)
 		{
 			Console.WriteLine(item.Value);

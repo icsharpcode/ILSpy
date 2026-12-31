@@ -1,3 +1,4 @@
+#pragma warning disable format
 /*
 	Copyright (c) 2015 Ki
 

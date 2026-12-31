@@ -1,14 +1,15 @@
+#pragma warning disable format
 // Copyright (c) 2014-2020 Daniel Grunwald
-// 
+//
 // Permission is hereby granted, free of charge, to any person obtaining a copy of this
 // software and associated documentation files (the "Software"), to deal in the Software
 // without restriction, including without limitation the rights to use, copy, modify, merge,
 // publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
 // to whom the Software is furnished to do so, subject to the following conditions:
-// 
+//
 // The above copyright notice and this permission notice shall be included in all copies or
 // substantial portions of the Software.
-// 
+//
 // THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
 // INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
 // PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
@@ -22,7 +23,6 @@ using System;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
-
 using ICSharpCode.Decompiler.TypeSystem;
 
 namespace ICSharpCode.Decompiler.IL
@@ -923,26 +923,26 @@ namespace ICSharpCode.Decompiler.IL
 					variable.AddStoreInstruction(this);
 			}
 		}
-
+		
 		public int IndexInStoreInstructionList { get; set; } = -1;
-
+		
 		int IInstructionWithVariableOperand.IndexInVariableInstructionMapping {
 			get { return ((IStoreInstruction)this).IndexInStoreInstructionList; }
 			set { ((IStoreInstruction)this).IndexInStoreInstructionList = value; }
 		}
-
+		
 		protected override void Connected()
 		{
 			base.Connected();
 			variable.AddStoreInstruction(this);
 		}
-
+		
 		protected override void Disconnected()
 		{
 			variable.RemoveStoreInstruction(this);
 			base.Disconnected();
 		}
-
+		
 		public static readonly SlotInfo InitSlot = new SlotInfo("Init", canInlineInto: true);
 		ILInstruction init = null!;
 		public ILInstruction Init {
@@ -1774,26 +1774,26 @@ namespace ICSharpCode.Decompiler.IL
 					variable.AddStoreInstruction(this);
 			}
 		}
-
+		
 		public int IndexInStoreInstructionList { get; set; } = -1;
-
+		
 		int IInstructionWithVariableOperand.IndexInVariableInstructionMapping {
 			get { return ((IStoreInstruction)this).IndexInStoreInstructionList; }
 			set { ((IStoreInstruction)this).IndexInStoreInstructionList = value; }
 		}
-
+		
 		protected override void Connected()
 		{
 			base.Connected();
 			variable.AddStoreInstruction(this);
 		}
-
+		
 		protected override void Disconnected()
 		{
 			variable.RemoveStoreInstruction(this);
 			base.Disconnected();
 		}
-
+		
 		public override StackType ResultType => StackType.Void;
 		public override IType InferType(ICompilation compilation) => compilation.FindType(KnownTypeCode.Void);
 		public override void AcceptVisitor(ILVisitor visitor)
@@ -2002,26 +2002,26 @@ namespace ICSharpCode.Decompiler.IL
 					variable.AddStoreInstruction(this);
 			}
 		}
-
+		
 		public int IndexInStoreInstructionList { get; set; } = -1;
-
+		
 		int IInstructionWithVariableOperand.IndexInVariableInstructionMapping {
 			get { return ((IStoreInstruction)this).IndexInStoreInstructionList; }
 			set { ((IStoreInstruction)this).IndexInStoreInstructionList = value; }
 		}
-
+		
 		protected override void Connected()
 		{
 			base.Connected();
 			variable.AddStoreInstruction(this);
 		}
-
+		
 		protected override void Disconnected()
 		{
 			variable.RemoveStoreInstruction(this);
 			base.Disconnected();
 		}
-
+		
 		public static readonly SlotInfo ResourceExpressionSlot = new SlotInfo("ResourceExpression", canInlineInto: true);
 		ILInstruction resourceExpression = null!;
 		public ILInstruction ResourceExpression {
@@ -2346,26 +2346,26 @@ namespace ICSharpCode.Decompiler.IL
 					variable.AddLoadInstruction(this);
 			}
 		}
-
+		
 		public int IndexInLoadInstructionList { get; set; } = -1;
-
+		
 		int IInstructionWithVariableOperand.IndexInVariableInstructionMapping {
 			get { return ((ILoadInstruction)this).IndexInLoadInstructionList; }
 			set { ((ILoadInstruction)this).IndexInLoadInstructionList = value; }
 		}
-
+		
 		protected override void Connected()
 		{
 			base.Connected();
 			variable.AddLoadInstruction(this);
 		}
-
+		
 		protected override void Disconnected()
 		{
 			variable.RemoveLoadInstruction(this);
 			base.Disconnected();
 		}
-
+		
 		public override StackType ResultType => variable.StackType;
 		public override IType InferType(ICompilation compilation) => variable.Type;
 		protected override InstructionFlags ComputeFlags()
@@ -2432,26 +2432,26 @@ namespace ICSharpCode.Decompiler.IL
 					variable.AddAddressInstruction(this);
 			}
 		}
-
+		
 		public int IndexInAddressInstructionList { get; set; } = -1;
-
+		
 		int IInstructionWithVariableOperand.IndexInVariableInstructionMapping {
 			get { return ((IAddressInstruction)this).IndexInAddressInstructionList; }
 			set { ((IAddressInstruction)this).IndexInAddressInstructionList = value; }
 		}
-
+		
 		protected override void Connected()
 		{
 			base.Connected();
 			variable.AddAddressInstruction(this);
 		}
-
+		
 		protected override void Disconnected()
 		{
 			variable.RemoveAddressInstruction(this);
 			base.Disconnected();
 		}
-
+		
 		protected override void WriteToCore(ITextOutput output, ILAstWritingOptions options)
 		{
 			WriteILRange(output, options);
@@ -2507,26 +2507,26 @@ namespace ICSharpCode.Decompiler.IL
 					variable.AddStoreInstruction(this);
 			}
 		}
-
+		
 		public int IndexInStoreInstructionList { get; set; } = -1;
-
+		
 		int IInstructionWithVariableOperand.IndexInVariableInstructionMapping {
 			get { return ((IStoreInstruction)this).IndexInStoreInstructionList; }
 			set { ((IStoreInstruction)this).IndexInStoreInstructionList = value; }
 		}
-
+		
 		protected override void Connected()
 		{
 			base.Connected();
 			variable.AddStoreInstruction(this);
 		}
-
+		
 		protected override void Disconnected()
 		{
 			variable.RemoveStoreInstruction(this);
 			base.Disconnected();
 		}
-
+		
 		public static readonly SlotInfo ValueSlot = new SlotInfo("Value", canInlineInto: true);
 		ILInstruction value = null!;
 		public ILInstruction Value {
@@ -4687,12 +4687,8 @@ namespace ICSharpCode.Decompiler.IL
 			type.WriteTo(output);
 			output.Write('(');
 			bool first = true;
-			foreach (var indices in Indices)
-			{
-				if (!first)
-					output.Write(", ");
-				else
-					first = false;
+			foreach (var indices in Indices) {
+				if (!first) output.Write(", "); else first = false;
 				indices.WriteTo(output, options);
 			}
 			output.Write(')');
@@ -5070,8 +5066,7 @@ namespace ICSharpCode.Decompiler.IL
 			type.WriteTo(output);
 			output.Write('(');
 			this.array.WriteTo(output, options);
-			foreach (var indices in Indices)
-			{
+			foreach (var indices in Indices) {
 				output.Write(", ");
 				indices.WriteTo(output, options);
 			}
@@ -5193,8 +5188,7 @@ namespace ICSharpCode.Decompiler.IL
 			type.WriteTo(output);
 			output.Write('(');
 			this.array.WriteTo(output, options);
-			foreach (var indices in Indices)
-			{
+			foreach (var indices in Indices) {
 				output.Write(", ");
 				indices.WriteTo(output, options);
 			}
@@ -6634,26 +6628,26 @@ namespace ICSharpCode.Decompiler.IL
 					variable.AddStoreInstruction(this);
 			}
 		}
-
+		
 		public int IndexInStoreInstructionList { get; set; } = -1;
-
+		
 		int IInstructionWithVariableOperand.IndexInVariableInstructionMapping {
 			get { return ((IStoreInstruction)this).IndexInStoreInstructionList; }
 			set { ((IStoreInstruction)this).IndexInStoreInstructionList = value; }
 		}
-
+		
 		protected override void Connected()
 		{
 			base.Connected();
 			variable.AddStoreInstruction(this);
 		}
-
+		
 		protected override void Disconnected()
 		{
 			variable.RemoveStoreInstruction(this);
 			base.Disconnected();
 		}
-
+		
 		readonly IMethod? method;
 		/// <summary>Returns the method operand.</summary>
 		public IMethod? Method => method;
@@ -7193,7 +7187,7 @@ namespace ICSharpCode.Decompiler.IL
 	{
 		/// <summary>Called by Visit*() methods that were not overridden</summary>
 		protected abstract void Default(ILInstruction inst);
-
+		
 		protected internal virtual void VisitInvalidBranch(InvalidBranch inst)
 		{
 			Default(inst);
@@ -7595,7 +7589,7 @@ namespace ICSharpCode.Decompiler.IL
 			Default(inst);
 		}
 	}
-
+	
 	/// <summary>
 	/// Base class for visitor pattern.
 	/// </summary>
@@ -7603,7 +7597,7 @@ namespace ICSharpCode.Decompiler.IL
 	{
 		/// <summary>Called by Visit*() methods that were not overridden</summary>
 		protected abstract T Default(ILInstruction inst);
-
+		
 		protected internal virtual T VisitInvalidBranch(InvalidBranch inst)
 		{
 			return Default(inst);
@@ -8013,7 +8007,7 @@ namespace ICSharpCode.Decompiler.IL
 	{
 		/// <summary>Called by Visit*() methods that were not overridden</summary>
 		protected abstract T Default(ILInstruction inst, C context);
-
+		
 		protected internal virtual T VisitInvalidBranch(InvalidBranch inst, C context)
 		{
 			return Default(inst, context);
@@ -8415,7 +8409,7 @@ namespace ICSharpCode.Decompiler.IL
 			return Default(inst, context);
 		}
 	}
-
+	
 	partial class InstructionOutputExtensions
 	{
 		static readonly string[] originalOpCodeNames = {
@@ -8522,14 +8516,13 @@ namespace ICSharpCode.Decompiler.IL
 			"AnyNode",
 		};
 	}
-
+	
 	partial class ILInstruction
 	{
 		public bool MatchInvalidBranch()
 		{
 			var inst = this as InvalidBranch;
-			if (inst != null)
-			{
+			if (inst != null) {
 				return true;
 			}
 			return false;
@@ -8537,8 +8530,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchInvalidExpression()
 		{
 			var inst = this as InvalidExpression;
-			if (inst != null)
-			{
+			if (inst != null) {
 				return true;
 			}
 			return false;
@@ -8546,8 +8538,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchNop()
 		{
 			var inst = this as Nop;
-			if (inst != null)
-			{
+			if (inst != null) {
 				return true;
 			}
 			return false;
@@ -8555,8 +8546,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchPinnedRegion([NotNullWhen(true)] out ILVariable? variable, [NotNullWhen(true)] out ILInstruction? init, [NotNullWhen(true)] out ILInstruction? body)
 		{
 			var inst = this as PinnedRegion;
-			if (inst != null)
-			{
+			if (inst != null) {
 				variable = inst.Variable;
 				init = inst.Init;
 				body = inst.Body;
@@ -8570,8 +8560,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchArglist()
 		{
 			var inst = this as Arglist;
-			if (inst != null)
-			{
+			if (inst != null) {
 				return true;
 			}
 			return false;
@@ -8579,8 +8568,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchTryCatchHandler([NotNullWhen(true)] out ILInstruction? filter, [NotNullWhen(true)] out ILInstruction? body, [NotNullWhen(true)] out ILVariable? variable)
 		{
 			var inst = this as TryCatchHandler;
-			if (inst != null)
-			{
+			if (inst != null) {
 				filter = inst.Filter;
 				body = inst.Body;
 				variable = inst.Variable;
@@ -8594,8 +8582,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchLockInstruction([NotNullWhen(true)] out ILInstruction? onExpression, [NotNullWhen(true)] out ILInstruction? body)
 		{
 			var inst = this as LockInstruction;
-			if (inst != null)
-			{
+			if (inst != null) {
 				onExpression = inst.OnExpression;
 				body = inst.Body;
 				return true;
@@ -8607,8 +8594,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchUsingInstruction([NotNullWhen(true)] out ILVariable? variable, [NotNullWhen(true)] out ILInstruction? resourceExpression, [NotNullWhen(true)] out ILInstruction? body)
 		{
 			var inst = this as UsingInstruction;
-			if (inst != null)
-			{
+			if (inst != null) {
 				variable = inst.Variable;
 				resourceExpression = inst.ResourceExpression;
 				body = inst.Body;
@@ -8622,8 +8608,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchDebugBreak()
 		{
 			var inst = this as DebugBreak;
-			if (inst != null)
-			{
+			if (inst != null) {
 				return true;
 			}
 			return false;
@@ -8631,8 +8616,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchCkfinite([NotNullWhen(true)] out ILInstruction? argument)
 		{
 			var inst = this as Ckfinite;
-			if (inst != null)
-			{
+			if (inst != null) {
 				argument = inst.Argument;
 				return true;
 			}
@@ -8642,8 +8626,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchLdLoc([NotNullWhen(true)] out ILVariable? variable)
 		{
 			var inst = this as LdLoc;
-			if (inst != null)
-			{
+			if (inst != null) {
 				variable = inst.Variable;
 				return true;
 			}
@@ -8653,8 +8636,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchLdLoca([NotNullWhen(true)] out ILVariable? variable)
 		{
 			var inst = this as LdLoca;
-			if (inst != null)
-			{
+			if (inst != null) {
 				variable = inst.Variable;
 				return true;
 			}
@@ -8664,8 +8646,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchStLoc([NotNullWhen(true)] out ILVariable? variable, [NotNullWhen(true)] out ILInstruction? value)
 		{
 			var inst = this as StLoc;
-			if (inst != null)
-			{
+			if (inst != null) {
 				variable = inst.Variable;
 				value = inst.Value;
 				return true;
@@ -8677,8 +8658,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchAddressOf([NotNullWhen(true)] out ILInstruction? value, [NotNullWhen(true)] out IType? type)
 		{
 			var inst = this as AddressOf;
-			if (inst != null)
-			{
+			if (inst != null) {
 				value = inst.Value;
 				type = inst.Type;
 				return true;
@@ -8690,8 +8670,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchThreeValuedBoolAnd([NotNullWhen(true)] out ILInstruction? left, [NotNullWhen(true)] out ILInstruction? right)
 		{
 			var inst = this as ThreeValuedBoolAnd;
-			if (inst != null)
-			{
+			if (inst != null) {
 				left = inst.Left;
 				right = inst.Right;
 				return true;
@@ -8703,8 +8682,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchThreeValuedBoolOr([NotNullWhen(true)] out ILInstruction? left, [NotNullWhen(true)] out ILInstruction? right)
 		{
 			var inst = this as ThreeValuedBoolOr;
-			if (inst != null)
-			{
+			if (inst != null) {
 				left = inst.Left;
 				right = inst.Right;
 				return true;
@@ -8716,8 +8694,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchNullableRewrap([NotNullWhen(true)] out ILInstruction? argument, [NotNullWhen(true)] out IType? type)
 		{
 			var inst = this as NullableRewrap;
-			if (inst != null)
-			{
+			if (inst != null) {
 				argument = inst.Argument;
 				type = inst.Type;
 				return true;
@@ -8729,8 +8706,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchLdStr([NotNullWhen(true)] out string? value)
 		{
 			var inst = this as LdStr;
-			if (inst != null)
-			{
+			if (inst != null) {
 				value = inst.Value;
 				return true;
 			}
@@ -8740,8 +8716,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchLdStrUtf8([NotNullWhen(true)] out string? value)
 		{
 			var inst = this as LdStrUtf8;
-			if (inst != null)
-			{
+			if (inst != null) {
 				value = inst.Value;
 				return true;
 			}
@@ -8751,8 +8726,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchLdcI4(out int value)
 		{
 			var inst = this as LdcI4;
-			if (inst != null)
-			{
+			if (inst != null) {
 				value = inst.Value;
 				return true;
 			}
@@ -8762,8 +8736,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchLdcI8(out long value)
 		{
 			var inst = this as LdcI8;
-			if (inst != null)
-			{
+			if (inst != null) {
 				value = inst.Value;
 				return true;
 			}
@@ -8773,8 +8746,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchLdcF4(out float value)
 		{
 			var inst = this as LdcF4;
-			if (inst != null)
-			{
+			if (inst != null) {
 				value = inst.Value;
 				return true;
 			}
@@ -8784,8 +8756,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchLdcF8(out double value)
 		{
 			var inst = this as LdcF8;
-			if (inst != null)
-			{
+			if (inst != null) {
 				value = inst.Value;
 				return true;
 			}
@@ -8795,8 +8766,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchLdcDecimal(out decimal value)
 		{
 			var inst = this as LdcDecimal;
-			if (inst != null)
-			{
+			if (inst != null) {
 				value = inst.Value;
 				return true;
 			}
@@ -8806,8 +8776,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchLdNull()
 		{
 			var inst = this as LdNull;
-			if (inst != null)
-			{
+			if (inst != null) {
 				return true;
 			}
 			return false;
@@ -8815,8 +8784,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchLdFtn([NotNullWhen(true)] out IMethod? method)
 		{
 			var inst = this as LdFtn;
-			if (inst != null)
-			{
+			if (inst != null) {
 				method = inst.Method;
 				return true;
 			}
@@ -8826,8 +8794,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchLdVirtFtn([NotNullWhen(true)] out ILInstruction? argument, [NotNullWhen(true)] out IMethod? method)
 		{
 			var inst = this as LdVirtFtn;
-			if (inst != null)
-			{
+			if (inst != null) {
 				argument = inst.Argument;
 				method = inst.Method;
 				return true;
@@ -8839,8 +8806,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchLdVirtDelegate([NotNullWhen(true)] out ILInstruction? argument, [NotNullWhen(true)] out IType? type, [NotNullWhen(true)] out IMethod? method)
 		{
 			var inst = this as LdVirtDelegate;
-			if (inst != null)
-			{
+			if (inst != null) {
 				argument = inst.Argument;
 				type = inst.Type;
 				method = inst.Method;
@@ -8854,8 +8820,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchLdTypeToken([NotNullWhen(true)] out IType? type)
 		{
 			var inst = this as LdTypeToken;
-			if (inst != null)
-			{
+			if (inst != null) {
 				type = inst.Type;
 				return true;
 			}
@@ -8865,8 +8830,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchLdMemberToken([NotNullWhen(true)] out IMember? member)
 		{
 			var inst = this as LdMemberToken;
-			if (inst != null)
-			{
+			if (inst != null) {
 				member = inst.Member;
 				return true;
 			}
@@ -8876,8 +8840,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchLocAlloc([NotNullWhen(true)] out ILInstruction? argument)
 		{
 			var inst = this as LocAlloc;
-			if (inst != null)
-			{
+			if (inst != null) {
 				argument = inst.Argument;
 				return true;
 			}
@@ -8887,8 +8850,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchLocAllocSpan([NotNullWhen(true)] out ILInstruction? argument, [NotNullWhen(true)] out IType? type)
 		{
 			var inst = this as LocAllocSpan;
-			if (inst != null)
-			{
+			if (inst != null) {
 				argument = inst.Argument;
 				type = inst.Type;
 				return true;
@@ -8900,8 +8862,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchCpblk([NotNullWhen(true)] out ILInstruction? destAddress, [NotNullWhen(true)] out ILInstruction? sourceAddress, [NotNullWhen(true)] out ILInstruction? size)
 		{
 			var inst = this as Cpblk;
-			if (inst != null)
-			{
+			if (inst != null) {
 				destAddress = inst.DestAddress;
 				sourceAddress = inst.SourceAddress;
 				size = inst.Size;
@@ -8915,8 +8876,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchInitblk([NotNullWhen(true)] out ILInstruction? address, [NotNullWhen(true)] out ILInstruction? value, [NotNullWhen(true)] out ILInstruction? size)
 		{
 			var inst = this as Initblk;
-			if (inst != null)
-			{
+			if (inst != null) {
 				address = inst.Address;
 				value = inst.Value;
 				size = inst.Size;
@@ -8930,8 +8890,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchLdFlda([NotNullWhen(true)] out ILInstruction? target, [NotNullWhen(true)] out IField? @field)
 		{
 			var inst = this as LdFlda;
-			if (inst != null)
-			{
+			if (inst != null) {
 				target = inst.Target;
 				@field = inst.Field;
 				return true;
@@ -8943,8 +8902,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchLdsFlda([NotNullWhen(true)] out IField? @field)
 		{
 			var inst = this as LdsFlda;
-			if (inst != null)
-			{
+			if (inst != null) {
 				@field = inst.Field;
 				return true;
 			}
@@ -8954,8 +8912,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchCastClass([NotNullWhen(true)] out ILInstruction? argument, [NotNullWhen(true)] out IType? type)
 		{
 			var inst = this as CastClass;
-			if (inst != null)
-			{
+			if (inst != null) {
 				argument = inst.Argument;
 				type = inst.Type;
 				return true;
@@ -8967,8 +8924,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchIsInst([NotNullWhen(true)] out ILInstruction? argument, [NotNullWhen(true)] out IType? type)
 		{
 			var inst = this as IsInst;
-			if (inst != null)
-			{
+			if (inst != null) {
 				argument = inst.Argument;
 				type = inst.Type;
 				return true;
@@ -8980,8 +8936,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchLdObj([NotNullWhen(true)] out ILInstruction? target, [NotNullWhen(true)] out IType? type)
 		{
 			var inst = this as LdObj;
-			if (inst != null)
-			{
+			if (inst != null) {
 				target = inst.Target;
 				type = inst.Type;
 				return true;
@@ -8993,8 +8948,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchLdObjIfRef([NotNullWhen(true)] out ILInstruction? target, [NotNullWhen(true)] out IType? type)
 		{
 			var inst = this as LdObjIfRef;
-			if (inst != null)
-			{
+			if (inst != null) {
 				target = inst.Target;
 				type = inst.Type;
 				return true;
@@ -9006,8 +8960,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchStObj([NotNullWhen(true)] out ILInstruction? target, [NotNullWhen(true)] out ILInstruction? value, [NotNullWhen(true)] out IType? type)
 		{
 			var inst = this as StObj;
-			if (inst != null)
-			{
+			if (inst != null) {
 				target = inst.Target;
 				value = inst.Value;
 				type = inst.Type;
@@ -9021,8 +8974,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchBox([NotNullWhen(true)] out ILInstruction? argument, [NotNullWhen(true)] out IType? type)
 		{
 			var inst = this as Box;
-			if (inst != null)
-			{
+			if (inst != null) {
 				argument = inst.Argument;
 				type = inst.Type;
 				return true;
@@ -9034,8 +8986,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchUnbox([NotNullWhen(true)] out ILInstruction? argument, [NotNullWhen(true)] out IType? type)
 		{
 			var inst = this as Unbox;
-			if (inst != null)
-			{
+			if (inst != null) {
 				argument = inst.Argument;
 				type = inst.Type;
 				return true;
@@ -9047,8 +8998,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchUnboxAny([NotNullWhen(true)] out ILInstruction? argument, [NotNullWhen(true)] out IType? type)
 		{
 			var inst = this as UnboxAny;
-			if (inst != null)
-			{
+			if (inst != null) {
 				argument = inst.Argument;
 				type = inst.Type;
 				return true;
@@ -9060,8 +9010,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchNewArr([NotNullWhen(true)] out IType? type)
 		{
 			var inst = this as NewArr;
-			if (inst != null)
-			{
+			if (inst != null) {
 				type = inst.Type;
 				return true;
 			}
@@ -9071,8 +9020,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchDefaultValue([NotNullWhen(true)] out IType? type)
 		{
 			var inst = this as DefaultValue;
-			if (inst != null)
-			{
+			if (inst != null) {
 				type = inst.Type;
 				return true;
 			}
@@ -9082,8 +9030,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchThrow([NotNullWhen(true)] out ILInstruction? argument)
 		{
 			var inst = this as Throw;
-			if (inst != null)
-			{
+			if (inst != null) {
 				argument = inst.Argument;
 				return true;
 			}
@@ -9093,8 +9040,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchRethrow()
 		{
 			var inst = this as Rethrow;
-			if (inst != null)
-			{
+			if (inst != null) {
 				return true;
 			}
 			return false;
@@ -9102,8 +9048,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchSizeOf([NotNullWhen(true)] out IType? type)
 		{
 			var inst = this as SizeOf;
-			if (inst != null)
-			{
+			if (inst != null) {
 				type = inst.Type;
 				return true;
 			}
@@ -9113,8 +9058,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchLdElema([NotNullWhen(true)] out IType? type, [NotNullWhen(true)] out ILInstruction? array)
 		{
 			var inst = this as LdElema;
-			if (inst != null)
-			{
+			if (inst != null) {
 				type = inst.Type;
 				array = inst.Array;
 				return true;
@@ -9126,8 +9070,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchLdElemaInlineArray([NotNullWhen(true)] out IType? type, [NotNullWhen(true)] out ILInstruction? array)
 		{
 			var inst = this as LdElemaInlineArray;
-			if (inst != null)
-			{
+			if (inst != null) {
 				type = inst.Type;
 				array = inst.Array;
 				return true;
@@ -9139,8 +9082,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchGetPinnableReference([NotNullWhen(true)] out ILInstruction? argument, [NotNullWhen(true)] out IType? type, out IMethod? method)
 		{
 			var inst = this as GetPinnableReference;
-			if (inst != null)
-			{
+			if (inst != null) {
 				argument = inst.Argument;
 				type = inst.Type;
 				method = inst.Method;
@@ -9154,8 +9096,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchUserDefinedLogicOperator([NotNullWhen(true)] out IMethod? method, [NotNullWhen(true)] out ILInstruction? left, [NotNullWhen(true)] out ILInstruction? right)
 		{
 			var inst = this as UserDefinedLogicOperator;
-			if (inst != null)
-			{
+			if (inst != null) {
 				method = inst.Method;
 				left = inst.Left;
 				right = inst.Right;
@@ -9169,8 +9110,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchMatchInstruction([NotNullWhen(true)] out ILVariable? variable, out IMethod? method, [NotNullWhen(true)] out ILInstruction? testedOperand)
 		{
 			var inst = this as MatchInstruction;
-			if (inst != null)
-			{
+			if (inst != null) {
 				variable = inst.Variable;
 				method = inst.Method;
 				testedOperand = inst.TestedOperand;
@@ -9184,8 +9124,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchMakeRefAny([NotNullWhen(true)] out ILInstruction? argument, [NotNullWhen(true)] out IType? type)
 		{
 			var inst = this as MakeRefAny;
-			if (inst != null)
-			{
+			if (inst != null) {
 				argument = inst.Argument;
 				type = inst.Type;
 				return true;
@@ -9197,8 +9136,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchRefAnyType([NotNullWhen(true)] out ILInstruction? argument)
 		{
 			var inst = this as RefAnyType;
-			if (inst != null)
-			{
+			if (inst != null) {
 				argument = inst.Argument;
 				return true;
 			}
@@ -9208,8 +9146,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchRefAnyValue([NotNullWhen(true)] out ILInstruction? argument, [NotNullWhen(true)] out IType? type)
 		{
 			var inst = this as RefAnyValue;
-			if (inst != null)
-			{
+			if (inst != null) {
 				argument = inst.Argument;
 				type = inst.Type;
 				return true;
@@ -9221,8 +9158,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchYieldReturn([NotNullWhen(true)] out ILInstruction? value)
 		{
 			var inst = this as YieldReturn;
-			if (inst != null)
-			{
+			if (inst != null) {
 				value = inst.Value;
 				return true;
 			}
@@ -9232,8 +9168,7 @@ namespace ICSharpCode.Decompiler.IL
 		public bool MatchAwait([NotNullWhen(true)] out ILInstruction? value)
 		{
 			var inst = this as Await;
-			if (inst != null)
-			{
+			if (inst != null) {
 				value = inst.Value;
 				return true;
 			}
@@ -9242,4 +9177,3 @@ namespace ICSharpCode.Decompiler.IL
 		}
 	}
 }
-

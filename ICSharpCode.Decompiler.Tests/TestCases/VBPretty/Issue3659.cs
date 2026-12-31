@@ -1,3 +1,4 @@
+#pragma warning disable format
 using System;
 using System.Runtime.CompilerServices;
 using Microsoft.VisualBasic.CompilerServices;
