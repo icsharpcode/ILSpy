@@ -27,9 +27,9 @@ using ICSharpCode.ILSpy.Properties;
 namespace ICSharpCode.ILSpy.Bookmarks
 {
 	/// <summary>
-	/// The two small confirmations the bookmark feature needs: "remove a bookmark whose assembly is
-	/// gone?" and "replace or merge on import?". Built in code (no XAML) since they are plain
-	/// message + button prompts, and the app has no general-purpose message box.
+	/// Plain message + button prompts, built in code (no XAML): the two confirmations of the
+	/// bookmark feature ("remove a bookmark whose assembly is gone?" and "replace or merge on
+	/// import?"), and <see cref="ShowChoiceAsync"/> for any other question with a few answers.
 	/// </summary>
 	static class BookmarkDialogs
 	{
@@ -53,7 +53,7 @@ namespace ICSharpCode.ILSpy.Bookmarks
 
 		// Shows a modal prompt with one button per choice; returns the chosen result, or null if the
 		// window was closed without a choice.
-		static async Task<string?> ShowChoiceAsync(string title, string message, params (string Label, string Result)[] choices)
+		public static async Task<string?> ShowChoiceAsync(string title, string message, params (string Label, string Result)[] choices)
 		{
 			var owner = UiContext.MainWindow;
 			if (owner == null)

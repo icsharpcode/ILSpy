@@ -57,6 +57,7 @@ namespace ICSharpCode.ILSpy
 			try
 			{
 				var commandLineArguments = CommandLineArguments.Create(args);
+				App.CommandLineArguments = commandLineArguments;
 				App.ConfigureSettingsFilePathProvider(commandLineArguments);
 				return SingleInstance.TrySignalFirstInstance(commandLineArguments);
 			}

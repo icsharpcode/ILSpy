@@ -473,8 +473,14 @@ namespace ICSharpCode.ILSpy.AssemblyTree
 			var autoLoaded = settingsService.SessionSettings.ActiveAutoLoadedAssembly;
 			if (!string.IsNullOrEmpty(autoLoaded) && System.IO.File.Exists(autoLoaded))
 				AssemblyList?.OpenAssembly(autoLoaded, isAutoLoaded: true);
-			_ = RestoreSelectedPathAsync(savedPath, isInitial);
+			selectionRestore = RestoreSelectedPathAsync(savedPath, isInitial);
 		}
+
+		/// <summary>
+		/// Completes when the node that was selected at the end of the last session is selected
+		/// again, or turned out not to be restorable.
+		/// </summary>
+		Task selectionRestore = Task.CompletedTask;
 
 		async Task RestoreSelectedPathAsync(string[]? path, bool isInitial)
 		{
@@ -773,9 +779,18 @@ namespace ICSharpCode.ILSpy.AssemblyTree
 			if (args.Language is { Length: > 0 } languageName)
 				languageService.CurrentLanguage = languageService.GetLanguage(languageName);
 
+			// A pattern can match more files than the user expected, and a launch that was
+			// forwarded to this window was not started from it. Files that were named
+			// individually are loaded without asking.
 			var newlyLoaded = new List<LoadedAssembly>();
-			if (args.AssembliesToLoad is { Count: > 0 })
-				LoadAssemblies(args.AssembliesToLoad, newlyLoaded, focusNode: false);
+			IEnumerable<string> filesToLoad = args.AssembliesToLoad;
+			if (args.AssembliesFromPatterns.Count > ConfirmPatternLoadThreshold
+				&& !await ConfirmLoadingManyFiles(args.AssembliesFromPatterns.Count))
+			{
+				filesToLoad = args.AssembliesToLoad.Except(args.AssembliesFromPatterns);
+			}
+			if (filesToLoad.ToList() is { Count: > 0 } files)
+				LoadAssemblies(files, newlyLoaded, focusNode: false);
 
 			// "all currently-loaded entries that the navigation target may live in" — newly
 			// loaded ones first (matches WPF's "command-line files take precedence") plus the
@@ -798,8 +813,43 @@ namespace ICSharpCode.ILSpy.AssemblyTree
 			if (!navigationHandled && args.NavigateTo is { Length: > 0 } unresolved)
 				ReportUnresolvedNavigationTarget(unresolved, relevant);
 
+			await ReportInputPatternProblemsAsync(args);
+
 			// Search-pane wiring lands with task 6. Until then the arg parses but is a no-op
 			// rather than crashing.
+		}
+
+		/// <summary>
+		/// Wildcard patterns may load this many files without the user being asked.
+		/// </summary>
+		internal const int ConfirmPatternLoadThreshold = 50;
+
+		/// <summary>
+		/// Asks whether to load the given number of files that wildcard patterns expanded to.
+		/// </summary>
+		internal Func<int, Task<bool>> ConfirmLoadingManyFiles { get; set; } = async count =>
+			"load" == await Bookmarks.BookmarkDialogs.ShowChoiceAsync(Properties.Resources.Open,
+				string.Format(Properties.Resources.InputPatternsConfirmLoad, count),
+				(Properties.Resources.OK, "load"), (Properties.Resources.Cancel, "cancel"));
+
+		/// <summary>
+		/// Names the wildcard patterns that loaded nothing, in a tab of its own that ends up in
+		/// front. Selecting a node replaces the content of the main tab and activates it, so
+		/// this runs after every selection of the launch, including the one restored from the
+		/// last session.
+		/// </summary>
+		async Task ReportInputPatternProblemsAsync(AppEnv.CommandLineArguments args)
+		{
+			if (args.UnmatchedPatterns.Count == 0 && args.RejectedPatterns.Count == 0)
+				return;
+			await selectionRestore;
+			var output = new TextView.AvaloniaEditTextOutput { Title = "Command line" };
+			foreach (string pattern in args.UnmatchedPatterns)
+				output.WriteLine(string.Format(Properties.Resources.InputPatternNoMatch, pattern));
+			foreach (var (pattern, reason) in args.RejectedPatterns)
+				output.WriteLine(string.Format(Properties.Resources.InputPatternRejected, pattern, reason));
+			// One tab for every launch that is handed to this window, showing the last report.
+			AppEnv.AppComposition.TryGetExport<Docking.DockWorkspace>()?.ShowTextInSingletonTab(output.Title, output, activate: true);
 		}
 
 		static void ReportUnresolvedNavigationTarget(string navigateTo, IList<LoadedAssembly> searched)
