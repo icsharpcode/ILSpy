@@ -161,6 +161,18 @@ namespace ICSharpCode.ILSpyCmd.Tests
 		}
 
 		[Test]
+		public async Task BundleWithoutEntryDoesNotStopTheRemainingInputs()
+		{
+			string assembly = typeof(ILSpyCmdBundleEntryOptionTests).Assembly.Location;
+
+			var result = await RunAsync(bundlePath, assembly, "-l", "c");
+
+			Assert.That(result.ExitCode, Is.EqualTo(ProgramExitCodes.EX_USAGE));
+			Assert.That(result.Error, Does.Contain("--bundle-entry").And.Contain(bundlePath));
+			Assert.That(result.Output, Does.Contain("Class " + typeof(ILSpyCmdBundleEntryOptionTests).FullName));
+		}
+
+		[Test]
 		public async Task BundleWithoutEntryMarksEntryPoint()
 		{
 			var result = await RunAsync(bundlePath);

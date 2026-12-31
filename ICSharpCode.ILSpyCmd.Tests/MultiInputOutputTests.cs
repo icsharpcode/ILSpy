@@ -180,6 +180,63 @@ namespace ICSharpCode.ILSpyCmd.Tests
 			Assert.That(Directory.GetFiles(outputDirectory, "*", SearchOption.AllDirectories), Is.Empty);
 		}
 
+		string CreateFileThatIsNoAssembly(string name)
+		{
+			string path = Path.Combine(tempDirectory, name);
+			File.WriteAllText(path, "not an assembly");
+			return path;
+		}
+
+		[Test]
+		public async Task InputThatCannotBeLoadedDoesNotStopTheRemainingInputs()
+		{
+			string broken = CreateFileThatIsNoAssembly("Broken.dll");
+			var firstControl = await RunAsync("-l", "c", firstAssemblyPath);
+			var secondControl = await RunAsync("-l", "c", secondAssemblyPath);
+			string outputDirectory = Path.Combine(tempDirectory, "output");
+
+			var result = await RunAsync("-l", "c", "-o", outputDirectory, firstAssemblyPath, broken, secondAssemblyPath);
+
+			Assert.That(result.ExitCode, Is.EqualTo(ProgramExitCodes.EX_SOFTWARE));
+			Assert.That(result.Error, Does.Contain(broken));
+			Assert.That(File.ReadAllText(Path.Combine(outputDirectory, "First.list.txt")), Is.EqualTo(firstControl.Output));
+			Assert.That(File.ReadAllText(Path.Combine(outputDirectory, "Second.list.txt")), Is.EqualTo(secondControl.Output));
+		}
+
+		[Test]
+		public async Task InputThatCannotBeLoadedDoesNotStopTheRemainingInputsOnStandardOutput()
+		{
+			string broken = CreateFileThatIsNoAssembly("Broken.dll");
+			var firstControl = await RunAsync("-l", "c", firstAssemblyPath);
+			var secondControl = await RunAsync("-l", "c", secondAssemblyPath);
+
+			var result = await RunAsync("-l", "c", firstAssemblyPath, broken, secondAssemblyPath);
+
+			Assert.That(result.ExitCode, Is.EqualTo(ProgramExitCodes.EX_SOFTWARE));
+			Assert.That(result.Output, Is.EqualTo(firstControl.Output + secondControl.Output));
+		}
+
+		[Test]
+		public async Task ExitCodeIsThatOfTheFirstInputThatFailed()
+		{
+			// The first failure is a missing PDB, the second a file that cannot be loaded at all.
+			string broken = CreateFileThatIsNoAssembly("Broken.dll");
+
+			var result = await RunAsync("--dump-pdb", firstAssemblyPath, broken);
+
+			Assert.That(result.ExitCode, Is.EqualTo(ProgramExitCodes.EX_NOINPUT), result.Error);
+			Assert.That(result.Error, Does.Contain(broken));
+		}
+
+		[Test]
+		public async Task OptionErrorIsReportedOnceForSeveralInputs()
+		{
+			var result = await RunAsync("--dump-table", "NoSuchTable", firstAssemblyPath, secondAssemblyPath);
+
+			Assert.That(result.ExitCode, Is.EqualTo(ProgramExitCodes.EX_USAGE));
+			Assert.That(result.Error.Split("Unknown metadata table").Length - 1, Is.EqualTo(1), result.Error);
+		}
+
 		[Test]
 		public async Task TypeListingEscapesControlCharactersOnlyWhenWritingToATerminal()
 		{

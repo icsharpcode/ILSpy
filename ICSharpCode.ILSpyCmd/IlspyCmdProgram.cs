@@ -349,13 +349,30 @@ namespace ICSharpCode.ILSpyCmd
 				}
 				else
 				{
+					// One input that cannot be processed does not keep the others from being
+					// processed. The exit code is that of the first input that failed. A usage
+					// error that an action returns is about the options and the same for every
+					// input, so it ends the run.
+					int firstFailure = 0;
 					foreach (var file in InputAssemblyNames)
 					{
-						int result = PerformPerFileAction(file);
-						if (result != 0)
-							return result;
+						int result;
+						try
+						{
+							result = PerformPerFileAction(file);
+							if (result == ProgramExitCodes.EX_USAGE)
+								return result;
+						}
+						catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+						{
+							Console.Error.WriteLine($"Error processing '{file}':");
+							Console.Error.WriteLine(ex is PackageEntryRequiredException ? ex.Message : ex.ToString());
+							result = ex is PackageEntryRequiredException entryRequired ? entryRequired.ExitCode : ProgramExitCodes.EX_SOFTWARE;
+						}
+						if (result != 0 && firstFailure == 0)
+							firstFailure = result;
 					}
-					return ExitCodeForDecompilationErrors();
+					return firstFailure != 0 ? firstFailure : ExitCodeForDecompilationErrors();
 				}
 			}
 			catch (PackageEntryRequiredException ex)
