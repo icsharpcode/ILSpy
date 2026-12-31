@@ -61,6 +61,7 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 			if (!MatchBlock2(br.TargetBlock, s, value, out var exitInst))
 				return false;
 			context.Step("RemoveInfeasiblePath", br);
+			// TODO: should use CloneWithILRange but that breaks some decompilation passes
 			var newInst = exitInst.Clone();
 			br.ReplaceWith(newInst);
 			context.EndStep(newInst);

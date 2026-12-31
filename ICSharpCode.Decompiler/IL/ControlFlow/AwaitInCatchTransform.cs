@@ -189,7 +189,7 @@ namespace ICSharpCode.Decompiler.IL.ControlFlow
 					{
 						if (branch.TargetBlock != b)
 							continue;
-						branch.ReplaceWith(defaultSection.Body.Clone());
+						branch.ReplaceWith(defaultSection.Body.CloneWithILRange(branch));
 					}
 				}
 			}

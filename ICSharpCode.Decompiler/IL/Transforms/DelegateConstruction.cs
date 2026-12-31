@@ -416,7 +416,7 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 			{
 				if (inst.Variable == thisVariable)
 				{
-					inst.ReplaceWith(target.Clone());
+					inst.ReplaceWith(target.CloneWithILRange(inst));
 					return;
 				}
 				base.VisitLdLoc(inst);
@@ -426,7 +426,7 @@ namespace ICSharpCode.Decompiler.IL.Transforms
 			{
 				if (inst.Target.MatchLdLoca(thisVariable))
 				{
-					inst.ReplaceWith(target.Clone());
+					inst.ReplaceWith(target.CloneWithILRange(inst));
 					return;
 				}
 				base.VisitLdObj(inst);
