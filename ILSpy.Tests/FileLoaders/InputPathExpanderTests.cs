@@ -511,6 +511,81 @@ public class InputPathExpanderTests
 	}
 
 	[Test]
+	public void Fixed_Directories_Between_Two_Double_Stars_Are_Matched()
+	{
+		string file = Touch("src/App/bin/Release/net10.0/App.dll");
+		Touch("src/App/bin/Debug/net10.0/App.dll");
+		Touch("src/App/obj/Release/net10.0/App.dll");
+
+		Expand("src/**/bin/Release/**/*.dll").Files.Should().Equal(file);
+	}
+
+	/// <summary>
+	/// Lists a directory like the real file system, except that looking at the entries chosen
+	/// by <paramref name="entryFails"/>, counted from 1 in ordinal order, fails.
+	/// </summary>
+	sealed class UnreadableEntryFileSystem(Func<int, bool> entryFails) : InputFileSystem
+	{
+		public override IEnumerable<FileSystemInfo> EnumerateEntries(string directory)
+			=> new Entries(base.EnumerateEntries(directory).OrderBy(entry => entry.Name, StringComparer.Ordinal).GetEnumerator(), entryFails);
+
+		sealed class Entries(IEnumerator<FileSystemInfo> inner, Func<int, bool> entryFails) : IEnumerable<FileSystemInfo>, IEnumerator<FileSystemInfo>
+		{
+			int position;
+
+			public FileSystemInfo Current => inner.Current;
+
+			object System.Collections.IEnumerator.Current => Current;
+
+			public bool MoveNext() => entryFails(++position) ? throw new IOException("This entry cannot be read.") : inner.MoveNext();
+
+			public void Reset() => throw new NotSupportedException();
+
+			public void Dispose() => inner.Dispose();
+
+			public IEnumerator<FileSystemInfo> GetEnumerator() => this;
+
+			System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => this;
+		}
+	}
+
+	[Test]
+	public void An_Entry_That_Cannot_Be_Read_Does_Not_Hide_The_Entries_After_It()
+	{
+		string[] files = [Touch("a.dll"), Touch("b.dll"), Touch("c.dll")];
+
+		var result = InputPathExpander.Expand(["*.dll"], dir, 1000, 100_000, new UnreadableEntryFileSystem(position => position == 2));
+
+		result.Files.Should().Equal(files);
+		result.Rejected.Should().BeEmpty();
+	}
+
+	[Test]
+	public void A_Directory_That_Fails_On_Every_Entry_Uses_Up_The_Visited_Entries_Cap()
+	{
+		Touch("a.dll");
+
+		var result = InputPathExpander.Expand(["*.dll"], dir, 1000, 50, new UnreadableEntryFileSystem(_ => true));
+
+		result.Files.Should().BeEmpty();
+		result.Rejected.Should().ContainSingle();
+	}
+
+	[Test]
+	[Platform("Win")]
+	public void Drive_Relative_Argument_For_Another_Drive_Than_The_Base_Directory_Uses_The_Current_Directory_Of_Its_Drive()
+	{
+		string currentDirectory = Environment.CurrentDirectory;
+		string drive = currentDirectory[..2];
+		Path.GetPathRoot(currentDirectory).Should().NotBe(currentDirectory, "the root would hide the difference");
+		string baseDirectory = (char.ToUpperInvariant(drive[0]) == 'Q' ? "R" : "Q") + @":\base";
+
+		var result = InputPathExpander.Expand([drive + "a.dll"], baseDirectory, 1000, 100_000, new ForbiddenFileSystem());
+
+		result.Files.Should().Equal(Path.Combine(currentDirectory, "a.dll"));
+	}
+
+	[Test]
 	public void Empty_Argument_Passes_Through()
 	{
 		// Not a path at all; the caller reports it the way it always did.

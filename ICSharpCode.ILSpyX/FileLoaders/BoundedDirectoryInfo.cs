@@ -28,8 +28,8 @@ namespace ICSharpCode.ILSpyX.FileLoaders
 {
 	/// <summary>
 	/// The directory tree a wildcard pattern is matched against. It does not enter hidden
-	/// directories or reparse points, skips what it cannot read, and stops handing out entries
-	/// once the shared budget of visited entries is used up.
+	/// directories or reparse points, skips the entries it cannot read, and stops handing out
+	/// entries once the shared budget of visited entries is used up.
 	/// </summary>
 	internal sealed class BoundedDirectoryInfo : DirectoryInfoBase
 	{
@@ -40,10 +40,12 @@ namespace ICSharpCode.ILSpyX.FileLoaders
 		/// The number of entries the whole search may still look at. It is negative after a
 		/// search that was cut short.
 		/// </param>
-		public BoundedDirectoryInfo(string fullName, string name, InputFileSystem fileSystem, StrongBox<int> remainingEntries)
+		public BoundedDirectoryInfo(string fullName, string name, InputFileSystem fileSystem, StrongBox<int> remainingEntries,
+			BoundedDirectoryInfo? parent = null)
 		{
 			FullName = fullName;
 			Name = name;
+			ParentDirectory = parent;
 			this.fileSystem = fileSystem;
 			this.remainingEntries = remainingEntries;
 		}
@@ -52,7 +54,11 @@ namespace ICSharpCode.ILSpyX.FileLoaders
 
 		public override string FullName { get; }
 
-		public override DirectoryInfoBase? ParentDirectory => null;
+		/// <summary>
+		/// The directory this one was listed in, and null for the root of the search. The
+		/// matcher walks up from a directory to compare the names between two "**".
+		/// </summary>
+		public override DirectoryInfoBase? ParentDirectory { get; }
 
 		// The matcher asks for a directory by name only to resolve "..", which no pattern
 		// that gets here contains, and never for a file.
@@ -75,6 +81,7 @@ namespace ICSharpCode.ILSpyX.FileLoaders
 			{
 				while (remainingEntries.Value >= 0)
 				{
+					bool readable = true;
 					try
 					{
 						if (!entries.MoveNext())
@@ -82,10 +89,14 @@ namespace ICSharpCode.ILSpyX.FileLoaders
 					}
 					catch (Exception ex) when (IsUnreadable(ex))
 					{
-						break;
+						readable = false;
 					}
+					// An entry that cannot be read is charged like any other, which ends a
+					// listing that fails every time.
 					if (--remainingEntries.Value < 0)
 						break;
+					if (!readable)
+						continue;
 					if (entries.Current is FileInfo file)
 					{
 						yield return new FileInfoWrapper(file);
@@ -94,7 +105,7 @@ namespace ICSharpCode.ILSpyX.FileLoaders
 						&& (directory.Attributes & (FileAttributes.ReparsePoint | FileAttributes.Hidden)) == 0
 						&& !directory.Name.StartsWith('.'))
 					{
-						yield return new BoundedDirectoryInfo(directory.FullName, directory.Name, fileSystem, remainingEntries);
+						yield return new BoundedDirectoryInfo(directory.FullName, directory.Name, fileSystem, remainingEntries, this);
 					}
 				}
 			}

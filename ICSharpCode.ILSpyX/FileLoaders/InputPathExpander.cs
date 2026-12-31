@@ -223,6 +223,13 @@ namespace ICSharpCode.ILSpyX.FileLoaders
 		{
 			try
 			{
+				// "X:name" is relative to the current directory of drive X. For another drive
+				// than the one of the base directory, only the process knows that directory.
+				if (Path.IsPathRooted(path) && !Path.IsPathFullyQualified(path) && path.Length >= 2 && path[1] == ':'
+					&& !baseDirectory.StartsWith(path[..2], StringComparison.OrdinalIgnoreCase))
+				{
+					return Path.GetFullPath(path);
+				}
 				return Path.GetFullPath(path, baseDirectory);
 			}
 			catch (ArgumentException)
