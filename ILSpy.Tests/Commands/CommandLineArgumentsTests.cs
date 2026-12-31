@@ -399,6 +399,70 @@ public class CommandLineArgumentsTests
 	}
 
 	[AvaloniaTest]
+	public async Task Pattern_Report_Stays_In_Front_Of_The_File_The_Launch_Loads()
+	{
+		// The one file a launch loads gets selected, which brings the main tab forward. A report
+		// behind that tab makes the launch look as if every argument had worked.
+
+		// Arrange - boot.
+		var window = AppComposition.Current.GetExport<MainWindow>();
+		window.Show();
+		var vm = (MainWindowViewModel)window.DataContext!;
+		await vm.AssemblyTreeModel.WaitForAssembliesAsync(minimumCount: 1);
+		string dir = CreateTempDirectory();
+		try
+		{
+			string file = typeof(CommandLineArgumentsTests).Assembly.Location;
+			var args = CommandLineArguments.Create(new[] { file, "nomatch*.dll" }, dir);
+
+			// Act.
+			await vm.AssemblyTreeModel.HandleCommandLineArgumentsAsync(args);
+
+			// Assert - the file is selected, and the report is the active document.
+			(vm.AssemblyTreeModel.SelectedItem as AssemblyTreeNode)?.LoadedAssembly.FileName.Should().Be(file);
+			ActiveDocumentTitle(vm).Should().Be("Command line");
+		}
+		finally
+		{
+			Directory.Delete(dir, recursive: true);
+		}
+	}
+
+	[AvaloniaTest]
+	public async Task Pattern_Report_Stays_In_Front_Of_The_Selection_Restored_At_Startup()
+	{
+		// Arrange - a session that ended with a node selected, and a launch whose only argument
+		// matches nothing.
+		string savedAssembly = typeof(object).Assembly.Location;
+		AppComposition.Current.GetExport<SettingsService>().SessionSettings.ActiveTreeViewPath = [savedAssembly];
+		string dir = CreateTempDirectory();
+		var originalArguments = App.CommandLineArguments;
+		try
+		{
+			App.CommandLineArguments = CommandLineArguments.Create(new[] { "nomatch*.dll" }, dir);
+
+			// Act - the main window applies the arguments when it opens.
+			var window = AppComposition.Current.GetExport<MainWindow>();
+			window.Show();
+			var vm = (MainWindowViewModel)window.DataContext!;
+			await Waiters.WaitForAsync(() => vm.AssemblyTreeModel.SelectedItem != null);
+			await Waiters.WaitForAsync(() => ActiveDocumentTitle(vm) == "Command line");
+
+			// Assert - the saved node is selected, and the report is the active document.
+			(vm.AssemblyTreeModel.SelectedItem as AssemblyTreeNode)?.LoadedAssembly.FileName.Should().Be(savedAssembly);
+			ActiveDocumentTitle(vm).Should().Be("Command line");
+		}
+		finally
+		{
+			App.CommandLineArguments = originalArguments;
+			Directory.Delete(dir, recursive: true);
+		}
+	}
+
+	static string? ActiveDocumentTitle(MainWindowViewModel vm)
+		=> ((vm.DockWorkspace.Documents?.ActiveDockable as ContentTabPage)?.Content as DecompilerTabPageModel)?.Title;
+
+	[AvaloniaTest]
 	public async Task A_Pattern_That_Expands_To_Many_Files_Is_Loaded_Only_After_Confirmation()
 	{
 		// Arrange - boot, and a pattern that matches one file more than the threshold.

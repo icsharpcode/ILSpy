@@ -473,8 +473,14 @@ namespace ICSharpCode.ILSpy.AssemblyTree
 			var autoLoaded = settingsService.SessionSettings.ActiveAutoLoadedAssembly;
 			if (!string.IsNullOrEmpty(autoLoaded) && System.IO.File.Exists(autoLoaded))
 				AssemblyList?.OpenAssembly(autoLoaded, isAutoLoaded: true);
-			_ = RestoreSelectedPathAsync(savedPath, isInitial);
+			selectionRestore = RestoreSelectedPathAsync(savedPath, isInitial);
 		}
+
+		/// <summary>
+		/// Completes when the node that was selected at the end of the last session is selected
+		/// again, or turned out not to be restorable.
+		/// </summary>
+		Task selectionRestore = Task.CompletedTask;
 
 		async Task RestoreSelectedPathAsync(string[]? path, bool isInitial)
 		{
@@ -773,8 +779,6 @@ namespace ICSharpCode.ILSpy.AssemblyTree
 			if (args.Language is { Length: > 0 } languageName)
 				languageService.CurrentLanguage = languageService.GetLanguage(languageName);
 
-			ReportInputPatternProblems(args);
-
 			// A pattern can match more files than the user expected, and a launch that was
 			// forwarded to this window was not started from it. Files that were named
 			// individually are loaded without asking.
@@ -807,6 +811,8 @@ namespace ICSharpCode.ILSpy.AssemblyTree
 			if (!navigationHandled && args.NavigateTo is { Length: > 0 } unresolved)
 				ReportUnresolvedNavigationTarget(unresolved, relevant);
 
+			await ReportInputPatternProblemsAsync(args);
+
 			// Search-pane wiring lands with task 6. Until then the arg parses but is a no-op
 			// rather than crashing.
 		}
@@ -825,13 +831,16 @@ namespace ICSharpCode.ILSpy.AssemblyTree
 				(Properties.Resources.OK, "load"), (Properties.Resources.Cancel, "cancel"));
 
 		/// <summary>
-		/// Names the wildcard patterns that loaded nothing, in a tab of its own: the launch
-		/// goes on to select a node, which replaces the content of the main tab.
+		/// Names the wildcard patterns that loaded nothing, in a tab of its own that ends up in
+		/// front. Selecting a node replaces the content of the main tab and activates it, so
+		/// this runs after every selection of the launch, including the one restored from the
+		/// last session.
 		/// </summary>
-		static void ReportInputPatternProblems(AppEnv.CommandLineArguments args)
+		async Task ReportInputPatternProblemsAsync(AppEnv.CommandLineArguments args)
 		{
 			if (args.UnmatchedPatterns.Count == 0 && args.RejectedPatterns.Count == 0)
 				return;
+			await selectionRestore;
 			var output = new TextView.AvaloniaEditTextOutput { Title = "Command line" };
 			foreach (string pattern in args.UnmatchedPatterns)
 				output.WriteLine(string.Format(Properties.Resources.InputPatternNoMatch, pattern));
