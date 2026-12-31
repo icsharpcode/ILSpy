@@ -569,7 +569,12 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 									CreateDirectory(Path.Combine(TargetDirectory, dirName));
 									directories.Add(dirName);
 								}
-								foreach (var item in WriteResourceToFile(fileName, name, entryStream))
+								// A ".resources" entry of a WPF container is written raw instead of
+								// converted; see WriteResourceFileRaw for why conversion cannot rebuild it.
+								IEnumerable<ProjectItemInfo> items = entryNamesAreEscaped && fileName.EndsWith(".resources", StringComparison.OrdinalIgnoreCase)
+									? WriteResourceFileRaw(fileName, name, entryStream)
+									: WriteResourceToFile(fileName, name, entryStream);
+								foreach (var item in items)
 								{
 									individualResources.Add(entryNamesAreEscaped ? ToWpfProjectItem(item, name) : item);
 								}
@@ -652,6 +657,24 @@ namespace ICSharpCode.Decompiler.CSharp.ProjectDecompiler
 					// if the .resources can't be decoded, just save them as-is
 				}
 			}
+			using (FileStream fs = new FileStream(Path.Combine(TargetDirectory, fileName), FileMode.Create, FileAccess.Write))
+			{
+				entryStream.CopyTo(fs);
+			}
+			return new[] { new ProjectItemInfo("EmbeddedResource", fileName).With("LogicalName", resourceName) };
+		}
+
+		/// <summary>
+		/// Writes one resource entry to a file in the project, byte for byte, and returns the item
+		/// referencing it. This is the path the WPF container entries take that are themselves
+		/// ".resources" tables: the WPF build embeds a Resource item byte for byte, so a decoded
+		/// .resx would return to the container as XML in place of the binary blob, and the file
+		/// would additionally be built into a manifest resource of its own by the SDK's
+		/// **/*.resx glob (issue #4439). Unlike <see cref="WriteResourceToFile"/> this does not go
+		/// through the resource-file handlers, which no handler claims for ".resources" entries.
+		/// </summary>
+		IEnumerable<ProjectItemInfo> WriteResourceFileRaw(string fileName, string resourceName, Stream entryStream)
+		{
 			using (FileStream fs = new FileStream(Path.Combine(TargetDirectory, fileName), FileMode.Create, FileAccess.Write))
 			{
 				entryStream.CopyTo(fs);
