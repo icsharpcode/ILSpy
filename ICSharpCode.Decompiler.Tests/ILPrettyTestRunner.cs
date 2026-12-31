@@ -408,6 +408,12 @@ namespace ICSharpCode.Decompiler.Tests
 		}
 
 		[Test]
+		public async Task EscapedIdentifierCollision()
+		{
+			await Run();
+		}
+
+		[Test]
 		public async Task EnumArithmeticOutOfRange()
 		{
 			await Run();

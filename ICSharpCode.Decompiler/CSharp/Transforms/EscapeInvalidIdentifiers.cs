@@ -66,6 +66,20 @@ namespace ICSharpCode.Decompiler.CSharp.Transforms
 			string name = string.Concat(s.Select(ch => IsValid(ch) ? ch.ToString() : string.Format("_{0:X4}", (int)ch)));
 			if (name.Length >= 1 && !(char.IsLetter(name[0]) || name[0] == '_'))
 				name = "_" + name;
+			// The escape can coincide with a different identifier that already exists under the
+			// escaped spelling: 'a b' escapes to "a_0020b", which a second member may already use
+			// verbatim. Emitting both under one name would declare the member twice and bind every
+			// reference to the survivor, so a taken name gets a numbered suffix instead. The mapping
+			// stays name-deterministic like the escape itself, so declarations and references keep
+			// matching without symbol tracking. Unchanged identifiers (every identifier equals its
+			// own entry in the set) are not touched.
+			if (existingNames != null && name != s && existingNames.Contains(name))
+			{
+				int suffix = 1;
+				while (existingNames.Contains(name + "_" + suffix))
+					suffix++;
+				name += "_" + suffix;
+			}
 			return name;
 		}
 
