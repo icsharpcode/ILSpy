@@ -20,7 +20,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -45,10 +44,15 @@ namespace ICSharpCode.ILSpyX.FileLoaders
 	/// </param>
 	/// <param name="Unmatched">The patterns, as absolute paths, that matched no file.</param>
 	/// <param name="Rejected">The patterns that were not expanded; none of their files are in <paramref name="Files"/>.</param>
+	/// <param name="FilesFromPatterns">
+	/// The entries of <paramref name="Files"/> that a pattern matched and no argument names, in
+	/// the same order.
+	/// </param>
 	public sealed record InputExpansion(
 		IReadOnlyList<string> Files,
 		IReadOnlyList<string> Unmatched,
-		IReadOnlyList<RejectedInputPattern> Rejected);
+		IReadOnlyList<RejectedInputPattern> Rejected,
+		IReadOnlyList<string> FilesFromPatterns);
 
 	/// <summary>
 	/// Expands wildcard patterns in the input file arguments of a command line, for the programs
@@ -59,6 +63,11 @@ namespace ICSharpCode.ILSpyX.FileLoaders
 		static readonly char[] wildcards = ['*', '?'];
 		static readonly char[] patternSeparators = ['/', '\\'];
 		static readonly char[] rootSeparators = [Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar, Path.VolumeSeparatorChar];
+
+		/// <summary>
+		/// The number of directory levels below the fixed part of a pattern that a search enters.
+		/// </summary>
+		internal const int MaxDirectoryDepth = 256;
 
 		/// <summary>
 		/// The extensions, with their leading dot, of the files that a pattern matches when it does
@@ -92,15 +101,17 @@ namespace ICSharpCode.ILSpyX.FileLoaders
 		/// or filtered. A pattern whose last segment ends with an extension without a wildcard, such
 		/// as "*.pdb", matches files with that extension; any other pattern, such as "*" or "*.*",
 		/// only matches files with one of the <see cref="LoadableExtensions"/>.
-		/// Below the part of the path that precedes the first wildcard, the search does not enter
-		/// hidden directories (the Hidden attribute, or a name starting with '.'), symbolic links,
-		/// junctions or other reparse points.
+		/// Below the part of the path that precedes the first wildcard, the search neither matches
+		/// nor enters what is hidden (the Hidden attribute, or a name starting with '.') or a
+		/// symbolic link, junction or other reparse point, be it a file or a directory.
 		/// </para>
 		/// <para>
-		/// A pattern is rejected, and nothing is enumerated for it, when it has a ".." segment after
-		/// its first wildcard, when it is a UNC or device path or on a network drive, and when it
-		/// exceeds <paramref name="maxMatches"/> or <paramref name="maxVisitedEntries"/>. The result
-		/// of a pattern is never truncated.
+		/// A pattern is rejected, and none of its files are returned, when it has a ".." segment
+		/// after its first wildcard or ends with a separator, when it is a UNC or device path or on
+		/// a network drive, and when it exceeds <paramref name="maxMatches"/>,
+		/// <paramref name="maxVisitedEntries"/> or <see cref="MaxDirectoryDepth"/>. The file system
+		/// is not asked anything about a network or device path. The result of a pattern is never
+		/// truncated.
 		/// </para>
 		/// </remarks>
 		/// <param name="args">The positional input file arguments. Option values must not be passed.</param>
@@ -117,7 +128,9 @@ namespace ICSharpCode.ILSpyX.FileLoaders
 			int maxMatches, int maxVisitedEntries, InputFileSystem fileSystem)
 		{
 			var files = new List<string>();
-			var seen = new HashSet<string>(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+			var comparer = OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal;
+			var seen = new HashSet<string>(comparer);
+			var fromPatterns = new HashSet<string>(comparer);
 			var unmatched = new List<string>();
 			var rejected = new List<RejectedInputPattern>();
 
@@ -127,19 +140,7 @@ namespace ICSharpCode.ILSpyX.FileLoaders
 				if (wildcard < 0)
 				{
 					// Something that is not a path at all stays what it is, for the caller to report.
-					Add(string.IsNullOrWhiteSpace(arg) ? arg : TryGetFullPath(arg, baseDirectory) ?? arg);
-					continue;
-				}
-
-				// Only the directories in front of the first wildcard are a location. Everything
-				// from the segment with the wildcard on is the pattern, where both separators
-				// separate on every platform.
-				int rootLength = arg.LastIndexOfAny(rootSeparators, wildcard) + 1;
-				string[] segments = arg[rootLength..].Split(patternSeparators, StringSplitOptions.RemoveEmptyEntries)
-					.Where(segment => segment != ".").ToArray();
-				if (segments.Contains(".."))
-				{
-					rejected.Add(new(arg, "'..' is not allowed after a wildcard"));
+					AddNamed(string.IsNullOrWhiteSpace(arg) ? arg : TryGetFullPath(arg, baseDirectory) ?? arg);
 					continue;
 				}
 
@@ -152,8 +153,7 @@ namespace ICSharpCode.ILSpyX.FileLoaders
 					continue;
 				}
 				string? full = TryGetFullPath(arg, baseDirectory);
-				string? root = TryGetFullPath(rootLength == 0 ? "." : arg[..rootLength], baseDirectory);
-				if (full == null || root == null)
+				if (full == null)
 				{
 					rejected.Add(new(arg, "it is not a valid path"));
 					continue;
@@ -165,38 +165,86 @@ namespace ICSharpCode.ILSpyX.FileLoaders
 					continue;
 				}
 
-				// '*' and '?' are legal in a file name outside of Windows.
+				// An argument that names a file is that file, whatever else it looks like: '*'
+				// and '?' are legal in a file name outside of Windows, and a ".." can take the
+				// segment with the wildcard out of the path again.
 				if (fileSystem.FileExists(full))
 				{
-					Add(full);
+					AddNamed(full);
 					continue;
 				}
 
-				var budget = new StrongBox<int>(maxVisitedEntries);
-				var unreadable = new StrongBox<int>();
-				var matches = Match(root, segments, fileSystem, budget, unreadable);
+				// Only the directories in front of the first wildcard are a location. Everything
+				// from the segment with the wildcard on is the pattern, where both separators
+				// separate on every platform.
+				int rootLength = arg.LastIndexOfAny(rootSeparators, wildcard) + 1;
+				string[] segments = arg[rootLength..].Split(patternSeparators, StringSplitOptions.RemoveEmptyEntries)
+					.Where(segment => segment != ".").ToArray();
+				// A segment in front of the first wildcard that is still here is separated by
+				// the separator of another platform. It belongs to the location as well.
+				int fixedSegments = Array.FindIndex(segments, segment => segment.IndexOfAny(wildcards) >= 0);
+				string location = Path.Combine([arg[..rootLength], .. segments[..fixedSegments]]);
+				segments = segments[fixedSegments..];
+				if (segments.Contains(".."))
+				{
+					rejected.Add(new(arg, "'..' is not allowed after a wildcard"));
+					continue;
+				}
+				if (IsSeparator(arg[^1]))
+				{
+					rejected.Add(new(arg, "it ends with a directory separator, and only files are matched"));
+					continue;
+				}
+				string? root = TryGetFullPath(location.Length == 0 ? "." : location, baseDirectory);
+				if (root == null)
+				{
+					rejected.Add(new(arg, "it is not a valid path"));
+					continue;
+				}
+				full = Path.Combine([root, .. segments]);
 
-				if (budget.Value < 0)
+				var state = new SearchState(maxVisitedEntries);
+				var matches = Match(root, segments, fileSystem, state);
+
+				if (state.TooDeep)
+				{
+					rejected.Add(new(full, $"its directories are nested more than {MaxDirectoryDepth} levels deep"));
+				}
+				else if (state.RemainingEntries < 0)
 				{
 					// A directory that fails on every entry runs into the cap as well; the count
 					// tells that case from a tree that is too large.
 					rejected.Add(new(full, $"more than {maxVisitedEntries} files and directories would have to be searched"
-						+ (unreadable.Value > 0 ? $", and {unreadable.Value} of them could not be read" : "")));
+						+ (state.UnreadableEntries > 0 ? $", and {state.UnreadableEntries} of them could not be read" : "")));
 				}
 				else if (matches.Count > maxMatches)
+				{
 					rejected.Add(new(full, $"it matches more than {maxMatches} files"));
+				}
 				else if (matches.Count == 0)
+				{
 					unmatched.Add(full);
+				}
 				else
-					matches.ForEach(Add);
+				{
+					foreach (string match in matches)
+					{
+						if (seen.Add(match))
+						{
+							files.Add(match);
+							fromPatterns.Add(match);
+						}
+					}
+				}
 			}
 
-			return new InputExpansion(files, unmatched, rejected);
+			return new InputExpansion(files, unmatched, rejected, files.Where(fromPatterns.Contains).ToList());
 
-			void Add(string file)
+			void AddNamed(string file)
 			{
 				if (seen.Add(file))
 					files.Add(file);
+				fromPatterns.Remove(file);
 			}
 		}
 
@@ -205,23 +253,21 @@ namespace ICSharpCode.ILSpyX.FileLoaders
 		/// A method of its own, so that a command line without a pattern does not load the
 		/// matcher's assembly.
 		/// </summary>
-		/// <param name="remainingEntries">See <see cref="BoundedDirectoryInfo"/>.</param>
-		/// <param name="unreadableEntries">See <see cref="BoundedDirectoryInfo"/>.</param>
-		static List<string> Match(string root, string[] segments, InputFileSystem fileSystem, StrongBox<int> remainingEntries,
-			StrongBox<int> unreadableEntries)
+		static List<string> Match(string root, string[] segments, InputFileSystem fileSystem, SearchState state)
 		{
 			bool ignoreCase = !OperatingSystem.IsLinux();
 			var matcher = new Matcher(ignoreCase ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal);
-			// The matcher has no '?'. It gets a '*' in its place, which finds a superset, and
-			// the exact expression then filters what it found.
+			// The matcher has no '?', lets "*.*" match a name without a dot and reads a "**" inside
+			// a name as any number of directories. It gets a '*' in place of each '?', which finds
+			// a superset, and the exact expression then filters what it found.
 			matcher.AddInclude(string.Join('/', segments.Select(segment => Regex.Replace(segment, @"[*?]*\?[*?]*", "*"))));
-			Regex? exact = segments.Any(segment => segment.Contains('?')) ? ToRegex(segments, ignoreCase) : null;
+			Regex exact = ToRegex(segments, ignoreCase);
 			// "*.pdb" asks for these files by name; "*" and "*.*" do not.
 			string extension = Path.GetExtension(segments[^1]);
 			bool anyExtension = extension.Length == 0 || extension.IndexOfAny(wildcards) >= 0;
-			return matcher.Execute(new BoundedDirectoryInfo(root, "", fileSystem, remainingEntries, unreadableEntries)).Files
+			return matcher.Execute(new BoundedDirectoryInfo(root, "", fileSystem, state)).Files
 				.Select(match => match.Path)
-				.Where(path => (!anyExtension || IsLoadableFile(path)) && exact?.IsMatch(path) != false)
+				.Where(path => (!anyExtension || IsLoadableFile(path)) && exact.IsMatch(path))
 				.Select(path => Path.Combine(root, path.Replace('/', Path.DirectorySeparatorChar)))
 				.Order(StringComparer.Ordinal)
 				.ToList();
@@ -289,7 +335,9 @@ namespace ICSharpCode.ILSpyX.FileLoaders
 					expression.Append('/');
 			}
 			expression.Append(@"\z");
-			return new Regex(expression.ToString(), RegexOptions.CultureInvariant | (ignoreCase ? RegexOptions.IgnoreCase : RegexOptions.None));
+			// Without backtracking, several '*' in one name cost no more than one on a long name.
+			return new Regex(expression.ToString(),
+				RegexOptions.NonBacktracking | RegexOptions.CultureInvariant | (ignoreCase ? RegexOptions.IgnoreCase : RegexOptions.None));
 		}
 	}
 

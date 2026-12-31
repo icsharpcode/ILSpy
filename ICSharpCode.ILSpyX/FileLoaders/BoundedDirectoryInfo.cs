@@ -19,7 +19,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Runtime.CompilerServices;
 using System.Security;
 
 using Microsoft.Extensions.FileSystemGlobbing.Abstractions;
@@ -27,30 +26,47 @@ using Microsoft.Extensions.FileSystemGlobbing.Abstractions;
 namespace ICSharpCode.ILSpyX.FileLoaders
 {
 	/// <summary>
-	/// The directory tree a wildcard pattern is matched against. It does not enter hidden
-	/// directories or reparse points, skips the entries it cannot read, and stops handing out
-	/// entries once the shared budget of visited entries is used up.
+	/// What the search for one wildcard pattern may still look at, and what kept it from
+	/// looking at everything.
+	/// </summary>
+	internal sealed class SearchState(int remainingEntries)
+	{
+		/// <summary>
+		/// The number of entries the search may still look at. It is negative after a search
+		/// that was cut short.
+		/// </summary>
+		public int RemainingEntries = remainingEntries;
+
+		/// <summary>The number of entries that could not be read.</summary>
+		public int UnreadableEntries;
+
+		/// <summary>
+		/// Whether the search reached a directory more than
+		/// <see cref="InputPathExpander.MaxDirectoryDepth"/> levels down.
+		/// </summary>
+		public bool TooDeep;
+	}
+
+	/// <summary>
+	/// The directory tree a wildcard pattern is matched against. It hands out neither hidden
+	/// entries nor reparse points, skips the entries it cannot read, and stops handing out
+	/// entries once the search has used up its budget or went too deep.
 	/// </summary>
 	internal sealed class BoundedDirectoryInfo : DirectoryInfoBase
 	{
 		readonly InputFileSystem fileSystem;
-		readonly StrongBox<int> remainingEntries;
-		readonly StrongBox<int> unreadableEntries;
+		readonly SearchState state;
+		readonly int depth;
 
-		/// <param name="remainingEntries">
-		/// The number of entries the whole search may still look at. It is negative after a
-		/// search that was cut short.
-		/// </param>
-		/// <param name="unreadableEntries">Counts the entries of the whole search that could not be read.</param>
-		public BoundedDirectoryInfo(string fullName, string name, InputFileSystem fileSystem, StrongBox<int> remainingEntries,
-			StrongBox<int> unreadableEntries, BoundedDirectoryInfo? parent = null)
+		public BoundedDirectoryInfo(string fullName, string name, InputFileSystem fileSystem, SearchState state,
+			BoundedDirectoryInfo? parent = null)
 		{
-			this.unreadableEntries = unreadableEntries;
 			FullName = fullName;
 			Name = name;
 			ParentDirectory = parent;
 			this.fileSystem = fileSystem;
-			this.remainingEntries = remainingEntries;
+			this.state = state;
+			this.depth = parent == null ? 0 : parent.depth + 1;
 		}
 
 		public override string Name { get; }
@@ -71,6 +87,13 @@ namespace ICSharpCode.ILSpyX.FileLoaders
 
 		public override IEnumerable<FileSystemInfoBase> EnumerateFileSystemInfos()
 		{
+			// The matcher and this listing recurse once per level, so the depth is what
+			// keeps a very deep tree from using up the stack.
+			if (depth > InputPathExpander.MaxDirectoryDepth)
+			{
+				state.TooDeep = true;
+				yield break;
+			}
 			IEnumerator<FileSystemInfo> entries;
 			try
 			{
@@ -82,35 +105,33 @@ namespace ICSharpCode.ILSpyX.FileLoaders
 			}
 			using (entries)
 			{
-				while (remainingEntries.Value >= 0)
+				while (state.RemainingEntries >= 0 && !state.TooDeep)
 				{
-					bool readable = true;
+					FileSystemInfo? entry = null;
 					try
 					{
 						if (!entries.MoveNext())
 							break;
+						// A link is not followed, whether it names a directory or a file, and a
+						// hidden entry is only an input when the command line names it.
+						if ((entries.Current.Attributes & (FileAttributes.ReparsePoint | FileAttributes.Hidden)) == 0
+							&& !entries.Current.Name.StartsWith('.'))
+						{
+							entry = entries.Current;
+						}
 					}
 					catch (Exception ex) when (IsUnreadable(ex))
 					{
-						readable = false;
-						unreadableEntries.Value++;
+						state.UnreadableEntries++;
 					}
 					// An entry that cannot be read is charged like any other, which ends a
 					// listing that fails every time.
-					if (--remainingEntries.Value < 0)
+					if (--state.RemainingEntries < 0)
 						break;
-					if (!readable)
-						continue;
-					if (entries.Current is FileInfo file)
-					{
+					if (entry is FileInfo file)
 						yield return new FileInfoWrapper(file);
-					}
-					else if (entries.Current is DirectoryInfo directory
-						&& (directory.Attributes & (FileAttributes.ReparsePoint | FileAttributes.Hidden)) == 0
-						&& !directory.Name.StartsWith('.'))
-					{
-						yield return new BoundedDirectoryInfo(directory.FullName, directory.Name, fileSystem, remainingEntries, unreadableEntries, this);
-					}
+					else if (entry is DirectoryInfo directory)
+						yield return new BoundedDirectoryInfo(directory.FullName, directory.Name, fileSystem, state, this);
 				}
 			}
 		}

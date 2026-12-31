@@ -586,6 +586,134 @@ public class InputPathExpanderTests
 	}
 
 	[Test]
+	public void Wildcards_Do_Not_Match_Dot_Files()
+	{
+		string file = Touch("Foo.dll");
+		string dotFile = Touch("._Foo.dll");
+
+		Expand("*.dll").Files.Should().Equal(file);
+		Expand("**/*.dll").Files.Should().Equal(file);
+		Expand("._Foo.dll").Files.Should().Equal(dotFile);
+	}
+
+	[Test]
+	[Platform("Win")]
+	public void Wildcards_Do_Not_Match_Files_With_The_Hidden_Attribute()
+	{
+		string file = Touch("a.dll");
+		string hidden = Touch("b.dll");
+		File.SetAttributes(hidden, File.GetAttributes(hidden) | FileAttributes.Hidden);
+
+		Expand("*.dll").Files.Should().Equal(file);
+		Expand("b.dll").Files.Should().Equal(hidden);
+	}
+
+	[Test]
+	[Platform(Exclude = "Win", Reason = "creating a symbolic link needs elevation on Windows")]
+	public void Symbolic_Links_To_Files_Are_Not_Matched()
+	{
+		string outside = Touch("outside/secret.dll");
+		string real = Touch("tree/real.dll");
+		string link = InDir("tree/link.dll");
+		File.CreateSymbolicLink(link, outside);
+
+		Expand("tree/*.dll").Files.Should().Equal(real);
+		Expand("tree/link.dll").Files.Should().Equal(link);
+	}
+
+	[Test]
+	public void Double_Star_Inside_A_Name_Stays_In_One_Directory()
+	{
+		string top = Touch("in/top.dll");
+		Touch("in/sub/s.dll");
+
+		Expand("in/**.dll").Files.Should().Equal(top);
+	}
+
+	[Test]
+	public void A_Dot_In_A_Pattern_Has_To_Be_In_The_Name()
+	{
+		string file = Touch("with.dot/x.dll");
+		Touch("without/x.dll");
+
+		Expand("*.*/*.dll").Files.Should().Equal(file);
+	}
+
+	[Test]
+	public void Many_Stars_In_One_Name_Do_Not_Take_Long_On_A_Long_File_Name()
+	{
+		Touch(new string('.', 240) + "xx.dll");
+		var watch = Stopwatch.StartNew();
+
+		var result = Expand("*.*.*.*.*.?.dll");
+
+		result.Files.Should().BeEmpty();
+		watch.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(10));
+	}
+
+	[Test]
+	public void Existing_File_Is_Taken_Literally_Even_Behind_A_Parent_Segment_After_A_Wildcard()
+	{
+		// The same file that a program without wildcard expansion opens for this argument.
+		string file = Touch("x.dll");
+
+		var result = Expand("a*/../x.dll");
+
+		result.Files.Should().Equal(file);
+		result.Rejected.Should().BeEmpty();
+	}
+
+	[TestCase("sub/*/")]
+	[TestCase(@"sub\*\")]
+	[TestCase("sub/**/")]
+	public void Pattern_That_Ends_With_A_Separator_Is_Rejected(string pattern)
+	{
+		Touch("sub/s1.dll");
+		Touch("sub/dir/s2.dll");
+
+		var result = Expand(pattern);
+
+		result.Files.Should().BeEmpty();
+		result.Rejected.Select(r => r.Pattern).Should().Equal(pattern);
+	}
+
+	[Test]
+	public void Either_Separator_Works_In_Front_Of_The_First_Wildcard()
+	{
+		string file = Touch("t8/in/a.dll");
+		string inDotDirectory = Touch("lib/.dot/b.dll");
+		Directory.CreateDirectory(InDir("sub"));
+
+		Expand(@"sub\..\t8\in\*.dll").Files.Should().Equal(file);
+		Expand(@"lib\.dot\*.dll").Files.Should().Equal(inDotDirectory);
+		Expand(@"t8\in\nomatch*.dll").Unmatched.Should().Equal(InDir("t8/in/nomatch*.dll"));
+	}
+
+	[Test]
+	public void Search_That_Goes_Deeper_Than_The_Level_Limit_Is_Rejected()
+	{
+		string top = Touch("a.dll");
+		Touch(string.Concat(Enumerable.Repeat("d/", InputPathExpander.MaxDirectoryDepth + 1)) + "deep.dll");
+
+		var result = Expand("**/*.dll");
+
+		result.Files.Should().BeEmpty();
+		result.Rejected.Should().ContainSingle().Which.Reason.Should().Contain("levels");
+		Expand("*.dll").Files.Should().Equal(top);
+	}
+
+	[Test]
+	public void Files_That_Only_A_Pattern_Found_Are_Listed_Separately()
+	{
+		string named = Touch("a.dll");
+		string matched = Touch("b.dll");
+
+		Expand("a.dll", "*.dll").FilesFromPatterns.Should().Equal(matched);
+		Expand("*.dll", "a.dll").FilesFromPatterns.Should().Equal(matched);
+		Expand("a.dll").FilesFromPatterns.Should().BeEmpty();
+	}
+
+	[Test]
 	public void Empty_Argument_Passes_Through()
 	{
 		// Not a path at all; the caller reports it the way it always did.
