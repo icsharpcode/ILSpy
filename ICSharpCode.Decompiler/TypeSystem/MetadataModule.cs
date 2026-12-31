@@ -666,6 +666,9 @@ namespace ICSharpCode.Decompiler.TypeSystem
 		/// </summary>
 		IMethod CreateFakeMethod(IType declaringType, string name, MethodSignature<IType> signature)
 		{
+			if (signature.GenericParameterCount > ReflectionHelper.MaxTypeParameterCount)
+				throw new BadImageFormatException($"Unresolved method signature exceeds the limit of {ReflectionHelper.MaxTypeParameterCount} generic parameters.");
+
 			SymbolKind symbolKind = SymbolKind.Method;
 			if (name == ".ctor" || name == ".cctor")
 				symbolKind = SymbolKind.Constructor;
@@ -677,13 +680,10 @@ namespace ICSharpCode.Decompiler.TypeSystem
 			TypeParameterSubstitution substitution = null;
 			if (signature.GenericParameterCount > 0)
 			{
-				var typeParameters = new List<ITypeParameter>();
-				for (int i = 0; i < signature.GenericParameterCount; i++)
-				{
-					typeParameters.Add(new DefaultTypeParameter(m, i));
-				}
-				m.TypeParameters = typeParameters;
-				substitution = new TypeParameterSubstitution(null, typeParameters);
+				// The signature states its arity as a bare number that no other metadata backs,
+				// so the type parameters are only created when something asks for them.
+				m.TypeParameters = new LazyTypeParameterList(signature.GenericParameterCount, i => new DefaultTypeParameter(m, i));
+				substitution = new TypeParameterSubstitution(null, m.TypeParameters);
 			}
 
 			m.ReturnType = ApplyAttributesAndSubstitutionToType(signature.ReturnType, substitution);

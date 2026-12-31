@@ -48,7 +48,7 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 		}
 
 		readonly IMethod methodDefinition;
-		readonly ITypeParameter[] specializedTypeParameters;
+		readonly IReadOnlyList<ITypeParameter> specializedTypeParameters;
 		readonly bool isParameterized;
 		readonly TypeParameterSubstitution substitutionWithoutSpecializedTypeParameters;
 
@@ -59,45 +59,25 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 				throw new ArgumentNullException(nameof(substitution));
 			this.methodDefinition = methodDefinition;
 			this.isParameterized = substitution.MethodTypeArguments != null;
+			this.substitutionWithoutSpecializedTypeParameters = substitution;
 			if (methodDefinition.TypeParameters.Count > 0)
 			{
 				// The method is generic, so we need to specialize the type parameters
-				// (for specializing the constraints, and also to set the correct Owner)
-				specializedTypeParameters = new ITypeParameter[methodDefinition.TypeParameters.Count];
-				for (int i = 0; i < specializedTypeParameters.Length; i++)
-				{
-					specializedTypeParameters[i] = new SpecializedTypeParameter(methodDefinition.TypeParameters[i], this);
-				}
+				// (for specializing the constraints, and also to set the correct Owner).
+				// A method can declare many more type parameters than are ever looked at,
+				// so each one is specialized when it is first requested.
+				specializedTypeParameters = new LazyTypeParameterList(methodDefinition.TypeParameters.Count,
+					i => new SpecializedTypeParameter(methodDefinition.TypeParameters[i], this));
 				if (!isParameterized)
 				{
-					// Add substitution that replaces the base method's type parameters with our specialized version
-					// but do this only if the type parameters on the baseMember have not already been substituted
-					substitutionWithoutSpecializedTypeParameters = this.Substitution;
-					AddSubstitution(new TypeParameterSubstitution(null, specializedTypeParameters));
+					// Replace the base method's type parameters with our specialized version,
+					// but do this only if the type parameters on the baseMember have not already been substituted.
+					// The class type arguments cannot refer to type parameters of the method,
+					// so the two parts of the substitution are independent of each other.
+					substitution = new TypeParameterSubstitution(substitution.ClassTypeArguments, specializedTypeParameters);
 				}
 			}
-			// Add the main substitution after the method type parameter specialization.
 			AddSubstitution(substitution);
-			if (substitutionWithoutSpecializedTypeParameters != null)
-			{
-				// If we already have a substitution without specialized type parameters, update that:
-				substitutionWithoutSpecializedTypeParameters = TypeParameterSubstitution.Compose(substitution, substitutionWithoutSpecializedTypeParameters);
-			}
-			else
-			{
-				// Otherwise just use the whole substitution, as that doesn't contain specialized type parameters
-				// in this case.
-				substitutionWithoutSpecializedTypeParameters = this.Substitution;
-			}
-			if (specializedTypeParameters != null)
-			{
-				// Set the substitution on the type parameters to the final composed substitution
-				foreach (var tp in specializedTypeParameters.OfType<SpecializedTypeParameter>())
-				{
-					if (tp.Owner == this)
-						tp.substitution = base.Substitution;
-				}
-			}
 		}
 
 		public IReadOnlyList<IType> TypeArguments {
@@ -249,9 +229,6 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 		{
 			readonly ITypeParameter baseTp;
 
-			// The substition is set at the end of SpecializedMethod constructor
-			internal TypeVisitor substitution;
-
 			public SpecializedTypeParameter(ITypeParameter baseTp, IMethod specializedOwner)
 				: base(specializedOwner, baseTp.Index, baseTp.Name, baseTp.Variance)
 			{
@@ -289,7 +266,7 @@ namespace ICSharpCode.Decompiler.TypeSystem.Implementation
 					var typeConstraints = LazyInit.VolatileRead(ref this.typeConstraints);
 					if (typeConstraints == null)
 					{
-						typeConstraints = baseTp.TypeConstraints.SelectReadOnlyArray(c => new TypeConstraint(c.Type.AcceptVisitor(substitution), c.Attributes));
+						typeConstraints = baseTp.TypeConstraints.SelectReadOnlyArray(c => new TypeConstraint(c.Type.AcceptVisitor(((SpecializedMethod)Owner).Substitution), c.Attributes));
 						typeConstraints = LazyInit.GetOrSet(ref this.typeConstraints, typeConstraints);
 					}
 					return typeConstraints;
