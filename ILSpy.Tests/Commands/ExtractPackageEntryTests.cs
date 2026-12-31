@@ -116,4 +116,36 @@ public class ExtractPackageEntryTests
 			Directory.Delete(dir, recursive: true);
 		}
 	}
+
+	[AvaloniaTest]
+	public async Task Extracting_over_a_longer_file_replaces_its_whole_content()
+	{
+		string dir = Directory.CreateDirectory(
+			Path.Combine(Path.GetTempPath(), "ILSpy.Tests.Extract", Guid.NewGuid().ToString("N"))).FullName;
+		try
+		{
+			string packagePath = Path.Combine(dir, "package.zip");
+			using (var zip = ZipFile.Open(packagePath, ZipArchiveMode.Create))
+			{
+				using var writer = new StreamWriter(zip.CreateEntry("data.txt").Open());
+				writer.Write("new");
+			}
+			var (_, vm) = await TestHarness.BootAsync();
+			var package = await vm.OpenAssemblyAsync(packagePath);
+			var packageNode = vm.AssemblyTreeModel.FindAssemblyNode(package);
+			((object?)packageNode).Should().NotBeNull();
+
+			string target = Directory.CreateDirectory(Path.Combine(dir, "out")).FullName;
+			string file = Path.Combine(target, "data.txt");
+			File.WriteAllText(file, "old and longer");
+			await ExtractPackageEntryContextMenuEntry.SaveAsync(
+				vm.DockWorkspace, new SharpTreeNode[] { packageNode! }, target, isFile: false);
+
+			File.ReadAllText(file).Should().Be("new");
+		}
+		finally
+		{
+			Directory.Delete(dir, recursive: true);
+		}
+	}
 }
