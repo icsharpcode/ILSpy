@@ -328,6 +328,8 @@ namespace ICSharpCode.ILSpyCmd
 				}
 				else if (GenerateDiagrammer)
 				{
+					if (RefuseSeveralInputsForOneOutputDirectory("--generate-diagrammer"))
+						return ProgramExitCodes.EX_USAGE;
 					foreach (var file in InputAssemblyNames)
 					{
 						cancellationToken.ThrowIfCancellationRequested();
@@ -349,13 +351,35 @@ namespace ICSharpCode.ILSpyCmd
 				}
 				else
 				{
+					// One input that cannot be processed does not keep the others from being
+					// processed. The exit code is that of the first input that failed. A usage
+					// error that an action returns is about the options and the same for every
+					// input, so it ends the run.
+					int firstFailure = 0;
 					foreach (var file in InputAssemblyNames)
 					{
-						int result = PerformPerFileAction(file);
-						if (result != 0)
-							return result;
+						int result;
+						try
+						{
+							result = PerformPerFileAction(file);
+							if (result == ProgramExitCodes.EX_USAGE)
+								return result;
+						}
+						catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+						{
+							// The name of the input and the message of the exception, which can quote
+							// it, are written line by line: a line break is the one control character
+							// that is meant to reach the terminal.
+							string text = $"Error processing '{file}':" + Environment.NewLine
+								+ (ex is PackageEntryRequiredException ? ex.Message : ex.ToString());
+							foreach (string line in text.ReplaceLineEndings("\n").Split('\n'))
+								Console.Error.WriteLine(ControlCharEscaping.EscapeControlCharsIfNeeded(line, StderrIsTerminal));
+							result = ex is PackageEntryRequiredException entryRequired ? entryRequired.ExitCode : ProgramExitCodes.EX_SOFTWARE;
+						}
+						if (result != 0 && firstFailure == 0)
+							firstFailure = result;
 					}
-					return ExitCodeForDecompilationErrors();
+					return firstFailure != 0 ? firstFailure : ExitCodeForDecompilationErrors();
 				}
 			}
 			catch (PackageEntryRequiredException ex)
@@ -381,6 +405,17 @@ namespace ICSharpCode.ILSpyCmd
 						Console.Error.WriteLine($"Latest version is '{checkResult.LatestVersion}' (yours is '{checkResult.RunningVersion}')");
 					}
 				}
+			}
+
+			// The files these actions write are named after what the input contains and not after
+			// the input, so in one output directory a second input replaces files of the first.
+			// This is asked before the first input is processed.
+			bool RefuseSeveralInputsForOneOutputDirectory(string option)
+			{
+				if (InputAssemblyNames.Length == 1 || outputDirectory == null)
+					return false;
+				Console.Error.WriteLine($"{option} takes a single input file when --outputdir is given, because the files written for one input would replace those of another. Nothing was written.");
+				return true;
 			}
 
 			int PerformPerFileAction(string fileName)
@@ -429,6 +464,8 @@ namespace ICSharpCode.ILSpyCmd
 				}
 				else if (DumpPackageFlag)
 				{
+					if (RefuseSeveralInputsForOneOutputDirectory("--dump-package"))
+						return ProgramExitCodes.EX_USAGE;
 					return DumpPackageAssemblies(fileName, outputDirectory);
 				}
 				else if (ListResourcesFlag)
@@ -443,6 +480,8 @@ namespace ICSharpCode.ILSpyCmd
 				}
 				else if (ResourceName != null)
 				{
+					if (RefuseSeveralInputsForOneOutputDirectory("--resource"))
+						return ProgramExitCodes.EX_USAGE;
 					return ExtractResource(fileName, ResourceName, output, outputDirectory);
 				}
 				else if (DumpTableName != null)
@@ -472,7 +511,7 @@ namespace ICSharpCode.ILSpyCmd
 					}
 					catch (MetadataTableDumper.NoPortableDebugMetadataException ex)
 					{
-						Console.Error.WriteLine(ex.Message);
+						Console.Error.WriteLine(ControlCharEscaping.EscapeControlCharsIfNeeded(ex.Message, StderrIsTerminal));
 						return ProgramExitCodes.EX_NOINPUT;
 					}
 				}
@@ -1376,7 +1415,7 @@ namespace ICSharpCode.ILSpyCmd
 			var package = LoadedPackage.FromBundle(packageFileName);
 			if (package == null)
 			{
-				Console.Error.WriteLine($"Cannot dump assembiles for {packageFileName}, because it is not a single file bundle.");
+				Console.Error.WriteLine($"Cannot dump assemblies for {ControlCharEscaping.EscapeControlCharsIfNeeded(packageFileName, StderrIsTerminal)}, because it is not a single file bundle.");
 				return ProgramExitCodes.EX_DATAERR;
 			}
 
@@ -1453,7 +1492,7 @@ namespace ICSharpCode.ILSpyCmd
 			}
 			catch (PdbDumper.NoDebugSymbolsException ex)
 			{
-				Console.Error.WriteLine(ex.Message);
+				Console.Error.WriteLine(ControlCharEscaping.EscapeControlCharsIfNeeded(ex.Message, StderrIsTerminal));
 				return ProgramExitCodes.EX_NOINPUT;
 			}
 			return 0;

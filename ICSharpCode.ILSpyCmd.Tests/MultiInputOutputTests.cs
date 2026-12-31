@@ -180,6 +180,120 @@ namespace ICSharpCode.ILSpyCmd.Tests
 			Assert.That(Directory.GetFiles(outputDirectory, "*", SearchOption.AllDirectories), Is.Empty);
 		}
 
+		[TestCase("--generate-diagrammer", null)]
+		[TestCase("--resource", "First.txt")]
+		[TestCase("--dump-package", null)]
+		public async Task SeveralInputsThatWouldShareTheirOutputFilesFailBeforeAnythingIsWritten(string option, string value)
+		{
+			string outputDirectory = Path.Combine(tempDirectory, "output");
+			string[] action = value == null ? [option] : [option, value];
+
+			var result = await RunAsync([.. action, "-o", outputDirectory, firstAssemblyPath, secondAssemblyPath]);
+
+			Assert.That(result.ExitCode, Is.EqualTo(ProgramExitCodes.EX_USAGE));
+			Assert.That(result.Error, Does.Contain(option).And.Contain("single input file"));
+			Assert.That(Directory.GetFileSystemEntries(outputDirectory), Is.Empty);
+		}
+
+		[Test]
+		public async Task DiagrammersOfSeveralInputsAreWrittenNextToEachInputWithoutAnOutputDirectory()
+		{
+			var result = await RunAsync("--generate-diagrammer", firstAssemblyPath, secondAssemblyPath);
+
+			Assert.That(result.ExitCode, Is.EqualTo(0), result.Error);
+			Assert.That(Directory.Exists(Path.Combine(tempDirectory, "First diagrammer")), Is.True);
+			Assert.That(Directory.Exists(Path.Combine(tempDirectory, "Second diagrammer")), Is.True);
+		}
+
+		string CreateFileThatIsNoAssembly(string name)
+		{
+			string path = Path.Combine(tempDirectory, name);
+			File.WriteAllText(path, "not an assembly");
+			return path;
+		}
+
+		[Test]
+		public async Task InputThatCannotBeLoadedDoesNotStopTheRemainingInputs()
+		{
+			string broken = CreateFileThatIsNoAssembly("Broken.dll");
+			var firstControl = await RunAsync("-l", "c", firstAssemblyPath);
+			var secondControl = await RunAsync("-l", "c", secondAssemblyPath);
+			string outputDirectory = Path.Combine(tempDirectory, "output");
+
+			var result = await RunAsync("-l", "c", "-o", outputDirectory, firstAssemblyPath, broken, secondAssemblyPath);
+
+			Assert.That(result.ExitCode, Is.EqualTo(ProgramExitCodes.EX_SOFTWARE));
+			Assert.That(result.Error, Does.Contain(broken));
+			Assert.That(File.ReadAllText(Path.Combine(outputDirectory, "First.list.txt")), Is.EqualTo(firstControl.Output));
+			Assert.That(File.ReadAllText(Path.Combine(outputDirectory, "Second.list.txt")), Is.EqualTo(secondControl.Output));
+		}
+
+		[Test]
+		public async Task InputThatCannotBeLoadedDoesNotStopTheRemainingInputsOnStandardOutput()
+		{
+			string broken = CreateFileThatIsNoAssembly("Broken.dll");
+			var firstControl = await RunAsync("-l", "c", firstAssemblyPath);
+			var secondControl = await RunAsync("-l", "c", secondAssemblyPath);
+
+			var result = await RunAsync("-l", "c", firstAssemblyPath, broken, secondAssemblyPath);
+
+			Assert.That(result.ExitCode, Is.EqualTo(ProgramExitCodes.EX_SOFTWARE));
+			Assert.That(result.Output, Is.EqualTo(firstControl.Output + secondControl.Output));
+			// Windows refuses to delete a file that is still open.
+			Assert.That(() => File.Delete(broken), Throws.Nothing, "the input that failed is still open");
+		}
+
+		[Test]
+		public async Task ExitCodeIsThatOfTheFirstInputThatFailed()
+		{
+			// The first failure is a missing PDB, the second a file that cannot be loaded at all.
+			string broken = CreateFileThatIsNoAssembly("Broken.dll");
+
+			var result = await RunAsync("--dump-pdb", firstAssemblyPath, broken);
+
+			Assert.That(result.ExitCode, Is.EqualTo(ProgramExitCodes.EX_NOINPUT), result.Error);
+			Assert.That(result.Error, Does.Contain(broken));
+		}
+
+		[Test]
+		public async Task OptionErrorIsReportedOnceForSeveralInputs()
+		{
+			var result = await RunAsync("--dump-table", "NoSuchTable", firstAssemblyPath, secondAssemblyPath);
+
+			Assert.That(result.ExitCode, Is.EqualTo(ProgramExitCodes.EX_USAGE));
+			Assert.That(result.Error.Split("Unknown metadata table").Length - 1, Is.EqualTo(1), result.Error);
+		}
+
+		[TestCase("--dump-pdb", null, false, ProgramExitCodes.EX_NOINPUT)]
+		[TestCase("--dump-table", "Document", false, ProgramExitCodes.EX_NOINPUT)]
+		[TestCase("--dump-package", null, true, ProgramExitCodes.EX_DATAERR)]
+		[TestCase("--list", "c", false, ProgramExitCodes.EX_SOFTWARE, TestName = "ErrorAboutAnInputThatCannotBeLoadedEscapesItsName")]
+		[Platform(Exclude = "Win", Reason = "a file name cannot contain a control character on Windows")]
+		public async Task ErrorAboutAnInputEscapesControlCharactersInItsName(string option, string value, bool needsOutputDirectory, int exitCode)
+		{
+			string input = Path.Combine(tempDirectory, "ev\u001b[31mil.dll");
+			if (exitCode == ProgramExitCodes.EX_SOFTWARE)
+				File.WriteAllText(input, "not an assembly");
+			else
+				File.Copy(firstAssemblyPath, input);
+			string[] arguments = [input, option, .. (value == null ? [] : new[] { value }),
+				.. (needsOutputDirectory ? new[] { "-o", Path.Combine(tempDirectory, "output") } : [])];
+
+			try
+			{
+				ILSpyCmdProgram.TerminalOverride = true;
+				var result = await RunAsync(arguments);
+
+				Assert.That(result.ExitCode, Is.EqualTo(exitCode), result.Error);
+				Assert.That(result.Error, Does.Contain(@"ev\u001b[31mil.dll"));
+				Assert.That(result.Error.Contains('\u001b'), Is.False, "raw ESC in the error output");
+			}
+			finally
+			{
+				ILSpyCmdProgram.TerminalOverride = null;
+			}
+		}
+
 		[Test]
 		public async Task TypeListingEscapesControlCharactersOnlyWhenWritingToATerminal()
 		{
