@@ -367,8 +367,13 @@ namespace ICSharpCode.ILSpyCmd
 						}
 						catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
 						{
-							Console.Error.WriteLine($"Error processing '{file}':");
-							Console.Error.WriteLine(ex is PackageEntryRequiredException ? ex.Message : ex.ToString());
+							// The name of the input and the message of the exception, which can quote
+							// it, are written line by line: a line break is the one control character
+							// that is meant to reach the terminal.
+							string text = $"Error processing '{file}':" + Environment.NewLine
+								+ (ex is PackageEntryRequiredException ? ex.Message : ex.ToString());
+							foreach (string line in text.ReplaceLineEndings("\n").Split('\n'))
+								Console.Error.WriteLine(ControlCharEscaping.EscapeControlCharsIfNeeded(line, StderrIsTerminal));
 							result = ex is PackageEntryRequiredException entryRequired ? entryRequired.ExitCode : ProgramExitCodes.EX_SOFTWARE;
 						}
 						if (result != 0 && firstFailure == 0)
@@ -506,7 +511,7 @@ namespace ICSharpCode.ILSpyCmd
 					}
 					catch (MetadataTableDumper.NoPortableDebugMetadataException ex)
 					{
-						Console.Error.WriteLine(ex.Message);
+						Console.Error.WriteLine(ControlCharEscaping.EscapeControlCharsIfNeeded(ex.Message, StderrIsTerminal));
 						return ProgramExitCodes.EX_NOINPUT;
 					}
 				}
@@ -1410,7 +1415,7 @@ namespace ICSharpCode.ILSpyCmd
 			var package = LoadedPackage.FromBundle(packageFileName);
 			if (package == null)
 			{
-				Console.Error.WriteLine($"Cannot dump assembiles for {packageFileName}, because it is not a single file bundle.");
+				Console.Error.WriteLine($"Cannot dump assemblies for {ControlCharEscaping.EscapeControlCharsIfNeeded(packageFileName, StderrIsTerminal)}, because it is not a single file bundle.");
 				return ProgramExitCodes.EX_DATAERR;
 			}
 
@@ -1487,7 +1492,7 @@ namespace ICSharpCode.ILSpyCmd
 			}
 			catch (PdbDumper.NoDebugSymbolsException ex)
 			{
-				Console.Error.WriteLine(ex.Message);
+				Console.Error.WriteLine(ControlCharEscaping.EscapeControlCharsIfNeeded(ex.Message, StderrIsTerminal));
 				return ProgramExitCodes.EX_NOINPUT;
 			}
 			return 0;

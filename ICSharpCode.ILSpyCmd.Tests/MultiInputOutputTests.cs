@@ -262,6 +262,36 @@ namespace ICSharpCode.ILSpyCmd.Tests
 			Assert.That(result.Error.Split("Unknown metadata table").Length - 1, Is.EqualTo(1), result.Error);
 		}
 
+		[TestCase("--dump-pdb", null, false, ProgramExitCodes.EX_NOINPUT)]
+		[TestCase("--dump-table", "Document", false, ProgramExitCodes.EX_NOINPUT)]
+		[TestCase("--dump-package", null, true, ProgramExitCodes.EX_DATAERR)]
+		[TestCase("--list", "c", false, ProgramExitCodes.EX_SOFTWARE, TestName = "ErrorAboutAnInputThatCannotBeLoadedEscapesItsName")]
+		[Platform(Exclude = "Win", Reason = "a file name cannot contain a control character on Windows")]
+		public async Task ErrorAboutAnInputEscapesControlCharactersInItsName(string option, string value, bool needsOutputDirectory, int exitCode)
+		{
+			string input = Path.Combine(tempDirectory, "ev\u001b[31mil.dll");
+			if (exitCode == ProgramExitCodes.EX_SOFTWARE)
+				File.WriteAllText(input, "not an assembly");
+			else
+				File.Copy(firstAssemblyPath, input);
+			string[] arguments = [input, option, .. (value == null ? [] : new[] { value }),
+				.. (needsOutputDirectory ? new[] { "-o", Path.Combine(tempDirectory, "output") } : [])];
+
+			try
+			{
+				ILSpyCmdProgram.TerminalOverride = true;
+				var result = await RunAsync(arguments);
+
+				Assert.That(result.ExitCode, Is.EqualTo(exitCode), result.Error);
+				Assert.That(result.Error, Does.Contain(@"ev\u001b[31mil.dll"));
+				Assert.That(result.Error.Contains('\u001b'), Is.False, "raw ESC in the error output");
+			}
+			finally
+			{
+				ILSpyCmdProgram.TerminalOverride = null;
+			}
+		}
+
 		[Test]
 		public async Task TypeListingEscapesControlCharactersOnlyWhenWritingToATerminal()
 		{
