@@ -213,11 +213,12 @@ namespace ICSharpCode.Decompiler.CSharp
 
 		protected internal override TranslatedStatement VisitSwitchInstruction(SwitchInstruction inst)
 		{
-			return TranslateSwitch(null, inst).WithILInstruction(inst);
+			return TranslateSwitch(null, inst, out _).WithILInstruction(inst);
 		}
 
-		SwitchStatement TranslateSwitch(BlockContainer? switchContainer, SwitchInstruction inst)
+		SwitchStatement TranslateSwitch(BlockContainer? switchContainer, SwitchInstruction inst, out List<ILFunction>? remainingLocalFunctions)
 		{
+			Dictionary<ILInstruction, Syntax.SwitchSection?>? sectionByRoot = switchContainer != null ? new Dictionary<ILInstruction, Syntax.SwitchSection?>() : null;
 			var oldBreakTarget = breakTarget;
 			breakTarget = switchContainer; // 'break' within a switch would only leave the switch
 			var oldCaseLabelMapping = caseLabelMapping;
@@ -272,14 +273,21 @@ namespace ICSharpCode.Decompiler.CSharp
 			foreach (var section in inst.Sections)
 			{
 				var astSection = translationDictionary[section];
+				ILInstruction? sectionRoot = null;
 				switch (section.Body)
 				{
 					case Branch br:
 						// we can only inline the block, if all branches are in the switchContainer.
 						if (br.TargetContainer == switchContainer && switchContainer!.Descendants.OfType<Branch>().Where(b => b.TargetBlock == br.TargetBlock).All(b => BlockContainer.FindClosestSwitchContainer(b) == switchContainer))
+						{
+							sectionRoot = br.TargetBlock;
 							ConvertSwitchSectionBody(astSection, br.TargetBlock);
+						}
 						else
+						{
+							sectionRoot = section.Body;
 							ConvertSwitchSectionBody(astSection, section.Body);
+						}
 						break;
 					case Leave leave:
 						if (astSection.CaseLabels.Count == 1 && astSection.CaseLabels.First().Expression is null && leave.TargetContainer == switchContainer)
@@ -289,8 +297,16 @@ namespace ICSharpCode.Decompiler.CSharp
 						}
 						goto default;
 					default:
+						sectionRoot = section.Body;
 						ConvertSwitchSectionBody(astSection, section.Body);
 						break;
+				}
+				if (sectionByRoot != null && sectionRoot != null)
+				{
+					if (sectionByRoot.ContainsKey(sectionRoot))
+						sectionByRoot[sectionRoot] = null;
+					else
+						sectionByRoot.Add(sectionRoot, astSection);
 				}
 			}
 			if (switchContainer != null && stmt.SwitchSections.Count > 0)
@@ -324,9 +340,362 @@ namespace ICSharpCode.Decompiler.CSharp
 				}
 			}
 
+			remainingLocalFunctions = PlaceSwitchLocalFunctions(switchContainer, sectionByRoot);
 			breakTarget = oldBreakTarget;
 			caseLabelMapping = oldCaseLabelMapping;
 			return stmt;
+		}
+
+		static ILFunction? FindEnclosingFunction(BlockContainer container)
+		{
+			for (ILInstruction? ancestor = container.Parent; ancestor != null; ancestor = ancestor.Parent)
+			{
+				if (ancestor is ILFunction fn)
+					return fn;
+			}
+			return null;
+		}
+
+		List<ILFunction>? PlaceSwitchLocalFunctions(
+			BlockContainer? switchContainer,
+			Dictionary<ILInstruction, Syntax.SwitchSection?>? sectionByRoot)
+		{
+			if (switchContainer == null || sectionByRoot == null)
+				return null;
+			ILFunction? owningFunction = FindEnclosingFunction(switchContainer);
+			if (owningFunction == null)
+				return null;
+
+			List<ILFunction>? switchLocalFunctions = null;
+			foreach (var localFunction in owningFunction.LocalFunctions.OrderBy(f => f.Name, StringComparer.Ordinal))
+			{
+				if (localFunction.DeclarationScope != switchContainer)
+					continue;
+				switchLocalFunctions ??= new List<ILFunction>();
+				switchLocalFunctions.Add(localFunction);
+			}
+			if (switchLocalFunctions == null)
+				return null;
+
+			var switchLocalSet = new HashSet<ILFunction>(switchLocalFunctions);
+			var byMethod = new Dictionary<IMember, ILFunction>();
+			foreach (var f in switchLocalFunctions)
+			{
+				// Key both reduced and raw metadata methods so calls and delegates resolve uniformly.
+				if (f.ReducedMethod != null)
+					byMethod[f.ReducedMethod.MemberDefinition] = f;
+				if (f.Method != null && !byMethod.ContainsKey(f.Method.MemberDefinition))
+					byMethod.Add(f.Method.MemberDefinition, f);
+			}
+
+			var allLocalFunctions = new List<ILFunction>();
+			var allLocalFnSet = new HashSet<ILFunction>();
+			void CollectLocalFunctions(ILFunction fn)
+			{
+				foreach (var localFn in fn.LocalFunctions)
+				{
+					if (allLocalFnSet.Add(localFn))
+					{
+						allLocalFunctions.Add(localFn);
+						CollectLocalFunctions(localFn);
+					}
+				}
+				foreach (var inst in fn.Body.Descendants)
+				{
+					if (inst is ILFunction lambda && lambda.LocalFunctions.Count > 0)
+					{
+						foreach (var nestedLocal in lambda.LocalFunctions)
+						{
+							if (allLocalFnSet.Add(nestedLocal))
+							{
+								allLocalFunctions.Add(nestedLocal);
+								CollectLocalFunctions(nestedLocal);
+							}
+						}
+					}
+				}
+			}
+			CollectLocalFunctions(owningFunction);
+
+			var localFnContextCache = new Dictionary<ILFunction, (bool IsUnderSwitchFn, ILFunction? SwitchFn, bool IsInSwitchSection, Syntax.SwitchSection? Section)>();
+			(bool IsUnderSwitchFn, ILFunction? SwitchFn, bool IsInSwitchSection, Syntax.SwitchSection? Section) ResolveLocalFunctionContext(ILFunction fn)
+			{
+				if (localFnContextCache.TryGetValue(fn, out var cached))
+					return cached;
+				if (switchLocalSet.Contains(fn))
+				{
+					var ownResult = (true, (ILFunction?)fn, false, (Syntax.SwitchSection?)null);
+					localFnContextCache[fn] = ownResult;
+					return ownResult;
+				}
+				localFnContextCache[fn] = default;
+
+				Syntax.SwitchSection? hitSection = null;
+				for (ILInstruction? cur = fn.DeclarationScope; cur != null && cur != owningFunction; cur = cur.Parent)
+				{
+					if (cur == switchContainer)
+					{
+						var inSwitchResult = (false, (ILFunction?)null, true, hitSection);
+						localFnContextCache[fn] = inSwitchResult;
+						return inSwitchResult;
+					}
+					if (hitSection == null && sectionByRoot.TryGetValue(cur, out var sec))
+						hitSection = sec;
+					if (cur is ILFunction ancestorFn && allLocalFnSet.Contains(ancestorFn))
+					{
+						var parentResult = ResolveLocalFunctionContext(ancestorFn);
+						localFnContextCache[fn] = parentResult;
+						return parentResult;
+					}
+				}
+
+				var outside = (false, (ILFunction?)null, false, (Syntax.SwitchSection?)null);
+				localFnContextCache[fn] = outside;
+				return outside;
+			}
+
+			var groups = new ICSharpCode.Decompiler.Util.UnionFind<ILFunction>();
+			var directSection = new Dictionary<ILFunction, Syntax.SwitchSection>();
+			var shared = new HashSet<ILFunction>();
+			var capturedVarOwners = new Dictionary<ILVariable, ILFunction>();
+
+			void RegisterCapturedVar(ILFunction ownerSwitchFn, ILVariable v)
+			{
+				if (v.Function != owningFunction || v.Kind == VariableKind.Parameter)
+					return;
+				if (v.CaptureScope != switchContainer && (v.CaptureScope == null || !v.CaptureScope.IsDescendantOf(switchContainer)))
+					return;
+				if (capturedVarOwners.TryGetValue(v, out var existing))
+					groups.Merge(existing, ownerSwitchFn);
+				else
+					capturedVarOwners.Add(v, ownerSwitchFn);
+			}
+
+			foreach (var localFn in allLocalFunctions)
+			{
+				var ctx = ResolveLocalFunctionContext(localFn);
+				if (!ctx.IsUnderSwitchFn || ctx.SwitchFn == null)
+					continue;
+				var ownerSwitchFn = ctx.SwitchFn;
+				foreach (var v in localFn.CapturedVariables)
+					RegisterCapturedVar(ownerSwitchFn, v);
+				foreach (var inst in localFn.Body.Descendants)
+				{
+					if (inst is IInstructionWithVariableOperand iwvo)
+						RegisterCapturedVar(ownerSwitchFn, iwvo.Variable);
+					if (inst is ILFunction lambda)
+					{
+						foreach (var v in lambda.CapturedVariables)
+							RegisterCapturedVar(ownerSwitchFn, v);
+					}
+				}
+			}
+
+			Syntax.SwitchSection? FindSection(ILInstruction? instruction)
+			{
+				for (ILInstruction? cur = instruction; cur != null && cur != switchContainer; cur = cur.Parent)
+				{
+					if (sectionByRoot.TryGetValue(cur, out var sec))
+						return sec;
+				}
+				return null;
+			}
+
+			bool TryResolveSwitchLocalFunction(ILInstruction instruction, out ILFunction? fn)
+			{
+				IMethod? method = instruction switch {
+					CallInstruction call => call.Method,
+					LdFtn ldftn => ldftn.Method,
+					_ => null
+				};
+				if (method != null)
+					return byMethod.TryGetValue(method.MemberDefinition, out fn);
+				fn = null;
+				return false;
+			}
+
+			var externalUses = new Dictionary<ILFunction, List<ILInstruction>>();
+			void RecordExternalUse(ILFunction fn, ILInstruction location)
+			{
+				if (!externalUses.TryGetValue(fn, out var list))
+				{
+					list = new List<ILInstruction>();
+					externalUses.Add(fn, list);
+				}
+				list.Add(location);
+			}
+
+			void RecordSectionUse(ILFunction fn, Syntax.SwitchSection? section)
+			{
+				if (section == null || shared.Contains(fn))
+				{
+					shared.Add(fn);
+					return;
+				}
+				if (directSection.TryGetValue(fn, out var existing))
+				{
+					if (existing != section)
+						shared.Add(fn);
+				}
+				else
+				{
+					directSection.Add(fn, section);
+				}
+			}
+
+			foreach (var inst in owningFunction.Body.Descendants)
+			{
+				if (TryResolveSwitchLocalFunction(inst, out var targetFn) && targetFn != null)
+				{
+					if (inst.IsDescendantOf(switchContainer))
+					{
+						RecordSectionUse(targetFn, FindSection(inst));
+					}
+					else
+					{
+						RecordSectionUse(targetFn, null);
+						RecordExternalUse(targetFn, inst);
+					}
+				}
+				else if (inst is IInstructionWithVariableOperand iwvo && capturedVarOwners.TryGetValue(iwvo.Variable, out var varOwnerFn))
+				{
+					if (inst.IsDescendantOf(switchContainer))
+					{
+						RecordSectionUse(varOwnerFn, FindSection(inst));
+					}
+					else
+					{
+						RecordSectionUse(varOwnerFn, null);
+						RecordExternalUse(varOwnerFn, inst);
+					}
+				}
+			}
+
+			foreach (var localFn in allLocalFunctions)
+			{
+				var ctx = ResolveLocalFunctionContext(localFn);
+				if (ctx.IsUnderSwitchFn && ctx.SwitchFn != null)
+				{
+					foreach (var inst in localFn.Body.Descendants)
+					{
+						if (TryResolveSwitchLocalFunction(inst, out var targetFn) && targetFn != null)
+							groups.Merge(ctx.SwitchFn, targetFn);
+					}
+				}
+				else
+				{
+					Syntax.SwitchSection? sec = ctx.IsInSwitchSection ? ctx.Section : null;
+					ILInstruction? externalLoc = ctx.IsInSwitchSection ? null : (ILInstruction?)localFn.DeclarationScope ?? owningFunction.Body;
+					foreach (var inst in localFn.Body.Descendants)
+					{
+						if (TryResolveSwitchLocalFunction(inst, out var targetFn) && targetFn != null)
+						{
+							RecordSectionUse(targetFn, sec);
+							if (externalLoc != null)
+								RecordExternalUse(targetFn, externalLoc);
+						}
+						else if (inst is IInstructionWithVariableOperand iwvo && capturedVarOwners.TryGetValue(iwvo.Variable, out var varOwnerFn))
+						{
+							RecordSectionUse(varOwnerFn, sec);
+							if (externalLoc != null)
+								RecordExternalUse(varOwnerFn, externalLoc);
+						}
+					}
+				}
+			}
+
+			var groupSection = new Dictionary<ILFunction, Syntax.SwitchSection>();
+			var conflictedGroups = new HashSet<ILFunction>();
+			var externalUsesByGroup = new Dictionary<ILFunction, List<ILInstruction>>();
+			foreach (var f in switchLocalFunctions)
+			{
+				var root = groups.Find(f);
+				if (externalUses.TryGetValue(f, out var uses))
+				{
+					if (!externalUsesByGroup.TryGetValue(root, out var groupUses))
+					{
+						groupUses = new List<ILInstruction>();
+						externalUsesByGroup.Add(root, groupUses);
+					}
+					groupUses.AddRange(uses);
+				}
+				if (shared.Contains(f))
+				{
+					conflictedGroups.Add(root);
+					continue;
+				}
+				if (directSection.TryGetValue(f, out var sec))
+				{
+					if (groupSection.TryGetValue(root, out var existingSec))
+					{
+						if (existingSec != sec)
+							conflictedGroups.Add(root);
+					}
+					else
+					{
+						groupSection.Add(root, sec);
+					}
+				}
+			}
+
+			BlockContainer? FindDeferTargetContainer(ILFunction root)
+			{
+				externalUsesByGroup.TryGetValue(root, out var groupUses);
+				// Walk only through enclosing Block/BlockContainer wrappers so we never hoist past an unbraced if/using/try boundary.
+				for (ILInstruction? cur = switchContainer.Parent; cur is Block || cur is BlockContainer; cur = cur.Parent)
+				{
+					if (cur is BlockContainer candidate && activeBlockContainers.Contains(candidate))
+					{
+						if (groupUses == null || groupUses.All(u => u.IsDescendantOf(candidate)))
+							return candidate;
+					}
+				}
+				return null;
+			}
+
+			List<ILFunction>? remaining = null;
+			foreach (var f in switchLocalFunctions)
+			{
+				var root = groups.Find(f);
+				if (conflictedGroups.Contains(root) || !groupSection.TryGetValue(root, out var targetSection))
+				{
+					var deferTarget = FindDeferTargetContainer(root);
+					if (deferTarget != null)
+					{
+						if (!deferredSwitchLocalFunctions.TryGetValue(deferTarget, out var deferred))
+						{
+							deferred = new List<ILFunction>();
+							deferredSwitchLocalFunctions.Add(deferTarget, deferred);
+						}
+						deferred.Add(f);
+					}
+					else
+					{
+						remaining ??= new List<ILFunction>();
+						remaining.Add(f);
+					}
+					continue;
+				}
+
+				BlockStatement targetBlock;
+				if (targetSection.Statements.Count == 1 && targetSection.Statements.FirstOrDefault() is BlockStatement existingBlock)
+				{
+					targetBlock = existingBlock;
+				}
+				else
+				{
+					// Wrap loose section statements so the local function remains scoped to this section.
+					targetBlock = new BlockStatement();
+					foreach (var s in targetSection.Statements.ToArray())
+					{
+						s.Remove();
+						targetBlock.Add(s);
+					}
+					targetSection.Statements.Add(targetBlock);
+				}
+				targetBlock.Add(TranslateLocalFunction(f));
+			}
+			return remaining;
 		}
 
 		private void ConvertSwitchSectionBody(Syntax.SwitchSection astSection, ILInstruction bodyInst)
@@ -1338,7 +1707,16 @@ namespace ICSharpCode.Decompiler.CSharp
 				var oldContinueTarget = continueTarget;
 				var oldContinueCount = continueCount;
 				var oldBreakTarget = breakTarget;
-				var loop = ConvertLoop(container);
+				activeBlockContainers.Add(container);
+				Statement loop;
+				try
+				{
+					loop = ConvertLoop(container);
+				}
+				finally
+				{
+					activeBlockContainers.Remove(container);
+				}
 				loop.AddAnnotation(container);
 				continueTarget = oldContinueTarget;
 				continueCount = oldContinueCount;
@@ -1347,11 +1725,30 @@ namespace ICSharpCode.Decompiler.CSharp
 			}
 			else if (container.EntryPoint.Instructions.Count == 1 && container.EntryPoint.Instructions[0] is SwitchInstruction switchInst)
 			{
-				return TranslateSwitch(container, switchInst).WithILInstruction(container);
+				var switchStmt = TranslateSwitch(container, switchInst, out var remainingLocalFunctions).WithILInstruction(container);
+				if (remainingLocalFunctions == null)
+					return switchStmt;
+				// Hoist shared or cross-section switch local functions immediately after the switch when no enclosing container applies.
+				var blockStmt = new BlockStatement();
+				blockStmt.Add(switchStmt);
+				foreach (var localFunction in remainingLocalFunctions)
+				{
+					blockStmt.Add(TranslateLocalFunction(localFunction));
+				}
+				return blockStmt.WithoutILInstruction();
 			}
 			else
 			{
-				var blockStmt = ConvertBlockContainer(container, false);
+				activeBlockContainers.Add(container);
+				BlockStatement blockStmt;
+				try
+				{
+					blockStmt = ConvertBlockContainer(container, false);
+				}
+				finally
+				{
+					activeBlockContainers.Remove(container);
+				}
 				return blockStmt.WithILInstruction(container);
 			}
 		}
@@ -1499,65 +1896,69 @@ namespace ICSharpCode.Decompiler.CSharp
 
 		void DeclareLocalFunctions(ILFunction currentFunction, BlockContainer container, BlockStatement blockStatement)
 		{
-			foreach (var localFunction in currentFunction.LocalFunctions.OrderBy(f => f.Name, StringComparer.Ordinal))
+			IEnumerable<ILFunction> localFunctions = currentFunction.LocalFunctions.Where(f => f.DeclarationScope == container);
+			if (deferredSwitchLocalFunctions.TryGetValue(container, out var deferred))
 			{
-				if (localFunction.DeclarationScope != container)
-					continue;
-				blockStatement.Add(TranslateFunction(localFunction));
+				deferredSwitchLocalFunctions.Remove(container);
+				localFunctions = localFunctions.Concat(deferred);
+			}
+			foreach (var localFunction in localFunctions.OrderBy(f => f.Name, StringComparer.Ordinal))
+			{
+				blockStatement.Add(TranslateLocalFunction(localFunction));
+			}
+		}
+
+		LocalFunctionDeclarationStatement TranslateLocalFunction(ILFunction function)
+		{
+			var astBuilder = exprBuilder.astBuilder;
+			var method = (MethodDeclaration)astBuilder.ConvertEntity(function.ReducedMethod!);
+
+			var variables = function.Variables.Where(v => v.Kind == VariableKind.Parameter).ToDictionary(v => v.Index!.Value);
+
+			foreach (var (i, p) in method.Parameters.WithIndex())
+			{
+				if (variables.TryGetValue(i, out var v))
+				{
+					p.Name = v.Name!;
+				}
 			}
 
-			LocalFunctionDeclarationStatement TranslateFunction(ILFunction function)
+			if (function.Method!.HasBody)
 			{
-				var astBuilder = exprBuilder.astBuilder;
-				var method = (MethodDeclaration)astBuilder.ConvertEntity(function.ReducedMethod!);
+				var nestedBuilder = new StatementBuilder(
+					typeSystem,
+					exprBuilder.decompilationContext,
+					function,
+					settings,
+					decompileRun,
+					cancellationToken
+				);
 
-				var variables = function.Variables.Where(v => v.Kind == VariableKind.Parameter).ToDictionary(v => v.Index!.Value);
+				method.Body = nestedBuilder.ConvertAsBlock(function.Body);
 
-				foreach (var (i, p) in method.Parameters.WithIndex())
+				var warningAnchor = method.Body.Statements.FirstOrDefault();
+				foreach (string warning in function.Warnings)
 				{
-					if (variables.TryGetValue(i, out var v))
-					{
-						p.Name = v.Name!;
-					}
+					var warningStatement = new EmptyStatement();
+					warningStatement.AddTrailingTrivia(new Comment(warning));
+					if (warningAnchor != null)
+						method.Body.Statements.InsertBefore(warningAnchor, warningStatement);
+					else
+						method.Body.Statements.Add(warningStatement);
 				}
-
-				if (function.Method!.HasBody)
-				{
-					var nestedBuilder = new StatementBuilder(
-						typeSystem,
-						exprBuilder.decompilationContext,
-						function,
-						settings,
-						decompileRun,
-						cancellationToken
-					);
-
-					method.Body = nestedBuilder.ConvertAsBlock(function.Body);
-
-					var warningAnchor = method.Body.Statements.FirstOrDefault();
-					foreach (string warning in function.Warnings)
-					{
-						var warningStatement = new EmptyStatement();
-						warningStatement.AddTrailingTrivia(new Comment(warning));
-						if (warningAnchor != null)
-							method.Body.Statements.InsertBefore(warningAnchor, warningStatement);
-						else
-							method.Body.Statements.Add(warningStatement);
-					}
-				}
-				else
-				{
-					method.Modifiers |= Modifiers.Extern;
-				}
-
-				CSharpDecompiler.AddAnnotationsToDeclaration(function.ReducedMethod!, method, function);
-				CSharpDecompiler.CleanUpMethodDeclaration(method, method.Body, function, function.Method.HasBody);
-				CSharpDecompiler.RemoveAttribute(method, KnownAttribute.CompilerGenerated);
-				var stmt = new LocalFunctionDeclarationStatement(method);
-				stmt.AddAnnotation(new MemberResolveResult(null, function.ReducedMethod));
-				stmt.WithILInstruction(function);
-				return stmt;
 			}
+			else
+			{
+				method.Modifiers |= Modifiers.Extern;
+			}
+
+			CSharpDecompiler.AddAnnotationsToDeclaration(function.ReducedMethod!, method, function);
+			CSharpDecompiler.CleanUpMethodDeclaration(method, method.Body, function, function.Method.HasBody);
+			CSharpDecompiler.RemoveAttribute(method, KnownAttribute.CompilerGenerated);
+			var stmt = new LocalFunctionDeclarationStatement(method);
+			stmt.AddAnnotation(new MemberResolveResult(null, function.ReducedMethod));
+			stmt.WithILInstruction(function);
+			return stmt;
 		}
 
 		BlockStatement ConvertBlockContainer(BlockStatement blockStatement, BlockContainer container, IEnumerable<Block> blocks, bool isLoop)
@@ -1609,6 +2010,8 @@ namespace ICSharpCode.Decompiler.CSharp
 			return blockStatement;
 		}
 
+		readonly HashSet<BlockContainer> activeBlockContainers = new HashSet<BlockContainer>();
+		readonly Dictionary<BlockContainer, List<ILFunction>> deferredSwitchLocalFunctions = new Dictionary<BlockContainer, List<ILFunction>>();
 		readonly Dictionary<Block, string> labels = new Dictionary<Block, string>();
 		readonly Dictionary<string, int> duplicateLabels = new Dictionary<string, int>();
 
