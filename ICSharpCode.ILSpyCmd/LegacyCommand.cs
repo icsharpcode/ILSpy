@@ -42,6 +42,10 @@ namespace ICSharpCode.ILSpyCmd
 Remarks:
   -o is valid with every option and required when using -p or -d.
 
+  With several input files, one that cannot be processed does not keep the others from being
+  processed; the exit code is that of the first input that failed. --generate-diagrammer,
+  --resource and --dump-package take a single input file when -o is given.
+
 Examples:
     Decompile assembly to console out.
         ilspycmd sample.dll
