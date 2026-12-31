@@ -216,6 +216,30 @@ namespace ICSharpCode.ILSpyCmd.Tests
 		}
 
 		[Test]
+		[Platform(Exclude = "Win", Reason = "the working directory of a process cannot be deleted on Windows")]
+		public async Task AbsoluteInputIsProcessedWhenTheWorkingDirectoryNoLongerExists()
+		{
+			string input = AddAssembly("in/a.dll");
+			string originalDirectory = Environment.CurrentDirectory;
+			string deletedDirectory = InTemp("deleted");
+			Directory.CreateDirectory(deletedDirectory);
+			try
+			{
+				Environment.CurrentDirectory = deletedDirectory;
+				Directory.Delete(deletedDirectory);
+
+				var result = await RunAsync(input, "-l", "c");
+
+				Assert.That(result.ExitCode, Is.EqualTo(0), result.Error);
+				Assert.That(result.Output, Does.Contain("Class " + sampleType));
+			}
+			finally
+			{
+				Environment.CurrentDirectory = originalDirectory;
+			}
+		}
+
+		[Test]
 		[Platform(Exclude = "Win", Reason = "a file name cannot contain a control character on Windows")]
 		public async Task MatchedFileNameWithControlCharacterIsPrintedEscaped()
 		{

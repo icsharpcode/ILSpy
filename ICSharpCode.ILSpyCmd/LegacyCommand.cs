@@ -263,11 +263,24 @@ Examples:
 		/// <summary>
 		/// Replaces the patterns among the input files with the files they match. This sees the
 		/// positional tokens only: the value of an option may contain a '*' and is never expanded.
-		/// An unmatched or rejected pattern is a parse error, so nothing is processed.
+		/// An unmatched or rejected pattern is a parse error, so nothing is processed. Without a
+		/// working directory the arguments stay as they are.
 		/// </summary>
 		static string[] ExpandInputFiles(ArgumentResult result)
 		{
-			var expansion = InputPathExpander.Expand(result.Tokens.Select(token => token.Value), Environment.CurrentDirectory);
+			string[] arguments = result.Tokens.Select(token => token.Value).ToArray();
+			string baseDirectory;
+			try
+			{
+				baseDirectory = Environment.CurrentDirectory;
+			}
+			catch (IOException)
+			{
+				// The working directory was deleted. Nothing relative can be resolved, and an
+				// absolute file name needs no expansion to be opened.
+				return arguments;
+			}
+			var expansion = InputPathExpander.Expand(arguments, baseDirectory);
 			foreach (string pattern in expansion.Unmatched)
 			{
 				result.AddError($"No input file matches '{ILSpyCmdProgram.EscapeControlChars(pattern)}'.");
